@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>持仓与重合度 · MoM 投研监控看板</title>
+<link rel="stylesheet" href="./style.css">
+<script src="./vendor/echarts.min.js"></script>
+</head>
+<body data-page="holdings">
+<header id="appHeader"></header>
+
+<div class="wrap">
+  <div class="hero" style="padding-bottom:0"><div id="partialBanner"></div></div>
+
+  <section style="margin-top:20px">
+    <div class="sh"><span class="en">03 / Holdings &amp; Overlap</span><h2>全项目持仓穿透 · GICS一级行业 · 抱团重合度</h2><div class="line"></div></div>
+    <p class="sub">剔除活期存款与货币基金后，将 9 家管理人的底层股票持仓穿透合并（与官方股票仓位 100% 精准对齐），监控单一重仓股暴露、GICS一级行业偏离与管理人之间的同质化抱团风险。</p>
+
+    <div class="grid2">
+      <div class="panel pad">
+        <div class="ptitle-row">
+          <p class="ptitle">GICS一级行业配置 Top 15</p>
+          <select id="indMgrSel" class="sel" style="font-size:11.5px;padding:4px 8px"></select>
+        </div>
+        <p class="psub">展示所选口径下各GICS一级行业股票市值占比（占资产净值 %）与市值（百万元）</p>
+        <div id="chartInd" class="chart tall"></div>
+      </div>
+      <div class="panel pad">
+        <p class="ptitle">9×9 管理人持仓重合度热力矩阵</p>
+        <p class="psub">单元格数值 = 两家管理人股票持仓权重交集（%）；悬停显示共同持股数量，识别策略同质化</p>
+        <div id="chartOverlap" class="chart tall"></div>
+      </div>
+    </div>
+
+    <div class="panel pad" style="margin-top:16px">
+      <div class="ptitle-row" style="margin-bottom:10px">
+        <p class="ptitle">全项目穿透重仓股明细（截面：<span id="consDateTag">—</span>）</p>
+        <span id="consCount" style="font-size:11.5px;color:var(--ink3)"></span>
+      </div>
+      <div class="toolbar">
+        <input id="consSearch" class="inp" type="text" placeholder="搜索证券代码 / 名称…" style="width:210px">
+        <select id="consInd" class="sel"><option value="">全部GICS一级行业</option></select>
+        <label class="chk-lbl"><input type="checkbox" id="consMultiOnly"> 仅看 ≥2 家共同持有</label>
+        <div class="sp"></div>
+        <button id="expConsCsv" class="btn-sec">↓ 导出合并持仓 CSV</button>
+      </div>
+      <div class="tw">
+        <table id="consTable">
+          <thead>
+            <tr>
+              <th class="l">代码</th>
+              <th class="l">证券名称</th>
+              <th class="l">GICS一级行业</th>
+              <th>合并市值(百万)</th>
+              <th>占总AUM</th>
+              <th>持有家数</th>
+              <th class="l">持有管理人明细</th>
+              <th>收市价</th>
+              <th>合并浮盈亏(百万)</th>
+              <th>浮盈亏率</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <footer id="appFooter"></footer>
+</div>
+<div id="uploadModalHost"></div>
+<script src="./loader.js"></script>
+</body>
+</html>

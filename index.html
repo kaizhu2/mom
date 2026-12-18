@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>总览与业绩 · MoM 投研监控看板</title>
+<link rel="stylesheet" href="./style.css">
+<script src="./vendor/echarts.min.js"></script>
+</head>
+<body data-page="overview">
+<header id="appHeader"></header>
+
+<div class="wrap">
+  <div class="hero" id="hero">
+    <div id="partialBanner"></div>
+    <div class="kpis" id="kpis"></div>
+    <div class="live" id="subStrip"></div>
+  </div>
+
+  <section id="perf">
+    <div class="sh"><span class="en">01 / Performance</span><h2>9 家管理人合并业绩全景</h2><div class="line"></div></div>
+    <p class="sub">将 <b>1号组合</b>（平安量化 / Invesco / BNP / 富国）与 <b>2号组合</b>（平安资管 / CICC / 大成 / 汇添富 / MSAM）按日期合并为单一 9 管理人 MoM 项目。点击表头排序，点击管理人直达其深度透视页。</p>
+
+    <div class="panel pad">
+      <div class="ptitle-row">
+        <p class="ptitle">业绩与规模分项总表（截面：<span id="perfDateTag">—</span>）</p>
+        <div class="rt" id="perfFilter">
+          <button class="on" data-pf="all">全部 9 家</button>
+          <button data-pf="p1">1号组合 (4)</button>
+          <button data-pf="p2">2号组合 (5)</button>
+        </div>
+      </div>
+      <div class="tw">
+        <table id="perfTable">
+          <thead>
+            <tr>
+              <th class="l sortable" data-k="name">管理人</th>
+              <th class="l sortable" data-k="portfolio_name">组合</th>
+              <th class="sortable" data-k="aum_end">期末规模(亿)</th>
+              <th class="sortable" data-k="equity_pos">股票仓位</th>
+              <th class="sortable" data-k="ret_day">当日收益</th>
+              <th class="sortable" data-k="excess_day">当日超额</th>
+              <th class="sortable" data-k="pnl_day_m">当日盈亏(百万)</th>
+              <th class="sortable" data-k="excess_mtd">本月超额</th>
+              <th class="sortable" data-k="ret_ytd">今年收益</th>
+              <th class="sortable" data-k="excess_ytd">今年超额</th>
+              <th class="sortable" data-k="pnl_ytd_m">今年盈亏(百万)</th>
+              <th class="sortable" data-k="excess_itd">成立超额</th>
+              <th class="sortable" data-k="ir_ytd">YTD IR</th>
+              <th class="sortable" data-k="implied_te_ytd">隐含 TE</th>
+              <th class="sortable" data-k="max_dd_ytd">最大回撤</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid2" style="margin-top:16px">
+      <div class="panel pad">
+        <div class="ptitle-row">
+          <p class="ptitle">各管理人超额收益排名</p>
+          <div class="rt" id="exPeriodTabs">
+            <button class="on" data-p="day">当日</button>
+            <button data-p="mtd">本月</button>
+            <button data-p="ytd">今年以来</button>
+            <button data-p="itd">成立以来</button>
+          </div>
+        </div>
+        <p class="psub">相对基准的超额收益率（%），直观识别领跑与拖累管理人</p>
+        <div id="chartExcessBar" class="chart"></div>
+      </div>
+      <div class="panel pad">
+        <div class="ptitle-row">
+          <p class="ptitle">资产规模与股票仓位分布</p>
+        </div>
+        <p class="psub">左轴柱状 = 期末资产规模（亿元），右轴折线 = 股票仓位（%），虚线 = 合并加权仓位</p>
+        <div id="chartAumPos" class="chart"></div>
+      </div>
+    </div>
+
+    <div class="panel pad" style="margin-top:16px">
+      <div class="ptitle-row">
+        <p class="ptitle">多交易日动态追踪（随 Excel 每日上传自动延展）</p>
+        <div class="rt" id="tsMetricTabs">
+          <button class="on" data-m="excess_day">当日超额 %</button>
+          <button data-m="ret_day">当日收益 %</button>
+          <button data-m="excess_ytd">今年超额 %</button>
+          <button data-m="equity_pos">股票仓位 %</button>
+          <button data-m="aum_end">期末规模(亿)</button>
+        </div>
+      </div>
+      <p class="psub">横轴为已归档的全部交易日；缺失某一组合的日期合并总组合线自动留空不断崖，点击图例可单独显隐管理人</p>
+      <div id="chartTimeSeries" class="chart"></div>
+    </div>
+  </section>
+
+  <footer id="appFooter"></footer>
+</div>
+<div id="uploadModalHost"></div>
+<script src="./loader.js"></script>
+</body>
+</html>

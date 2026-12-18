@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>风险与效率 · MoM 投研监控看板</title>
+<link rel="stylesheet" href="./style.css">
+<script src="./vendor/echarts.min.js"></script>
+</head>
+<body data-page="risk">
+<header id="appHeader"></header>
+
+<div class="wrap">
+  <div class="hero" style="padding-bottom:0"><div id="partialBanner"></div></div>
+
+  <section style="margin-top:20px">
+    <div class="sh"><span class="en">02 / Risk &amp; Efficiency</span><h2>跟踪误差 (TE) · 信息比率 (IR) · 夏普 (Sharpe) 与回撤</h2><div class="line"></div></div>
+    <p class="sub">整合组合级官方跟踪误差、管理人级隐含年化跟踪误差（由 YTD/成立以来超额与信息比率反推）、最大回撤，以及基于全部已归档日频收益序列计算的<b>实现年化波动率、夏普比率（Rf=2%）、实现跟踪误差与超额胜率</b>。</p>
+
+    <div class="grid2">
+      <div class="panel pad">
+        <p class="ptitle">风险 — 超额四象限（YTD 隐含 TE vs 今年超额）</p>
+        <p class="psub">横轴 = YTD 隐含年化跟踪误差（%），纵轴 = 今年以来超额收益（%），气泡大小 = 期末规模，颜色 = IR 正负</p>
+        <div id="chartRiskScatter" class="chart"></div>
+      </div>
+      <div class="panel pad">
+        <div class="ptitle-row">
+          <p class="ptitle">风险调整后效率横向对比</p>
+          <div class="rt" id="riskBarTabs">
+            <button class="on" data-r="ir_ytd">YTD IR</button>
+            <button data-r="ir_itd">成立 IR</button>
+            <button data-r="implied_te_ytd">隐含 TE</button>
+            <button data-r="realized_te">实现 TE</button>
+            <button data-r="sharpe">日频 Sharpe</button>
+            <button data-r="ann_vol">年化波动</button>
+          </div>
+        </div>
+        <p class="psub">对比各管理人的主动风险回报效率、偏离度与日频夏普表现</p>
+        <div id="chartRiskBar" class="chart"></div>
+      </div>
+    </div>
+
+    <div class="panel pad" style="margin-top:16px">
+      <p class="ptitle">风险与归因效率明细表（截面：<span id="riskDateTag">—</span>）</p>
+      <p class="psub">注：1号组合 Excel 含官方「最大回撤」，2号组合未提供该列；日频波动率 / Sharpe / 实现 TE 基于各管理人全部已归档交易日计算</p>
+      <div class="tw">
+        <table id="riskTable">
+          <thead>
+            <tr>
+              <th class="l">管理人</th>
+              <th class="l">所属组合</th>
+              <th>考核起期</th>
+              <th>YTD IR</th>
+              <th>成立 IR</th>
+              <th>YTD 隐含TE</th>
+              <th>成立 隐含TE</th>
+              <th>YTD 最大回撤</th>
+              <th>收益回撤比</th>
+              <th>样本超额胜率</th>
+              <th>日频实现TE</th>
+              <th>日频年化波动</th>
+              <th>日频 Sharpe</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="note-box blue" style="margin-top:14px">
+      <b>指标计算口径说明：</b>
+      ① <b>YTD 隐含 TE</b> = |YTD超额 × (365 ÷ 年内自然日) ÷ YTD信息比率|；
+      ② <b>日频年化波动率</b> = 日收益率样本标准差(ddof=1) × √252；
+      ③ <b>日频 Sharpe</b> = (日均收益率 × 252 − 2%) ÷ 日频年化波动率（需 ≥5 个已归档交易日）；
+      ④ <b>日频实现 TE</b> = 日超额收益率样本标准差(ddof=1) × √252。
+    </div>
+  </section>
+
+  <footer id="appFooter"></footer>
+</div>
+<div id="uploadModalHost"></div>
+<script src="./loader.js"></script>
+</body>
+</html>

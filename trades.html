@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>交易明细 · MoM 投研监控看板</title>
+<link rel="stylesheet" href="./style.css">
+<script src="./vendor/echarts.min.js"></script>
+</head>
+<body data-page="trades">
+<header id="appHeader"></header>
+
+<div class="wrap">
+  <section style="margin-top:20px">
+    <div class="sh"><span class="en">04 / Trade Explorer</span><h2>交易明细查询（近一月时间倒序 / 指定单日）</h2><div class="line"></div></div>
+    <p class="sub">通过比对相邻有效截面「持仓截面」自动还原全部新建仓、加仓、减仓与清仓操作。点击下方管理人标签可<b>多选对比多家管理人</b>的过去一个月倒序交易流水，或切换<b>按指定日期查当日交易与内部对倒预警</b>。</p>
+
+    <div class="panel pad" style="margin-bottom:14px">
+      <div class="toolbar" style="margin-bottom:10px">
+        <div class="rt" id="trModeTabs">
+          <button class="on" data-mode="manager">按管理人查近一月（倒序）</button>
+          <button data-mode="date">按指定日期查当日交易</button>
+        </div>
+        <div class="sp"></div>
+        <button id="expTradeCsv" class="btn-sec">↓ 导出当前交易 CSV</button>
+      </div>
+
+      <div style="margin-bottom:10px">
+        <div style="font-size:11.5px;color:var(--ink3);font-weight:600;margin-bottom:6px">
+          选择管理人（点击标签支持多选，再次点击取消）
+        </div>
+        <div class="chips" id="trMgrChips" style="margin-bottom:0"></div>
+      </div>
+
+      <div class="toolbar" style="margin-bottom:0;padding-top:10px;border-top:1px solid var(--line2)">
+        <div id="trRangeWrap" style="display:inline-flex;align-items:center;gap:6px">
+          <label style="font-size:12px;color:var(--ink3);font-weight:600">时间范围</label>
+          <select id="trWindow" class="sel">
+            <option value="30">过去 1 个月 (30天)</option>
+            <option value="7">过去 7 天</option>
+            <option value="9999">全部已归档</option>
+          </select>
+        </div>
+        <div id="trDateWrap" style="display:none;align-items:center;gap:6px">
+          <label style="font-size:12px;color:var(--ink3);font-weight:600">交易日期</label>
+          <select id="trDate" class="sel"></select>
+        </div>
+        <label style="font-size:12px;color:var(--ink3);font-weight:600">操作</label>
+        <select id="trAction" class="sel">
+          <option value="">全部操作</option>
+          <option value="新建仓">新建仓</option>
+          <option value="加仓">加仓</option>
+          <option value="减仓">减仓</option>
+          <option value="清仓">清仓</option>
+        </select>
+        <input id="trSearch" class="inp" type="text" placeholder="搜索代码 / 名称 / GICS一级行业…" style="width:210px">
+        <label class="chk-lbl"><input type="checkbox" id="trIncludeMmf"> 含存款/货基</label>
+      </div>
+    </div>
+
+    <div class="insight-grid" id="tradeInsights"></div>
+
+    <div class="panel pad">
+      <div class="ptitle-row">
+        <p class="ptitle" id="tradeChartTitle">交易额分布</p>
+        <span id="tradeMeta" style="font-size:12px;color:var(--ink3)"></span>
+      </div>
+      <div id="chartTradeBar" class="chart" style="height:250px;margin:8px 0 14px"></div>
+
+      <div class="tw">
+        <table id="tradeTable">
+          <thead>
+            <tr>
+              <th class="l">交易日期</th>
+              <th class="l">管理人</th>
+              <th class="l">操作</th>
+              <th class="l">代码</th>
+              <th class="l">证券名称</th>
+              <th>占AUM变动</th>
+              <th class="l">GICS一级行业</th>
+              <th>前日股数</th>
+              <th>当日股数</th>
+              <th>变动股数</th>
+              <th>估算成交价</th>
+              <th>估算成交额(百万)</th>
+              <th>成本变动(百万)</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <footer id="appFooter"></footer>
+</div>
+<div id="uploadModalHost"></div>
+<script src="./loader.js"></script>
+</body>
+</html>

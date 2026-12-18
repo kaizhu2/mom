@@ -1,0 +1,62 @@
+name: mom-data-update
+
+# 独立仓库 kaizhu2/mom 增量归档自动更新工作流：
+# 上传新日报 Excel 到 raw/ 后自动合入 archive/YYYY-MM-DD.json、重建 data.json & data.js 并清理 raw/*.xlsx。
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'raw/**'
+      - 'archive/**'
+      - 'build/**'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mom-data-update
+  cancel-in-progress: false
+
+jobs:
+  build-mom-data:
+    if: "!startsWith(github.event.head_commit.message, 'data(mom): auto-rebuild')"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install openpyxl
+        run: pip install --quiet openpyxl
+
+      - name: Incremental archive, rebuild & cleanup raw Excels
+        run: python3 build/build_data.py --cleanup-raw
+
+      - name: Commit and push updated archive & data
+        run: |
+          set -uo pipefail
+          git config user.name "mom-data-bot"
+          git config user.email "mom-data-bot@users.noreply.github.com"
+
+          for attempt in 1 2 3 4 5; do
+            git fetch --quiet origin main
+            git reset --quiet --mixed origin/main
+            git add -A archive raw data.js data.json
+            if git diff --cached --quiet; then
+              echo "数据无变化，跳过提交"
+              exit 0
+            fi
+            git commit --quiet -m "data(mom): auto-rebuild & cleanup raw $(TZ=Asia/Shanghai date +'%Y-%m-%d %H:%M')"
+            if git push --quiet origin HEAD:main; then
+              echo "推送成功"
+              exit 0
+            fi
+            sleep $((attempt * 8))
+          done
+          exit 1
