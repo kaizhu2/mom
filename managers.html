@@ -14,8 +14,8 @@
   <div class="hero" style="padding-bottom:0"><div id="partialBanner"></div></div>
 
   <section style="margin-top:20px">
-    <div class="sh"><span class="en">05 / Manager Deep Dive</span><h2>单管理人深度画像 · 持仓与近一月交易</h2><div class="line"></div></div>
-    <p class="sub">选择任意一家管理人，查看其在当前截面日期的集中度（CR1/CR5/CR10/HHI）、行业配置、历史超额走势、完整持仓明细以及过去一个月的全部交易流水。</p>
+    <div class="sh"><span class="en">05 / Manager Deep Dive</span><h2>单管理人深度画像 · 相对收益与主动偏离</h2><div class="line"></div></div>
+    <p class="sub">选择任意一家管理人，查看其在当前截面日期的集中度（CR1/CR5/CR10/HHI）、相对 <b>HKCCMCN1 Index</b> 的 Active Share / Beta / 上下行捕获、行业主动偏离、最大超配/低配股、完整持仓与交易流水。</p>
 
     <div class="chips" id="mgrChips"></div>
 
@@ -30,6 +30,38 @@
         <div class="panel pad" style="box-shadow:none">
           <p class="ptitle">该管理人历史每日超额收益走势 (%)</p>
           <div id="chartMgrHist" class="chart" style="height:260px"></div>
+        </div>
+      </div>
+
+      <div class="grid2" style="margin-bottom:16px">
+        <div class="panel pad" style="box-shadow:none">
+          <p class="ptitle">行业主动偏离（该管理人 − HKCCMCN1）</p>
+          <div id="chartMgrActiveInd" class="chart" style="height:260px"></div>
+        </div>
+        <div class="panel pad" style="box-shadow:none">
+          <p class="ptitle">累计相对收益 vs HKCCMCN1 Index (%)</p>
+          <div id="chartMgrRelCum" class="chart" style="height:260px"></div>
+        </div>
+      </div>
+
+      <div class="grid2" style="margin-bottom:16px">
+        <div class="panel pad" style="box-shadow:none">
+          <p class="ptitle">最大主动超配 Top 8（Overweight）</p>
+          <div class="tw">
+            <table id="mgrOwTable">
+              <thead><tr><th class="l">代码</th><th class="l">名称</th><th>组合权重</th><th>基准权重</th><th>主动偏离</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="panel pad" style="box-shadow:none">
+          <p class="ptitle">最大主动低配 Top 8（Underweight）</p>
+          <div class="tw">
+            <table id="mgrUwTable">
+              <thead><tr><th class="l">代码</th><th class="l">名称</th><th>组合权重</th><th>基准权重</th><th>主动偏离</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
         </div>
       </div>
 

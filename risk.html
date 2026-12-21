@@ -14,8 +14,8 @@
   <div class="hero" style="padding-bottom:0"><div id="partialBanner"></div></div>
 
   <section style="margin-top:20px">
-    <div class="sh"><span class="en">02 / Risk &amp; Efficiency</span><h2>跟踪误差 (TE) · 信息比率 (IR) · 夏普 (Sharpe) 与回撤</h2><div class="line"></div></div>
-    <p class="sub">整合组合级官方跟踪误差、管理人级隐含年化跟踪误差（由 YTD/成立以来超额与信息比率反推）、最大回撤，以及基于全部已归档日频收益序列计算的<b>实现年化波动率、夏普比率（Rf=2%）、实现跟踪误差与超额胜率</b>。</p>
+    <div class="sh"><span class="en">02 / Risk &amp; Efficiency</span><h2>跟踪误差 (TE) · 信息比率 (IR) · 夏普 (Sharpe) 与相对回撤</h2><div class="line"></div></div>
+    <p class="sub">整合组合级官方跟踪误差、管理人级隐含年化跟踪误差（由 YTD/成立以来超额与信息比率反推）、最大回撤，以及基于全部已归档日频收益与 <b>HKCCMCN1 Index</b> 基准计算的<b>实现年化波动率、夏普比率（Rf=2%）、Beta、上/下行捕获比、Active Share 与相对回撤</b>。</p>
 
     <div class="grid2">
       <div class="panel pad">
@@ -32,7 +32,7 @@
             <button data-r="implied_te_ytd">隐含 TE</button>
             <button data-r="realized_te">实现 TE</button>
             <button data-r="sharpe">日频 Sharpe</button>
-            <button data-r="ann_vol">年化波动</button>
+            <button data-r="active_share_aum">Active Share</button>
           </div>
         </div>
         <p class="psub">对比各管理人的主动风险回报效率、偏离度与日频夏普表现</p>
@@ -40,25 +40,39 @@
       </div>
     </div>
 
+    <div class="grid2" style="margin-top:16px">
+      <div class="panel pad">
+        <p class="ptitle">相对回撤曲线（vs HKCCMCN1 Index）</p>
+        <p class="psub">合并组合相对净值回撤（Underwater Curve），衡量区间内跑输基准的最大深度</p>
+        <div id="chartRelDD" class="chart"></div>
+      </div>
+      <div class="panel pad">
+        <p class="ptitle">上行 / 下行捕获比对比（vs HKCCMCN1）</p>
+        <p class="psub">基准上涨日累计收益捕获 vs 基准下跌日跌幅捕获（理想状态：上行捕获 &gt; 下行捕获）</p>
+        <div id="chartCapture" class="chart"></div>
+      </div>
+    </div>
+
     <div class="panel pad" style="margin-top:16px">
-      <p class="ptitle">风险与归因效率明细表（截面：<span id="riskDateTag">—</span>）</p>
-      <p class="psub">注：1号组合 Excel 含官方「最大回撤」，2号组合未提供该列；日频波动率 / Sharpe / 实现 TE 基于各管理人全部已归档交易日计算</p>
+      <p class="ptitle">风险与相对效率明细表（截面：<span id="riskDateTag">—</span>）</p>
+      <p class="psub">注：1号组合 Excel 含官方「最大回撤」，2号组合未提供该列；Beta / 上下行捕获 / 最大相对回撤 / Active Share 均基于 <b>HKCCMCN1 Index</b> 基准计算</p>
       <div class="tw">
         <table id="riskTable">
           <thead>
             <tr>
               <th class="l">管理人</th>
               <th class="l">所属组合</th>
-              <th>考核起期</th>
               <th>YTD IR</th>
-              <th>成立 IR</th>
               <th>YTD 隐含TE</th>
-              <th>成立 隐含TE</th>
               <th>YTD 最大回撤</th>
-              <th>收益回撤比</th>
-              <th>样本超额胜率</th>
+              <th>Active Share</th>
+              <th>Beta</th>
+              <th>上行捕获</th>
+              <th>下行捕获</th>
+              <th>区间相对收益</th>
+              <th>最大相对回撤</th>
+              <th>BBG胜率</th>
               <th>日频实现TE</th>
-              <th>日频年化波动</th>
               <th>日频 Sharpe</th>
             </tr>
           </thead>
@@ -69,10 +83,10 @@
 
     <div class="note-box blue" style="margin-top:14px">
       <b>指标计算口径说明：</b>
-      ① <b>YTD 隐含 TE</b> = |YTD超额 × (365 ÷ 年内自然日) ÷ YTD信息比率|；
-      ② <b>日频年化波动率</b> = 日收益率样本标准差(ddof=1) × √252；
-      ③ <b>日频 Sharpe</b> = (日均收益率 × 252 − 2%) ÷ 日频年化波动率（需 ≥5 个已归档交易日）；
-      ④ <b>日频实现 TE</b> = 日超额收益率样本标准差(ddof=1) × √252。
+      ① <b>Active Share</b> = 0.5 × Σ|w_组合 − w_基准|（AUM 口径含现金）；
+      ② <b>Beta</b> = Cov(R_p, R_HKCCMCN1) ÷ Var(R_HKCCMCN1)；
+      ③ <b>上/下行捕获比</b> = 基准上涨(下跌)日组合累计收益之和 ÷ 基准收益之和；
+      ④ <b>区间相对收益</b> = (1+R_p_cum) ÷ (1+R_b_cum) − 1（几何相对收益，基于 Bloomberg HKCCMCN1 Index 官方日收益）。
     </div>
   </section>
 

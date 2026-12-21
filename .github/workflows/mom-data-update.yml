@@ -1,13 +1,15 @@
 name: mom-data-update
 
 # 独立仓库 kaizhu2/mom 增量归档自动更新工作流：
-# 上传新日报 Excel 到 raw/ 后自动合入 archive/YYYY-MM-DD.json、重建 data.json & data.js 并清理 raw/*.xlsx。
+# 上传新日报 Excel 到 raw/ 或新 Rebalance 基准 Excel 到 data/ 后，
+# 自动合入 archive/YYYY-MM-DD.json、重算 HKCCMCN1 每日权重漂移与相对收益、重建 data.json & data.js 并清理 raw/*.xlsx。
 on:
   push:
     branches: [ main ]
     paths:
       - 'raw/**'
       - 'archive/**'
+      - 'data/*.xlsx'
       - 'build/**'
   workflow_dispatch: {}
 
@@ -35,10 +37,10 @@ jobs:
       - name: Install openpyxl
         run: pip install --quiet openpyxl
 
-      - name: Incremental archive, rebuild & cleanup raw Excels
+      - name: Incremental archive, benchmark drift, rebuild & cleanup raw Excels
         run: python3 build/build_data.py --cleanup-raw
 
-      - name: Commit and push updated archive & data
+      - name: Commit and push updated archive, benchmark & data
         run: |
           set -uo pipefail
           git config user.name "mom-data-bot"
@@ -47,7 +49,7 @@ jobs:
           for attempt in 1 2 3 4 5; do
             git fetch --quiet origin main
             git reset --quiet --mixed origin/main
-            git add -A archive raw data.js data.json
+            git add -A archive raw data/hkccmcn1_daily_weights.csv data/hkccmcn1_daily_weights.json data.js data.json
             if git diff --cached --quiet; then
               echo "数据无变化，跳过提交"
               exit 0

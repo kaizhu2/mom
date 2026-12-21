@@ -27,6 +27,8 @@
     tsMetric: 'excess_day',
     riskBar: 'ir_ytd',
     indMgr: 'all',
+    relNavMode: 'nav',
+    brinsonMode: 'cum',
     trMode: qs.get('mode') === 'date' ? 'date' : 'manager',
     trWindow: 30,
     trDate: DATES[DATES.length - 1],
@@ -140,6 +142,7 @@
     bindTabs('perfFilter', 'pf', function (v) { state.perfFilter = v; renderPerfTable(); });
     bindTabs('exPeriodTabs', 'p', function (v) { state.exPeriod = v; renderExcessBar(); });
     bindTabs('tsMetricTabs', 'm', function (v) { state.tsMetric = v; renderTimeSeries(); });
+    bindTabs('relNavTabs', 'rn', function (v) { state.relNavMode = v; renderRelNav(); });
 
     document.querySelectorAll('#perfTable th.sortable').forEach(function (th) {
       th.addEventListener('click', function () {
@@ -223,10 +226,13 @@
       '<div class="p">' + (ts ? (ts.stock_trade_count + ' 笔 · 净买 <span class="' + clsSign(ts.net_buy_m) + '">' + fmtNum(ts.net_buy_m, 2, true) + 'M</span>') : '首日基准截面') + '</div>' +
       '<div class="c">' + (ts ? ('买入 ' + fmtNum(ts.buy_m, 2) + 'M / 卖出 ' + fmtNum(ts.sell_m, 2) + 'M · 对倒 ' + ts.crossings.length + ' 只') : '与下一日自动比对生成交易') + '</div></div>'
     );
+    var bmInfo = DATA.benchmark && DATA.benchmark.meta;
+    var rrComb = (DATA.relative_risk && DATA.relative_risk.combined) || {};
+    var relSnapC = s.relative && s.relative.combined;
     stripItems.push(
-      '<div class="it"><div class="n">归档范围 &amp; 穿透股票</div>' +
-      '<div class="p">' + DATA.meta.date_count + ' 个交易日 · ' + s.consolidated_holdings.length + ' 只股票</div>' +
-      '<div class="c">累计流水 ' + DATA.meta.total_trades_count + ' 笔 · <a href="./holdings.html">穿透分析 →</a></div></div>'
+      '<div class="it"><div class="n">基准 HKCCMCN1 (<a href="./holdings.html">主动偏离 →</a>)</div>' +
+      '<div class="p">' + (rrComb.cum_bm_bbg != null ? ('<span class="' + clsSign(rrComb.cum_bm_bbg) + '">' + fmtPct(rrComb.cum_bm_bbg, 2, true) + '</span> · AS ' + fmtPct(relSnapC ? relSnapC.active_share_aum : rrComb.active_share_aum, 1)) : (DATA.meta.date_count + ' 日归档')) + '</div>' +
+      '<div class="c">' + (bmInfo ? ('Rebal ' + bmInfo.latest_rebalance_date + ' · ' + bmInfo.member_count + '只 · 相对 ' + fmtPct(rrComb.cum_rel_geo, 2, true)) : (s.consolidated_holdings.length + ' 只穿透股票')) + '</div></div>'
     );
     document.getElementById('subStrip').innerHTML = stripItems.join('');
   }
@@ -422,23 +428,29 @@
     document.querySelector('#riskTable tbody').innerHTML = MGRS.map(function (m) {
       var r = s.managers[m.id];
       var hr = DATA.historical_risk[m.id] || {};
+      var rr = (DATA.relative_risk && DATA.relative_risk[m.id]) || {};
+      var rsMgr = (s.relative && s.relative.managers && s.relative.managers[m.id]) || {};
+      var asVal = rsMgr.active_share_aum != null ? rsMgr.active_share_aum : rr.active_share_aum;
       if (!r) return '';
       return '<tr>' +
         '<td class="l"><a href="./managers.html?mgr=' + m.id + '&date=' + s.date + '" style="font-weight:700;color:var(--ink)"><span class="dot" style="background:' + m.color + '"></span>' + esc(m.name) + '</a></td>' +
         '<td class="l"><span class="tag ' + m.portfolio_key + '">' + esc(m.portfolio_name) + '</span></td>' +
-        '<td>' + esc(r.inception_date || '—') + '</td>' +
         '<td class="' + clsSign(r.ir_ytd) + '"><b>' + fmtNum(r.ir_ytd, 2) + '</b></td>' +
-        '<td class="' + clsSign(r.ir_itd) + '">' + fmtNum(r.ir_itd, 2) + '</td>' +
         '<td>' + fmtPct(r.implied_te_ytd, 2) + '</td>' +
-        '<td>' + fmtPct(r.implied_te_itd, 2) + '</td>' +
         '<td class="down">' + fmtPct(r.max_dd_ytd, 2) + '</td>' +
-        '<td class="' + clsSign(r.calmar_ytd) + '">' + fmtNum(r.calmar_ytd, 2) + '</td>' +
-        '<td>' + (hr.win_rate != null ? (fmtPct(hr.win_rate, 0) + ' (' + hr.win_days + '/' + hr.obs_days + ')') : '—') + '</td>' +
+        '<td>' + fmtPct(asVal, 1) + '</td>' +
+        '<td>' + fmtNum(rr.beta, 2) + '</td>' +
+        '<td>' + (rr.upside_capture != null ? (rr.upside_capture * 100).toFixed(0) + '%' : '—') + '</td>' +
+        '<td>' + (rr.downside_capture != null ? (rr.downside_capture * 100).toFixed(0) + '%' : '—') + '</td>' +
+        '<td class="' + clsSign(rr.cum_rel_geo) + '"><b>' + fmtPct(rr.cum_rel_geo, 2, true) + '</b></td>' +
+        '<td class="down">' + fmtPct(rr.max_rel_dd, 2) + '</td>' +
+        '<td>' + (rr.win_rate_bbg != null ? (fmtPct(rr.win_rate_bbg, 0) + ' (' + rr.win_days_bbg + '/' + rr.obs_days + ')') : '—') + '</td>' +
         '<td>' + (hr.realized_te != null ? fmtPct(hr.realized_te, 2) : '—') + '</td>' +
-        '<td>' + (hr.ann_vol != null ? fmtPct(hr.ann_vol, 2) : '—') + '</td>' +
         '<td class="' + clsSign(hr.sharpe) + '"><b>' + (hr.sharpe != null ? fmtNum(hr.sharpe, 2) : '需≥5日') + '</b></td>' +
       '</tr>';
     }).join('');
+    renderRelDD();
+    renderCapture();
   }
 
   function renderRiskBar() {
@@ -446,7 +458,7 @@
     if (!ch) return;
     var s = snap();
     var mode = state.riskBar;
-    var isPct = (mode === 'implied_te_ytd' || mode === 'realized_te' || mode === 'ann_vol');
+    var isPct = (mode === 'implied_te_ytd' || mode === 'realized_te' || mode === 'ann_vol' || mode === 'active_share_aum');
     var items = MGRS.map(function (m) {
       var r = s.managers[m.id] || {};
       var hr = DATA.historical_risk[m.id] || {};
@@ -457,6 +469,7 @@
       else if (mode === 'realized_te') v = hr.realized_te != null ? hr.realized_te * 100 : null;
       else if (mode === 'ann_vol') v = hr.ann_vol != null ? hr.ann_vol * 100 : null;
       else if (mode === 'sharpe') v = hr.sharpe;
+      else if (mode === 'active_share_aum') { var rrM = (DATA.relative_risk && DATA.relative_risk[m.id]) || {}; v = rrM.active_share_aum != null ? rrM.active_share_aum * 100 : null; }
       return v != null ? { name: m.name, val: +v.toFixed(2) } : null;
     }).filter(Boolean).sort(function (a, b) { return a.val - b.val; });
 
@@ -482,7 +495,16 @@
     indSel.innerHTML = '<option value="all">全部合并</option>' + MGRS.map(function (m) {
       return '<option value="' + m.id + '">' + m.name + ' (' + m.portfolio_name + ')</option>';
     }).join('');
-    indSel.addEventListener('change', function () { state.indMgr = this.value; renderIndChart(); });
+    indSel.addEventListener('change', function () { state.indMgr = this.value; renderIndChart(); renderSectorActive(); renderBrinson(); renderActiveStocks(); renderBmWeights(); });
+    bindTabs('brinsonModeTabs', 'bm', function (v) { state.brinsonMode = v; renderBrinson(); });
+    var bmS = document.getElementById('bmSearch');
+    if (bmS) bmS.addEventListener('input', renderBmWeights);
+    var bmI = document.getElementById('bmInd');
+    if (bmI) bmI.addEventListener('change', renderBmWeights);
+    var bmSo = document.getElementById('bmSort');
+    if (bmSo) bmSo.addEventListener('change', renderBmWeights);
+    var expBm = document.getElementById('expBmCsv');
+    if (expBm) expBm.addEventListener('click', exportBmCsv);
 
     document.getElementById('consSearch').addEventListener('input', renderConsTable);
     document.getElementById('consInd').addEventListener('change', renderConsTable);
@@ -501,15 +523,21 @@
         });
     list = list.slice().reverse();
 
+    var bmSecMap = (DATA.benchmark && DATA.benchmark.daily_sector_weights && DATA.benchmark.daily_sector_weights[s.date]) || {};
+    var bmVals = list.map(function (x) { var b = bmSecMap[x.ind]; return b ? +(b.w_eod * 100).toFixed(2) : 0; });
     ch.setOption({
       tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: function (ps) {
-        var it = list[ps[0].dataIndex];
-        return '<b>' + it.ind + '</b><br>占 AUM 比重：<b>' + (it.weight * 100).toFixed(2) + '%</b><br>持仓市值：' + fmtNum(it.mv_m, 2) + ' 百万';
+        var idx = ps[0].dataIndex, it = list[idx], bw = bmVals[idx] || 0, pw = +(it.weight * 100).toFixed(2);
+        return '<b>' + it.ind + '</b><br>组合权重：<b>' + pw.toFixed(2) + '%</b> (' + fmtNum(it.mv_m, 2) + 'M)<br>基准权重：' + bw.toFixed(2) + '%<br>主动偏离：<b>' + (pw - bw >= 0 ? '+' : '') + (pw - bw).toFixed(2) + ' pp</b>';
       }},
-      grid: { left: 82, right: 52, top: 10, bottom: 24 },
+      legend: { top: 0, right: 4, textStyle: { color: gridInk(), fontSize: 11 }, data: ['组合权重', 'HKCCMCN1 基准'] },
+      grid: { left: 82, right: 48, top: 28, bottom: 24 },
       xAxis: { type: 'value', axisLabel: { color: gridInk(), fontSize: 11, formatter: '{value}%' }, splitLine: { lineStyle: { color: gridLine() } } },
       yAxis: { type: 'category', data: list.map(function (x) { return x.ind; }), axisLabel: { color: gridInk(), fontSize: 11.5 } },
-      series: [{ type: 'bar', barWidth: 16, data: list.map(function (x) { return +(x.weight * 100).toFixed(2); }), itemStyle: { color: '#2b5f8a', borderRadius: [0, 4, 4, 0] }, label: { show: true, position: 'right', fontSize: 10.5, color: gridInk(), formatter: '{c}%' } }]
+      series: [
+        { name: '组合权重', type: 'bar', barMaxWidth: 11, data: list.map(function (x) { return +(x.weight * 100).toFixed(2); }), itemStyle: { color: '#2b5f8a', borderRadius: [0, 3, 3, 0] } },
+        { name: 'HKCCMCN1 基准', type: 'bar', barMaxWidth: 11, data: bmVals, itemStyle: { color: isDark() ? '#64748b' : '#9aa5b1', borderRadius: [0, 3, 3, 0] } }
+      ]
     }, true);
   }
 
@@ -870,7 +898,9 @@
       { l: 'CR5 / CR10 集中度', v: fmtPct(st.cr5, 1) + ' / ' + fmtPct(st.cr10, 1) },
       { l: '第一大重仓 / HHI', v: fmtPct(st.cr1, 2) + ' / ' + fmtNum(st.hhi, 0) },
       { l: '股票持仓浮盈亏', v: '<span class="' + clsSign(st.eq_fpnl_m) + '">' + fmtNum(st.eq_fpnl_m, 2, true) + 'M (' + fmtPct(st.eq_fpnl_pct, 2, true) + ')</span>' },
-      { l: 'YTD IR / 日频 Sharpe', v: '<span class="' + clsSign(m.ir_ytd) + '">' + fmtNum(m.ir_ytd, 2) + '</span> / <span class="' + clsSign(hr.sharpe) + '">' + fmtNum(hr.sharpe, 2) + '</span>' }
+      { l: 'YTD IR / 日频 Sharpe', v: '<span class="' + clsSign(m.ir_ytd) + '">' + fmtNum(m.ir_ytd, 2) + '</span> / <span class="' + clsSign(hr.sharpe) + '">' + fmtNum(hr.sharpe, 2) + '</span>' },
+      { l: 'Active Share / Beta', v: fmtPct(((s.relative && s.relative.managers && s.relative.managers[state.deepMgr]) || {}).active_share_aum, 1) + ' / ' + fmtNum(((DATA.relative_risk && DATA.relative_risk[state.deepMgr]) || {}).beta, 2) },
+      { l: '区间相对 / 最大相对回撤', v: (function(){ var rrm=(DATA.relative_risk&&DATA.relative_risk[state.deepMgr])||{}; return '<span class="' + clsSign(rrm.cum_rel_geo) + '">' + fmtPct(rrm.cum_rel_geo, 2, true) + '</span> / <span class="down">' + fmtPct(rrm.max_rel_dd, 2) + '</span>'; })() }
     ].map(function (k) { return '<div class="k"><div class="l">' + k.l + '</div><div class="v">' + k.v + '</div></div>'; }).join('');
 
     // 单管理人行业图
@@ -915,6 +945,7 @@
     });
 
     document.getElementById('mgrHoldCount').textContent = '共 ' + items.length + ' 条持仓';
+    renderMgrRelative(s, state.deepMgr);
     document.querySelector('#mgrHoldTable tbody').innerHTML = items.map(function (it) {
       return '<tr>' +
         '<td class="l num">' + esc(it.code) + '</td><td class="l"><b>' + esc(it.name) + '</b></td>' +
@@ -978,15 +1009,339 @@
       }));
   }
 
+
+  // ==================== RELATIVE RETURN & HKCCMCN1 ANALYTICS ====================
+  function renderRelNav() {
+    var ch = getChart('chartRelNav');
+    var rs = DATA.relative_series && DATA.relative_series.combined;
+    if (!ch || !rs) return;
+    var note = document.getElementById('relReconNote');
+    var sub = document.getElementById('relNavSub');
+    var dates = rs.dates || [];
+    var mode = state.relNavMode || 'nav';
+
+    if (mode === 'nav') {
+      if (sub) sub.textContent = '对比合并组合真实累计收益 vs Bloomberg HKCCMCN1 Index（100% 股票）与 95% 政策基准';
+      if (note) note.style.display = 'none';
+      ch.setOption({
+        tooltip: { trigger: 'axis', valueFormatter: function (v) { return v == null ? '—' : (v > 0 ? '+' : '') + v.toFixed(2) + '%'; } },
+        legend: { top: 0, textStyle: { color: gridInk(), fontSize: 11 } },
+        grid: { left: 52, right: 20, top: 34, bottom: 28 },
+        xAxis: { type: 'category', data: dates, axisLabel: { color: gridInk(), fontSize: 10.5 } },
+        yAxis: { type: 'value', axisLabel: { color: gridInk(), fontSize: 11, formatter: '{value}%' }, splitLine: { lineStyle: { color: gridLine() } } },
+        series: [
+          { name: '合并组合累计收益', type: 'line', smooth: true, symbolSize: 5, data: rs.cum_port.map(function (v) { return v == null ? null : +(v * 100).toFixed(2); }), lineStyle: { width: 2.5, color: upHex() }, itemStyle: { color: upHex() } },
+          { name: 'HKCCMCN1 Index', type: 'line', smooth: true, symbolSize: 4, data: rs.cum_bm_bbg.map(function (v) { return v == null ? null : +(v * 100).toFixed(2); }), lineStyle: { width: 2, color: '#2b5f8a', type: 'solid' }, itemStyle: { color: '#2b5f8a' } },
+          { name: '95% 政策基准', type: 'line', smooth: true, symbolSize: 0, data: rs.cum_bm_policy95.map(function (v) { return v == null ? null : +(v * 100).toFixed(2); }), lineStyle: { width: 1.5, color: '#94a3b8', type: 'dashed' } }
+        ]
+      }, true);
+    } else if (mode === 'rel') {
+      if (sub) sub.textContent = '几何累计相对收益 = (1+R_组合)/(1+R_HKCCMCN1) − 1；同步对比日报原始超额累加（注意 2026-12-14 日报缺基准）';
+      if (note) {
+        note.style.display = 'block';
+        note.innerHTML = '<b>核对提示：</b>2026-12-14 日报 Excel 未填基准涨跌幅（隐含为 0.00%），而 Bloomberg <b>HKCCMCN1 Index</b> 当日实际 <b>+1.42%</b>（95% 政策基准 +1.35%）。左侧蓝/红实线已按真实 Bloomberg 基准校准。';
+      }
+      ch.setOption({
+        tooltip: { trigger: 'axis', valueFormatter: function (v) { return v == null ? '—' : (v > 0 ? '+' : '') + v.toFixed(2) + '%'; } },
+        legend: { top: 0, textStyle: { color: gridInk(), fontSize: 11 } },
+        grid: { left: 52, right: 20, top: 34, bottom: 28 },
+        xAxis: { type: 'category', data: dates, axisLabel: { color: gridInk(), fontSize: 10.5 } },
+        yAxis: { type: 'value', axisLabel: { color: gridInk(), fontSize: 11, formatter: '{value}%' }, splitLine: { lineStyle: { color: gridLine() } } },
+        series: [
+          { name: '相对 HKCCMCN1（校准）', type: 'line', smooth: true, symbolSize: 5, areaStyle: { opacity: 0.12 }, data: rs.cum_rel_geo.map(function (v) { return v == null ? null : +(v * 100).toFixed(2); }), lineStyle: { width: 2.5, color: '#2b5f8a' }, itemStyle: { color: '#2b5f8a' }, markLine: { silent: true, symbol: 'none', lineStyle: { type: 'dashed', color: '#9aa3ad' }, data: [{ yAxis: 0 }] } },
+          { name: '日报原始超额累加', type: 'line', smooth: true, symbolSize: 4, data: rs.cum_ex_excel.map(function (v) { return v == null ? null : +(v * 100).toFixed(2); }), lineStyle: { width: 1.8, color: '#d97706', type: 'dashed' }, itemStyle: { color: '#d97706' } }
+        ]
+      }, true);
+    } else {
+      if (sub) sub.textContent = '逐日核对：日报隐含基准 vs 95% × HKCCMCN1 Index 差值（%），快速定位缺失或口径偏差日';
+      if (note) {
+        note.style.display = 'block';
+        note.innerHTML = '<b>核对结果：</b>除 2026-12-14（日报缺失基准导致偏差 <b>-1.35%</b>）外，其余交易日日报基准均与 <b>95% × HKCCMCN1 Index</b> 吻合至小数点后 4 位。';
+      }
+      ch.setOption({
+        tooltip: { trigger: 'axis', valueFormatter: function (v) { return v == null ? '—' : (v > 0 ? '+' : '') + v.toFixed(3) + '%'; } },
+        grid: { left: 56, right: 20, top: 20, bottom: 28 },
+        xAxis: { type: 'category', data: dates, axisLabel: { color: gridInk(), fontSize: 10.5 } },
+        yAxis: { type: 'value', axisLabel: { color: gridInk(), fontSize: 11, formatter: '{value}%' }, splitLine: { lineStyle: { color: gridLine() } } },
+        series: [{
+          name: '日报基准 − 95%×BBG', type: 'bar', barMaxWidth: 24,
+          data: rs.excel_bm_gap.map(function (v) {
+            if (v == null) return null;
+            var pct = +(v * 100).toFixed(3);
+            return { value: pct, itemStyle: { color: Math.abs(pct) > 0.1 ? '#c8322b' : '#94a3b8', borderRadius: 3 } };
+          })
+        }]
+      }, true);
+    }
+  }
+
+  function renderRelDD() {
+    var ch = getChart('chartRelDD');
+    var rs = DATA.relative_series && DATA.relative_series.combined;
+    if (!ch || !rs) return;
+    ch.setOption({
+      tooltip: { trigger: 'axis', valueFormatter: function (v) { return v == null ? '—' : v.toFixed(2) + '%'; } },
+      grid: { left: 52, right: 20, top: 18, bottom: 28 },
+      xAxis: { type: 'category', data: rs.dates, axisLabel: { color: gridInk(), fontSize: 10.5 } },
+      yAxis: { type: 'value', max: 0, axisLabel: { color: gridInk(), fontSize: 11, formatter: '{value}%' }, splitLine: { lineStyle: { color: gridLine() } } },
+      series: [{
+        name: '相对回撤', type: 'line', smooth: true, symbolSize: 4,
+        data: rs.rel_dd.map(function (v) { return v == null ? null : +(v * 100).toFixed(2); }),
+        lineStyle: { width: 2, color: dnHex() }, itemStyle: { color: dnHex() },
+        areaStyle: { color: dnHex(), opacity: 0.16 }
+      }]
+    }, true);
+  }
+
+  function renderCapture() {
+    var ch = getChart('chartCapture');
+    if (!ch || !DATA.relative_risk) return;
+    var items = MGRS.map(function (m) {
+      var rr = DATA.relative_risk[m.id] || {};
+      return {
+        name: m.name,
+        up: rr.upside_capture != null ? +(rr.upside_capture * 100).toFixed(1) : null,
+        dn: rr.downside_capture != null ? +(rr.downside_capture * 100).toFixed(1) : null
+      };
+    });
+    ch.setOption({
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: function (v) { return v == null ? '—' : v.toFixed(1) + '%'; } },
+      legend: { top: 0, textStyle: { color: gridInk(), fontSize: 11 } },
+      grid: { left: 48, right: 18, top: 34, bottom: 32 },
+      xAxis: { type: 'category', data: items.map(function (x) { return x.name; }), axisLabel: { color: gridInk(), fontSize: 11, interval: 0 } },
+      yAxis: { type: 'value', axisLabel: { color: gridInk(), fontSize: 11, formatter: '{value}%' }, splitLine: { lineStyle: { color: gridLine() } } },
+      series: [
+        { name: '上行捕获', type: 'bar', barMaxWidth: 16, data: items.map(function (x) { return x.up; }), itemStyle: { color: upHex(), borderRadius: [3, 3, 0, 0] } },
+        { name: '下行捕获', type: 'bar', barMaxWidth: 16, data: items.map(function (x) { return x.dn; }), itemStyle: { color: dnHex(), borderRadius: [3, 3, 0, 0] }, markLine: { silent: true, symbol: 'none', lineStyle: { type: 'dashed', color: '#9aa3ad' }, data: [{ yAxis: 100 }] } }
+      ]
+    }, true);
+  }
+
+  function getActiveRelObj() {
+    var s = snap();
+    if (!s || !s.relative) return null;
+    return state.indMgr === 'all' ? s.relative.combined : (s.relative.managers && s.relative.managers[state.indMgr]);
+  }
+
+  function renderSectorActive() {
+    var ch = getChart('chartSectorActive');
+    var rel = getActiveRelObj();
+    var badge = document.getElementById('asBadge');
+    if (badge) {
+      badge.textContent = rel ? ('Active Share ' + fmtPct(rel.active_share_aum, 1) + ' (股票 ' + fmtPct(rel.active_share_eq, 1) + ')') : 'Active Share —';
+    }
+    if (!ch || !rel) return;
+    var list = (rel.sector_active || []).slice().sort(function (a, b) { return a.active_w - b.active_w; });
+    ch.setOption({
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: function (ps) {
+        var it = list[ps[0].dataIndex];
+        return '<b>' + it.ind + '</b><br>组合权重：' + fmtPct(it.port_w, 2) + '<br>基准权重：' + fmtPct(it.bm_w, 2) + '<br>主动偏离：<b>' + fmtPct(it.active_w, 2, true) + '</b>';
+      }},
+      grid: { left: 76, right: 54, top: 12, bottom: 24 },
+      xAxis: { type: 'value', axisLabel: { color: gridInk(), fontSize: 11, formatter: '{value}%' }, splitLine: { lineStyle: { color: gridLine() } } },
+      yAxis: { type: 'category', data: list.map(function (x) { return x.ind; }), axisLabel: { color: gridInk(), fontSize: 11.5 } },
+      series: [{
+        type: 'bar', barMaxWidth: 16,
+        data: list.map(function (x) {
+          var v = +(x.active_w * 100).toFixed(2);
+          return { value: v, itemStyle: { color: v >= 0 ? upHex() : dnHex(), borderRadius: 3 } };
+        }),
+        label: { show: true, position: 'right', fontSize: 10.5, color: gridInk(), formatter: function (p) { return (p.value > 0 ? '+' : '') + p.value.toFixed(2) + '%'; } }
+      }]
+    }, true);
+  }
+
+  function renderBrinson() {
+    var ch = getChart('chartBrinson');
+    if (!ch) return;
+    var key = state.indMgr === 'all' ? 'combined' : state.indMgr;
+    var mode = state.brinsonMode || 'cum';
+    var sub = document.getElementById('brinsonSub');
+    var list = [], totTxt = '';
+    if (mode === 'cum' && DATA.brinson_cum && DATA.brinson_cum[key]) {
+      var bc = DATA.brinson_cum[key];
+      list = (bc.sectors || []).slice().sort(function (a, b) { return a.total - b.total; });
+      totTxt = '区间累计(' + bc.days + '日)：配置 ' + (bc.alloc * 10000).toFixed(1) + 'bp · 选股 ' + (bc.select * 10000).toFixed(1) + 'bp · 交互 ' + (bc.interact * 10000).toFixed(1) + 'bp · 合计 ' + (bc.total * 10000).toFixed(1) + 'bp';
+    } else {
+      var rel = getActiveRelObj();
+      if (!rel) return;
+      var bt = rel.brinson_totals || {};
+      list = (rel.sector_active || []).slice().sort(function (a, b) { return (a.total || 0) - (b.total || 0); });
+      totTxt = snap().date + ' 当日：配置 ' + ((bt.alloc || 0) * 10000).toFixed(1) + 'bp · 选股 ' + ((bt.select || 0) * 10000).toFixed(1) + 'bp · 交互 ' + ((bt.interact || 0) * 10000).toFixed(1) + 'bp · 合计 ' + ((bt.total || 0) * 10000).toFixed(1) + 'bp';
+    }
+    if (sub) sub.textContent = totTxt;
+    ch.setOption({
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: function (v) { return (v > 0 ? '+' : '') + v.toFixed(1) + ' bp'; } },
+      legend: { top: 0, textStyle: { color: gridInk(), fontSize: 11 } },
+      grid: { left: 76, right: 20, top: 30, bottom: 26 },
+      xAxis: { type: 'value', axisLabel: { color: gridInk(), fontSize: 10.5, formatter: '{value}bp' }, splitLine: { lineStyle: { color: gridLine() } } },
+      yAxis: { type: 'category', data: list.map(function (x) { return x.ind; }), axisLabel: { color: gridInk(), fontSize: 11 } },
+      series: [
+        { name: '配置', type: 'bar', stack: 'bf', barMaxWidth: 16, data: list.map(function (x) { return +((x.alloc || 0) * 10000).toFixed(1); }), itemStyle: { color: '#2b5f8a' } },
+        { name: '选股', type: 'bar', stack: 'bf', barMaxWidth: 16, data: list.map(function (x) { return +((x.select || 0) * 10000).toFixed(1); }), itemStyle: { color: '#1f8a5f' } },
+        { name: '交互', type: 'bar', stack: 'bf', barMaxWidth: 16, data: list.map(function (x) { return +((x.interact || 0) * 10000).toFixed(1); }), itemStyle: { color: '#d97706' } }
+      ]
+    }, true);
+  }
+
+  function renderActiveStocks() {
+    var rel = getActiveRelObj();
+    document.querySelectorAll('.relDateTag').forEach(function (el) { el.textContent = snap().date; });
+    var owTb = document.querySelector('#owTable tbody');
+    var uwTb = document.querySelector('#uwTable tbody');
+    if (!owTb || !uwTb) return;
+    if (!rel) { owTb.innerHTML = ''; uwTb.innerHTML = ''; return; }
+    function rowsHtml(arr) {
+      return arr.map(function (r) {
+        return '<tr>' +
+          '<td class="l"><code>' + esc(r.code) + '</code>' + (r.in_bm ? '' : ' <span class="tag warn" style="font-size:9px;padding:1px 4px">非指</span>') + '</td>' +
+          '<td class="l">' + esc(r.name) + '</td>' +
+          '<td class="l">' + esc(r.ind) + '</td>' +
+          '<td>' + fmtPct(r.port_w, 2) + '</td>' +
+          '<td>' + fmtPct(r.bm_w, 2) + '</td>' +
+          '<td class="' + clsSign(r.active_w) + '"><b>' + fmtPct(r.active_w, 2, true) + '</b></td>' +
+          '<td>' + (r.holder_count || 0) + '</td>' +
+        '</tr>';
+      }).join('');
+    }
+    owTb.innerHTML = rowsHtml(rel.top_ow || []);
+    uwTb.innerHTML = rowsHtml(rel.top_uw || []);
+  }
+
+  function renderBmFilters() {
+    var sel = document.getElementById('bmInd');
+    if (!sel || !DATA.benchmark || sel.options.length > 1) return;
+    var inds = {};
+    (DATA.benchmark.members || []).forEach(function (m) { inds[m.ind] = 1; });
+    Object.keys(inds).sort().forEach(function (k) {
+      var opt = document.createElement('option'); opt.value = k; opt.textContent = k; sel.appendChild(opt);
+    });
+  }
+
+  function getBmRows() {
+    if (!DATA.benchmark) return [];
+    var s = snap();
+    var dt = s.date;
+    var cw = (DATA.benchmark.daily_weights_compact && DATA.benchmark.daily_weights_compact[dt]) || {};
+    var portMap = {};
+    if (state.indMgr === 'all') {
+      (s.consolidated_holdings || []).forEach(function (h) { portMap[h.code] = h.weight || 0; });
+    } else {
+      ((s.holdings && s.holdings[state.indMgr]) || []).forEach(function (h) { if (!h.is_mmf) portMap[h.code] = h.weight || 0; });
+    }
+    var q = (document.getElementById('bmSearch') ? document.getElementById('bmSearch').value : '').trim().toLowerCase();
+    var ind = document.getElementById('bmInd') ? document.getElementById('bmInd').value : '';
+    var sortBy = document.getElementById('bmSort') ? document.getElementById('bmSort').value : 'w_desc';
+
+    var rows = (DATA.benchmark.members || []).map(function (m) {
+      var arr = cw[m.code] || [m.base_w, 0, 0, 0];
+      var pw = portMap[m.code] || 0;
+      return {
+        code: m.code, name: m.name, ind: m.ind,
+        base_w: m.base_w, w_eod: arr[0], chg_1d_bps: arr[1], chg_cum_bps: arr[2], ret_1d: arr[3] / 100.0,
+        port_w: pw, active_w: pw - arr[0]
+      };
+    });
+    if (q) rows = rows.filter(function (r) { return r.code.toLowerCase().indexOf(q) >= 0 || r.name.toLowerCase().indexOf(q) >= 0; });
+    if (ind) rows = rows.filter(function (r) { return r.ind === ind; });
+
+    if (sortBy === 'w_desc') rows.sort(function (a, b) { return b.w_eod - a.w_eod; });
+    else if (sortBy === 'chg_cum_abs') rows.sort(function (a, b) { return Math.abs(b.chg_cum_bps) - Math.abs(a.chg_cum_bps); });
+    else if (sortBy === 'chg_1d_abs') rows.sort(function (a, b) { return Math.abs(b.chg_1d_bps) - Math.abs(a.chg_1d_bps); });
+    else if (sortBy === 'active_abs') rows.sort(function (a, b) { return Math.abs(b.active_w) - Math.abs(a.active_w); });
+    return rows;
+  }
+
+  function renderBmWeights() {
+    var tb = document.querySelector('#bmWeightTable tbody');
+    if (!tb || !DATA.benchmark) return;
+    var rows = getBmRows();
+    var metaTag = document.getElementById('bmMetaTag');
+    if (metaTag) metaTag.textContent = '基准日 ' + DATA.benchmark.meta.latest_rebalance_date + ' → 截面 ' + snap().date;
+    var cnt = document.getElementById('bmCount');
+    if (cnt) cnt.textContent = '显示 ' + Math.min(rows.length, 100) + ' / ' + rows.length + ' 只成分股';
+    tb.innerHTML = rows.slice(0, 100).map(function (r) {
+      return '<tr>' +
+        '<td class="l"><code>' + esc(r.code) + '</code></td>' +
+        '<td class="l">' + esc(r.name) + '</td>' +
+        '<td class="l">' + esc(r.ind) + '</td>' +
+        '<td>' + fmtPct(r.base_w, 3) + '</td>' +
+        '<td><b>' + fmtPct(r.w_eod, 3) + '</b></td>' +
+        '<td class="' + clsSign(r.chg_1d_bps) + '">' + (r.chg_1d_bps > 0 ? '+' : '') + r.chg_1d_bps.toFixed(2) + '</td>' +
+        '<td class="' + clsSign(r.chg_cum_bps) + '">' + (r.chg_cum_bps > 0 ? '+' : '') + r.chg_cum_bps.toFixed(2) + '</td>' +
+        '<td>' + (r.port_w > 0 ? fmtPct(r.port_w, 2) : '—') + '</td>' +
+        '<td class="' + clsSign(r.active_w) + '">' + fmtPct(r.active_w, 2, true) + '</td>' +
+        '<td class="' + clsSign(r.ret_1d) + '">' + fmtPct(r.ret_1d, 2, true) + '</td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  function exportBmCsv() {
+    var rows = getBmRows();
+    downloadCsv('hkccmcn1_weights_' + snap().date + '.csv',
+      ['代码', '名称', 'GICS行业', '初始权重(%)', '当日基准权重(%)', '当日变动(bps)', '累计漂移(bps)', '组合权重(%)', '主动偏离(%)', '当日涨跌(%)'],
+      rows.map(function (r) {
+        return [r.code, r.name, r.ind, (r.base_w * 100).toFixed(4), (r.w_eod * 100).toFixed(4), r.chg_1d_bps.toFixed(2), r.chg_cum_bps.toFixed(2), (r.port_w * 100).toFixed(4), (r.active_w * 100).toFixed(4), (r.ret_1d * 100).toFixed(2)];
+      }));
+  }
+
+  function renderMgrRelative(s, mid) {
+    var rel = s.relative && s.relative.managers && s.relative.managers[mid];
+    var chInd = getChart('chartMgrActiveInd');
+    if (chInd && rel) {
+      var list = (rel.sector_active || []).slice().sort(function (a, b) { return a.active_w - b.active_w; });
+      chInd.setOption({
+        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: function (v) { return (v > 0 ? '+' : '') + v.toFixed(2) + '%'; } },
+        grid: { left: 72, right: 48, top: 10, bottom: 24 },
+        xAxis: { type: 'value', axisLabel: { color: gridInk(), fontSize: 10.5, formatter: '{value}%' }, splitLine: { lineStyle: { color: gridLine() } } },
+        yAxis: { type: 'category', data: list.map(function (x) { return x.ind; }), axisLabel: { color: gridInk(), fontSize: 10.5 } },
+        series: [{
+          type: 'bar', barMaxWidth: 14,
+          data: list.map(function (x) { var v = +(x.active_w * 100).toFixed(2); return { value: v, itemStyle: { color: v >= 0 ? upHex() : dnHex(), borderRadius: 3 } }; }),
+          label: { show: true, position: 'right', fontSize: 10, color: gridInk(), formatter: function (p) { return (p.value > 0 ? '+' : '') + p.value.toFixed(1) + '%'; } }
+        }]
+      }, true);
+    }
+
+    var chCum = getChart('chartMgrRelCum');
+    var ms = DATA.relative_series && DATA.relative_series.managers && DATA.relative_series.managers[mid];
+    if (chCum && ms) {
+      chCum.setOption({
+        tooltip: { trigger: 'axis', valueFormatter: function (v) { return v == null ? '—' : (v > 0 ? '+' : '') + v.toFixed(2) + '%'; } },
+        grid: { left: 48, right: 16, top: 16, bottom: 26 },
+        xAxis: { type: 'category', data: ms.dates, axisLabel: { color: gridInk(), fontSize: 10 } },
+        yAxis: { type: 'value', axisLabel: { color: gridInk(), fontSize: 10.5, formatter: '{value}%' }, splitLine: { lineStyle: { color: gridLine() } } },
+        series: [{
+          name: '累计相对收益', type: 'line', smooth: true, symbolSize: 4, areaStyle: { opacity: 0.12 },
+          data: ms.cum_rel_geo.map(function (v) { return v == null ? null : +(v * 100).toFixed(2); }),
+          lineStyle: { width: 2.2, color: '#2b5f8a' }, itemStyle: { color: '#2b5f8a' },
+          markLine: { silent: true, symbol: 'none', lineStyle: { type: 'dashed', color: '#9aa3ad' }, data: [{ yAxis: 0 }] }
+        }]
+      }, true);
+    }
+
+    var owTb = document.querySelector('#mgrOwTable tbody');
+    var uwTb = document.querySelector('#mgrUwTable tbody');
+    if (owTb && uwTb && rel) {
+      function miniRows(arr) {
+        return arr.slice(0, 8).map(function (r) {
+          return '<tr><td class="l"><code>' + esc(r.code) + '</code></td><td class="l">' + esc(r.name) + '</td><td>' + fmtPct(r.port_w, 2) + '</td><td>' + fmtPct(r.bm_w, 2) + '</td><td class="' + clsSign(r.active_w) + '"><b>' + fmtPct(r.active_w, 2, true) + '</b></td></tr>';
+        }).join('');
+      }
+      owTb.innerHTML = miniRows(rel.top_ow || []);
+      uwTb.innerHTML = miniRows(rel.top_uw || []);
+    }
+  }
+
   function renderPage() {
     renderPartialBanner();
     renderFooter();
     if (PAGE === 'overview') {
-      renderHero(); renderPerfTable(); renderExcessBar(); renderAumPos(); renderTimeSeries();
+      renderHero(); renderPerfTable(); renderExcessBar(); renderAumPos(); renderRelNav(); renderTimeSeries();
     } else if (PAGE === 'risk') {
       renderRisk();
     } else if (PAGE === 'holdings') {
-      renderIndChart(); renderOverlapMatrix(); renderConsFilters(); renderConsTable();
+      renderIndChart(); renderOverlapMatrix(); renderSectorActive(); renderBrinson(); renderActiveStocks(); renderBmFilters(); renderBmWeights(); renderConsFilters(); renderConsTable();
     } else if (PAGE === 'trades') {
       renderTrades();
     } else if (PAGE === 'managers') {

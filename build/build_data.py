@@ -931,6 +931,20 @@ def main():
         "snapshots": snapshots,
     }
 
+    # 整合 HKCCMCN1 Index 每日权重漂移与相对收益/归因分析
+    try:
+        build_dir = os.path.dirname(os.path.abspath(__file__))
+        if build_dir not in sys.path:
+            sys.path.insert(0, build_dir)
+        from build_benchmark import build_benchmark_data
+        from build_relative import compute_relative_analytics
+        bench_data = build_benchmark_data(write_files=True)
+        if bench_data:
+            compute_relative_analytics(payload, bench_data)
+            print(f"Integrated benchmark HKCCMCN1 ({bench_data['meta']['member_count']} members, {len(bench_data['meta']['dates'])} days)")
+    except Exception as e:
+        print(f"Warning: failed to integrate benchmark analytics: {e}")
+
     with open(OUT_JSON, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
 

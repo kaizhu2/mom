@@ -14,22 +14,125 @@
   <div class="hero" style="padding-bottom:0"><div id="partialBanner"></div></div>
 
   <section style="margin-top:20px">
-    <div class="sh"><span class="en">03 / Holdings &amp; Overlap</span><h2>全项目持仓穿透 · GICS一级行业 · 抱团重合度</h2><div class="line"></div></div>
-    <p class="sub">剔除活期存款与货币基金后，将 9 家管理人的底层股票持仓穿透合并（与官方股票仓位 100% 精准对齐），监控单一重仓股暴露、GICS一级行业偏离与管理人之间的同质化抱团风险。</p>
+    <div class="sh"><span class="en">03 / Holdings &amp; Overlap</span><h2>全项目持仓穿透 · 基准主动偏离 · Brinson 归因</h2><div class="line"></div></div>
+    <p class="sub">剔除活期存款与货币基金后，将 9 家管理人的底层股票持仓穿透合并，并与 <b>HKCCMCN1 Index</b> 每日漂移权重对齐，监控行业/个股主动偏离、Active Share、Brinson-Fachler 归因与基准成分股权重漂移。</p>
 
     <div class="grid2">
       <div class="panel pad">
         <div class="ptitle-row">
-          <p class="ptitle">GICS一级行业配置 Top 15</p>
+          <p class="ptitle">GICS一级行业配置与基准对比</p>
           <select id="indMgrSel" class="sel" style="font-size:11.5px;padding:4px 8px"></select>
         </div>
-        <p class="psub">展示所选口径下各GICS一级行业股票市值占比（占资产净值 %）与市值（百万元）</p>
+        <p class="psub">展示所选口径下各 GICS 一级行业市值占比（%）、HKCCMCN1 基准权重与主动偏离（pp）</p>
         <div id="chartInd" class="chart tall"></div>
       </div>
       <div class="panel pad">
         <p class="ptitle">9×9 管理人持仓重合度热力矩阵</p>
         <p class="psub">单元格数值 = 两家管理人股票持仓权重交集（%）；悬停显示共同持股数量，识别策略同质化</p>
         <div id="chartOverlap" class="chart tall"></div>
+      </div>
+    </div>
+
+    <div class="grid2" style="margin-top:16px">
+      <div class="panel pad">
+        <div class="ptitle-row">
+          <p class="ptitle">GICS 行业主动偏离（组合 − HKCCMCN1）</p>
+          <span id="asBadge" class="tag p1" style="font-size:11px">Active Share —</span>
+        </div>
+        <p class="psub">正值代表超配基准，负值代表低配基准（AUM 总资产口径，随上方管理人下拉联动）</p>
+        <div id="chartSectorActive" class="chart"></div>
+      </div>
+      <div class="panel pad">
+        <div class="ptitle-row">
+          <p class="ptitle">Brinson-Fachler 行业归因</p>
+          <div class="rt" id="brinsonModeTabs">
+            <button class="on" data-bm="cum">区间累计</button>
+            <button data-bm="day">当日截面</button>
+          </div>
+        </div>
+        <p class="psub" id="brinsonSub">股票底仓口径：配置效应 + 选股效应 + 交互效应（单位：bps）</p>
+        <div id="chartBrinson" class="chart"></div>
+      </div>
+    </div>
+
+    <div class="grid2" style="margin-top:16px">
+      <div class="panel pad">
+        <p class="ptitle">个股主动超配 Top 15（Overweight）</p>
+        <p class="psub">组合权重 − HKCCMCN1 当日漂移权重（截面：<span class="relDateTag">—</span>）</p>
+        <div class="tw">
+          <table id="owTable">
+            <thead>
+              <tr>
+                <th class="l">代码</th>
+                <th class="l">名称</th>
+                <th class="l">行业</th>
+                <th>组合权重</th>
+                <th>基准权重</th>
+                <th>主动偏离</th>
+                <th>持有人</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="panel pad">
+        <p class="ptitle">个股主动低配 Top 15（Underweight）</p>
+        <p class="psub">组合低配或未持有的基准核心权重股（截面：<span class="relDateTag">—</span>）</p>
+        <div class="tw">
+          <table id="uwTable">
+            <thead>
+              <tr>
+                <th class="l">代码</th>
+                <th class="l">名称</th>
+                <th class="l">行业</th>
+                <th>组合权重</th>
+                <th>基准权重</th>
+                <th>主动偏离</th>
+                <th>持有人</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel pad" style="margin-top:16px">
+      <div class="ptitle-row" style="margin-bottom:10px">
+        <p class="ptitle">HKCCMCN1 基准每日权重漂移明细（<span id="bmMetaTag">—</span>）</p>
+        <span id="bmCount" style="font-size:11.5px;color:var(--ink3)"></span>
+      </div>
+      <div class="toolbar">
+        <input id="bmSearch" class="inp" type="text" placeholder="搜索基准成分代码 / 名称…" style="width:220px">
+        <select id="bmInd" class="sel"><option value="">全部GICS一级行业</option></select>
+        <select id="bmSort" class="sel">
+          <option value="w_desc">按当日权重 ↓</option>
+          <option value="chg_cum_abs">按累计漂移幅度 ↓</option>
+          <option value="chg_1d_abs">按当日漂移幅度 ↓</option>
+          <option value="active_abs">按主动偏离幅度 ↓</option>
+        </select>
+        <div class="sp"></div>
+        <button id="expBmCsv" class="btn-sec">↓ 导出当日基准权重 CSV</button>
+      </div>
+      <div class="tw">
+        <table id="bmWeightTable">
+          <thead>
+            <tr>
+              <th class="l">代码</th>
+              <th class="l">证券名称</th>
+              <th class="l">GICS一级行业</th>
+              <th>初始权重</th>
+              <th>当日基准权重</th>
+              <th>当日变动(bps)</th>
+              <th>累计漂移(bps)</th>
+              <th>组合权重</th>
+              <th>主动偏离</th>
+              <th>当日涨跌</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
       </div>
     </div>
 
