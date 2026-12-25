@@ -5,7 +5,6 @@
   var DATA = window.MOM_DATA;
   if (!DATA || !DATA.snapshots) return;
 
-  var DATES = DATA.meta.dates || [];
   var MGRS = DATA.managers_meta || [];
 
   var liveState = {
@@ -27,6 +26,7 @@
     indices: {},         // 'HSI' | 'HSCEI' | 'HSTECH' -> { last, prev, ret, chgPct, ts }
     sourceLabel: '未连接',
     lastQuoteTs: '',
+    lastQuoteDate: '',   // 'YYYY-MM-DD' extracted from live HK quotes
     lastFetchAt: '',
     lastResult: null
   };
@@ -72,6 +72,14 @@
     });
   }
 
+  function todayStr() {
+    var d = new Date();
+    var y = d.getFullYear();
+    var m = String(d.getMonth() + 1).padStart(2, '0');
+    var dd = String(d.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + dd;
+  }
+
   function getChart(id) {
     var el = document.getElementById(id);
     if (!el || !window.echarts) return null;
@@ -95,8 +103,8 @@
     var bm = DATA.benchmark || {};
     var compact = bm.daily_weights_compact || {};
     var bmDates = Object.keys(compact).sort();
-    var bmDate = bmDates.length ? bmDates[bmDates.length - 1] : '';
-    var rawMap = bmDate ? compact[bmDate] : {};
+    var bmBaseDate = bmDates.length ? bmDates[bmDates.length - 1] : '';
+    var rawMap = bmBaseDate ? compact[bmBaseDate] : {};
     var memberMap = {};
     (bm.members || []).forEach(function (m) {
       if (m && m.code) memberMap[m.code] = m;
@@ -107,7 +115,7 @@
       var w = Array.isArray(val) ? Number(val[0]) : Number(val);
       if (w > 0) weights[c] = w;
     });
-    return { bmDate: bmDate, weights: weights, memberMap: memberMap };
+    return { bmBaseDate: bmBaseDate, weights: weights, memberMap: memberMap };
   }
 
   function collectAllCodes() {
@@ -183,10 +191,7 @@
     var batches = [];
     var idxQ = ['r_hkHSI', 'r_hkHSCEI', 'r_hkHSTECH'];
     var allSym = idxQ.concat(codes.map(function (c) { return 'r_hk' + c.split('.')[0].padStart(5, '0'); }));
-    var chunk = 60;
-    for (var i = 0; i < allSym.length; i += chunk) {
-      batches.push(allSym.slice(i, i + chunk));
-    }
+    for (var i = 0; i < allSym.length; i += 60) batches.push(allSym.slice(i, i + 60));
     return Promise.all(batches.map(function (b) {
       var url = 'https://qt.gtimg.cn/q=' + b.join(',') + '&_=' + Date.now();
       return fetch(url, { cache: 'no-store' })
@@ -199,7 +204,7 @@
         Object.assign(indices, pt.indices);
       });
       if (Object.keys(quotes).length === 0) throw new Error('Empty Tencent fetch response');
-      return { quotes: quotes, indices: indices, source: '腾讯港股实时源 (r_hk · 直连)' };
+      return { quotes: quotes, indices: indices, source: '腾讯港股实时源 (r_hk)' };
     });
   }
 
@@ -241,7 +246,7 @@
         Object.assign(indices, pt.indices);
       });
       if (Object.keys(quotes).length === 0) throw new Error('Empty Tencent script response');
-      return { quotes: quotes, indices: indices, source: '腾讯港股实时源 (r_hk · Script)' };
+      return { quotes: quotes, indices: indices, source: '腾讯港股实时源 (Script)' };
     });
   }
 
@@ -291,7 +296,7 @@
         });
       });
       if (Object.keys(quotes).length === 0) throw new Error('Empty EastMoney response');
-      return { quotes: quotes, indices: indices, source: '东方财富港股实时源 (JSONP 备源)' };
+      return { quotes: quotes, indices: indices, source: '东方财富港股实时源 (JSONP)' };
     });
   }
 
@@ -304,50 +309,62 @@
 
   // ==================== 实时业绩与 Brinson-Fachler 归因计算 ====================
   function computeEntityMetrics(entity, holdingsMap, eqPos, aumEnd, bmInfo, quotes, basis) {
-    // holdingsMap: code -> { w_aum, name, ind }
     var cashW = Math.max(0, 1 - eqPos);
     var isEq = (basis === 'eq');
     var scale = (isEq && eqPos > 1e-8) ? (1 / eqPos) : 1;
 
     var portRet = 0;
     var covW = 0;
-    var secPort = {};  // ind -> { w, wRet, covW }
+    var secPort = {};  // ind -> { w, wLiveRaw, wRet }
     var stockDrivers = [];
 
     var allCodes = {};
     Object.keys(holdingsMap).forEach(function (c) { allCodes[c] = true; });
-    Object.keys(bmInfo.weights).forEach(function (c) { allCodes[c] = true; });
+    Object.keys(bmInfo.weightsBeg).forEach(function (c) { allCodes[c] = true; });
 
-    var diffSum = 0;
+    var portDenom = 1 + 0; // 计算组合日内漂移分母
+    Object.keys(holdingsMap).forEach(function (c) {
+      var pm = holdingsMap[c];
+      var wp = pm.w_aum * scale;
+      var q = quotes[c];
+      var r = q ? q.ret : 0;
+      portRet += wp * r;
+    });
+    portDenom = (1 + portRet) > 1e-9 ? (1 + portRet) : 1;
+
+    var diffLiveSum = 0;
     Object.keys(allCodes).forEach(function (c) {
       var pm = holdingsMap[c];
-      var wp = pm ? (pm.w_aum * scale) : 0;
-      var wb = bmInfo.weights[c] || 0;
-      diffSum += Math.abs(wp - wb);
+      var wpBeg = pm ? (pm.w_aum * scale) : 0;
+      var wbBeg = bmInfo.weightsBeg[c] || 0;
+      var wbLive = bmInfo.weightsLive[c] || 0;
 
       var q = quotes[c];
       var r = q ? q.ret : 0;
       var hasQ = !!q;
 
-      if (pm && wp > 0) {
+      var wpLive = (wpBeg * (1 + r)) / portDenom;
+      diffLiveSum += Math.abs(wpLive - wbLive);
+
+      if (pm && wpBeg > 0) {
         if (hasQ) covW += pm.w_aum;
-        portRet += wp * r;
         var ind = pm.ind || (bmInfo.memberMap[c] && bmInfo.memberMap[c].ind) || '其他';
-        if (!secPort[ind]) secPort[ind] = { w: 0, wRet: 0 };
-        secPort[ind].w += wp;
-        secPort[ind].wRet += wp * r;
+        if (!secPort[ind]) secPort[ind] = { wBeg: 0, wLive: 0, wRet: 0 };
+        secPort[ind].wBeg += wpBeg;
+        secPort[ind].wLive += wpLive;
+        secPort[ind].wRet += wpBeg * r;
       }
 
-      var actW = wp - wb;
+      var actW = wpBeg - wbBeg;
       if (Math.abs(actW) > 1e-6) {
         var metaC = bmInfo.memberMap[c] || {};
         stockDrivers.push({
           code: c,
           name: (pm && pm.name) || metaC.name || (q && q.name) || c,
           ind: (pm && pm.ind) || metaC.ind || '其他',
-          wp: wp,
-          wb: wb,
-          activeW: actW,
+          wp: wpLive,
+          wb: wbLive,
+          activeW: wpLive - wbLive,
           ret: r,
           last: q ? q.last : null,
           contrib: actW * (r - bmInfo.bmRet)
@@ -355,11 +372,12 @@
       }
     });
 
-    var activeShare = isEq ? (0.5 * diffSum) : (0.5 * (diffSum + cashW));
+    var cashLiveW = isEq ? 0 : (cashW / portDenom);
+    var activeShare = isEq ? (0.5 * diffLiveSum) : (0.5 * (diffLiveSum + cashLiveW));
     var relRet = portRet - bmInfo.bmRet;
     var pnlM = aumEnd * 100 * (isEq ? (portRet * eqPos) : portRet);
 
-    // GICS 一级行业 Brinson-Fachler 精确拆解
+    // GICS 一级行业 Brinson-Fachler 精确拆解（展示实时漂移权重，收益归因按期初权重严格零残差）
     var secKeys = {};
     Object.keys(secPort).forEach(function (k) { secKeys[k] = true; });
     Object.keys(bmInfo.sectors).forEach(function (k) { secKeys[k] = true; });
@@ -368,16 +386,16 @@
     var totAlloc = 0, totSelect = 0, totInteract = 0;
 
     Object.keys(secKeys).forEach(function (ind) {
-      var sp = secPort[ind] || { w: 0, wRet: 0 };
-      var sb = bmInfo.sectors[ind] || { w: 0, ret: 0 };
-      var wp = sp.w;
-      var wb = sb.w;
+      var sp = secPort[ind] || { wBeg: 0, wLive: 0, wRet: 0 };
+      var sb = bmInfo.sectors[ind] || { wBeg: 0, wLive: 0, ret: 0 };
+      var wpBeg = sp.wBeg;
+      var wbBeg = sb.wBeg;
       var rb = sb.ret;
-      var rp = wp > 1e-9 ? (sp.wRet / wp) : rb;
+      var rp = wpBeg > 1e-9 ? (sp.wRet / wpBeg) : rb;
 
-      var alloc = (wp - wb) * (rb - bmInfo.bmRet);
-      var select = wb * (rp - rb);
-      var interact = (wp - wb) * (rp - rb);
+      var alloc = (wpBeg - wbBeg) * (rb - bmInfo.bmRet);
+      var select = wbBeg * (rp - rb);
+      var interact = (wpBeg - wbBeg) * (rp - rb);
       var total = alloc + select + interact;
 
       totAlloc += alloc;
@@ -386,11 +404,11 @@
 
       sectorRows.push({
         ind: ind,
-        wp: wp,
-        wb: wb,
-        activeW: wp - wb,
-        rp: wp > 1e-9 ? rp : null,
-        rb: wb > 1e-9 ? rb : null,
+        wp: sp.wLive,
+        wb: sb.wLive,
+        activeW: sp.wLive - sb.wLive,
+        rp: wpBeg > 1e-9 ? rp : null,
+        rb: wbBeg > 1e-9 ? rb : null,
         alloc: alloc,
         select: select,
         interact: interact,
@@ -400,8 +418,7 @@
 
     sectorRows.sort(function (a, b) { return Math.abs(b.total) - Math.abs(a.total); });
 
-    // AUM 口径下现金/货基效应 = (cashW - 0) * (0 - R_B) = -cashW * R_B
-    // 严格满足: sum(sector.total) + cashEffect === portRet - bmRet (0.00 bps 残差)
+    // AUM 口径下现金/货基效应 = -cashW * R_B（严格满足 sum(sector.total) + cashEffect === relRet）
     var cashEffect = isEq ? 0 : (-cashW * bmInfo.bmRet);
 
     stockDrivers.sort(function (a, b) { return b.contrib - a.contrib; });
@@ -419,6 +436,7 @@
       aum_end: aumEnd,
       eq_pos: eqPos,
       cash_w: cashW,
+      cash_live_w: cashLiveW,
       cov_pct: eqPos > 1e-8 ? (covW / eqPos) : 1,
       abs_ret: portRet,
       bm_ret: bmInfo.bmRet,
@@ -442,42 +460,56 @@
     var bm = getBmContext();
     var quotes = liveState.quotes;
 
-    // 1. 基准 HKCCMCN1 实时穿透收益与行业权重/收益
+    // 1. 基准 HKCCMCN1 日内实时穿透收益 & 当天实时漂移权重 w_live = w_beg*(1+r)/(1+R_B)
     var bmWTotal = 0;
+    Object.keys(bm.weights).forEach(function (c) { bmWTotal += bm.weights[c]; });
+
+    var weightsBeg = {};
     var bmRetSum = 0;
     var bmCovW = 0;
-    var bmSecAcc = {}; // ind -> { w, wRet }
-
-    Object.keys(bm.weights).forEach(function (c) {
-      var w = bm.weights[c];
-      bmWTotal += w;
-    });
-    var normBmW = {};
     Object.keys(bm.weights).forEach(function (c) {
       var w = bmWTotal > 1e-9 ? (bm.weights[c] / bmWTotal) : 0;
-      normBmW[c] = w;
+      weightsBeg[c] = w;
       var q = quotes[c];
       var r = q ? q.ret : 0;
       if (q) bmCovW += w;
       bmRetSum += w * r;
+    });
+
+    var bmDenom = (1 + bmRetSum) > 1e-9 ? (1 + bmRetSum) : 1;
+    var weightsLive = {};
+    var bmSecAcc = {};
+    Object.keys(weightsBeg).forEach(function (c) {
+      var wb = weightsBeg[c];
+      var q = quotes[c];
+      var r = q ? q.ret : 0;
+      var wl = (wb * (1 + r)) / bmDenom;
+      weightsLive[c] = wl;
       var ind = (bm.memberMap[c] && bm.memberMap[c].ind) || '其他';
-      if (!bmSecAcc[ind]) bmSecAcc[ind] = { w: 0, wRet: 0 };
-      bmSecAcc[ind].w += w;
-      bmSecAcc[ind].wRet += w * r;
+      if (!bmSecAcc[ind]) bmSecAcc[ind] = { wBeg: 0, wLive: 0, wRet: 0 };
+      bmSecAcc[ind].wBeg += wb;
+      bmSecAcc[ind].wLive += wl;
+      bmSecAcc[ind].wRet += wb * r;
     });
 
     var bmSectors = {};
     Object.keys(bmSecAcc).forEach(function (ind) {
       var acc = bmSecAcc[ind];
       bmSectors[ind] = {
-        w: acc.w,
-        ret: acc.w > 1e-9 ? (acc.wRet / acc.w) : 0
+        wBeg: acc.wBeg,
+        wLive: acc.wLive,
+        ret: acc.wBeg > 1e-9 ? (acc.wRet / acc.wBeg) : 0
       };
     });
 
+    // 基准权重日按当天实时日内更新
+    var liveDateLabel = (liveState.lastQuoteDate || todayStr()) + ' 日内实时';
+
     var bmInfo = {
-      bmDate: bm.bmDate,
-      weights: normBmW,
+      bmBaseDate: bm.bmBaseDate,
+      bmLiveDate: liveDateLabel,
+      weightsBeg: weightsBeg,
+      weightsLive: weightsLive,
       memberMap: bm.memberMap,
       bmRet: bmRetSum,
       bmCov: bmCovW,
@@ -508,14 +540,12 @@
       mgrIds.forEach(function (mid) {
         var mObj = s.managers && s.managers[mid];
         if (!mObj) return;
-        var aum = Number(mObj.aum_end) || 0;
-        totalAum += aum;
+        totalAum += Number(mObj.aum_end) || 0;
       });
       mgrIds.forEach(function (mid) {
         var mObj = s.managers && s.managers[mid];
         if (!mObj || totalAum <= 1e-9) return;
-        var aum = Number(mObj.aum_end) || 0;
-        var share = aum / totalAum;
+        var share = (Number(mObj.aum_end) || 0) / totalAum;
         var built = buildMgrMap(mid);
         eqPosSum += share * built.eqPos;
         Object.keys(built.map).forEach(function (c) {
@@ -576,7 +606,7 @@
     };
   }
 
-  // ==================== 渲染：状态栏与 Hero KPIs ====================
+  // ==================== 渲染：状态栏与顶部 5 张 KPI 卡片 ====================
   function renderStatusBar(res) {
     var dot = document.getElementById('liveDot');
     var txt = document.getElementById('liveStatusText');
@@ -584,8 +614,8 @@
       dot.className = 'live-dot' + (liveState.fetching ? ' loading' : (Object.keys(liveState.quotes).length ? '' : ' err'));
     }
     if (txt) {
-      var tsNote = liveState.lastQuoteTs ? (' · 港股行情时间 ' + liveState.lastQuoteTs) : '';
-      var covNote = res ? (' · 覆盖 ' + Object.keys(liveState.quotes).length + ' 只港股') : '';
+      var tsNote = liveState.lastQuoteTs ? (' · ' + liveState.lastQuoteTs) : '';
+      var covNote = res ? (' · ' + Object.keys(liveState.quotes).length + ' 只港股') : '';
       txt.innerHTML = '<b>' + esc(liveState.sourceLabel) + '</b>' + esc(tsNote + covNote);
     }
 
@@ -597,7 +627,7 @@
       var pxStr = last != null ? (' ' + fmtNum(last, 0) + ' ') : ' ';
       el.innerHTML = label + pxStr + '<b class="' + cls + '">' + fmtPct(ret, 2, true) + '</b>';
     }
-    setPill('pillBm', 'HKCCMCN1 实时', res ? res.bmInfo.bmRet : null, null);
+    setPill('pillBm', 'HKCCMCN1', res ? res.bmInfo.bmRet : null, null);
     var hsi = liveState.indices.HSI;
     var hscei = liveState.indices.HSCEI;
     setPill('pillHsi', '恒指', hsi ? hsi.ret : null, hsi ? hsi.last : null);
@@ -606,60 +636,76 @@
 
   function renderKpis(res) {
     var host = document.getElementById('liveKpis');
-    var sub = document.getElementById('liveSubStrip');
     if (!host || !res) return;
 
     var comb = res.byId.combined;
     var p1 = res.byId.p1;
     var p2 = res.byId.p2;
     var bmRet = res.bmInfo.bmRet;
-    var basisLabel = liveState.basis === 'aum' ? 'AUM 总资产口径' : '股票底仓 100% 口径';
+    var basisTag = liveState.basis === 'aum' ? 'AUM口径' : '底仓100%';
+
+    function relBadge(r) {
+      if (!r) return '';
+      var cls = clsSign(r.rel_ret);
+      return '<span class="kpi-rel-badge ' + cls + '">超额 ' + fmtPct(r.rel_ret, 2, true) + '</span>';
+    }
 
     var cards = [
       {
-        l: '总体产品 · 日内绝对收益',
-        v: fmtPct(comb.abs_ret, 2, true),
-        cls: clsSign(comb.abs_ret),
-        s: '预估日内盈亏 ' + fmtNum(comb.pnl_m, 1, true) + ' 百万 · 仓位 ' + fmtPct(comb.eq_pos, 1)
+        ac: 'var(--blue)',
+        lbl: '总体产品 · 日内绝对收益',
+        tag: basisTag,
+        valHtml: '<span class="' + clsSign(comb.abs_ret) + '">' + fmtPct(comb.abs_ret, 2, true) + '</span>',
+        sub1: '预估盈亏 <b class="' + clsSign(comb.pnl_m) + '">' + fmtNum(comb.pnl_m, 1, true) + ' 百万</b>',
+        sub2: '股票仓位 ' + fmtPct(comb.eq_pos, 1) + ' · 规模 ' + fmtNum(comb.aum_end, 1) + ' 亿'
       },
       {
-        l: '总体产品 · 日内相对超额',
-        v: fmtPct(comb.rel_ret, 2, true),
-        cls: clsSign(comb.rel_ret),
-        s: fmtBps(comb.rel_ret, 1, true) + ' bps · 配置 ' + fmtBps(comb.alloc_bps / 10000, 1, true) + ' / 选股 ' + fmtBps(comb.select_bps / 10000, 1, true)
+        ac: comb.rel_ret >= 0 ? 'var(--up)' : 'var(--down)',
+        lbl: '总体产品 · 日内相对超额',
+        tag: fmtBps(comb.rel_ret, 1, true) + ' bps',
+        valHtml: '<span class="' + clsSign(comb.rel_ret) + '">' + fmtPct(comb.rel_ret, 2, true) + '</span>',
+        sub1: '配置 <b class="' + clsSign(comb.alloc_bps) + '">' + fmtNum(comb.alloc_bps, 1, true) + '</b> · 选股 <b class="' + clsSign(comb.select_bps) + '">' + fmtNum(comb.select_bps, 1, true) + ' bps</b>',
+        sub2: 'Active Share ' + fmtPct(comb.active_share, 1) + (liveState.basis === 'aum' ? (' · 现金 ' + fmtNum(comb.cash_bps, 1, true) + ' bps') : '')
       },
       {
-        l: 'HKCCMCN1 实时基准',
-        v: fmtPct(bmRet, 2, true),
-        cls: clsSign(bmRet),
-        s: '411 只成分股实时穿透 · 覆盖率 ' + fmtPct(res.bmInfo.bmCov, 1)
+        ac: 'var(--gold)',
+        lbl: 'HKCCMCN1 实时基准',
+        tag: '日内漂移',
+        valHtml: '<span class="' + clsSign(bmRet) + '">' + fmtPct(bmRet, 2, true) + '</span>',
+        sub1: '411 只成分股实时穿透 · 覆盖 ' + fmtPct(res.bmInfo.bmCov, 1),
+        sub2: '基准权重日 ' + esc(res.bmInfo.bmLiveDate)
       },
       {
-        l: '1号产品 · 绝对 / 相对',
-        v: p1 ? (fmtPct(p1.abs_ret, 2, true) + ' / ' + fmtPct(p1.rel_ret, 2, true)) : '—',
-        cls: p1 ? clsSign(p1.rel_ret) : 'flat',
-        s: p1 ? ('规模 ' + fmtNum(p1.aum_end, 2) + ' 亿 · 预估盈亏 ' + fmtNum(p1.pnl_m, 1, true) + ' 百万') : '当日未归档'
+        ac: '#2b5f8a',
+        lbl: '1号产品 · 日内业绩',
+        tag: '4 家管理人',
+        valHtml: p1 ? ('<span class="' + clsSign(p1.abs_ret) + '">' + fmtPct(p1.abs_ret, 2, true) + '</span>' + relBadge(p1)) : '—',
+        sub1: p1 ? ('预估盈亏 <b class="' + clsSign(p1.pnl_m) + '">' + fmtNum(p1.pnl_m, 1, true) + ' 百万</b> · ' + fmtNum(p1.rel_bps, 1, true) + ' bps') : '当日未归档',
+        sub2: p1 ? ('规模 ' + fmtNum(p1.aum_end, 2) + ' 亿 · 仓位 ' + fmtPct(p1.eq_pos, 1)) : ''
       },
       {
-        l: '2号产品 · 绝对 / 相对',
-        v: p2 ? (fmtPct(p2.abs_ret, 2, true) + ' / ' + fmtPct(p2.rel_ret, 2, true)) : '—',
-        cls: p2 ? clsSign(p2.rel_ret) : 'flat',
-        s: p2 ? ('规模 ' + fmtNum(p2.aum_end, 2) + ' 亿 · 预估盈亏 ' + fmtNum(p2.pnl_m, 1, true) + ' 百万') : '当日未归档'
+        ac: 'var(--purple)',
+        lbl: '2号产品 · 日内业绩',
+        tag: '5 家管理人',
+        valHtml: p2 ? ('<span class="' + clsSign(p2.abs_ret) + '">' + fmtPct(p2.abs_ret, 2, true) + '</span>' + relBadge(p2)) : '—',
+        sub1: p2 ? ('预估盈亏 <b class="' + clsSign(p2.pnl_m) + '">' + fmtNum(p2.pnl_m, 1, true) + ' 百万</b> · ' + fmtNum(p2.rel_bps, 1, true) + ' bps') : '当日未归档',
+        sub2: p2 ? ('规模 ' + fmtNum(p2.aum_end, 2) + ' 亿 · 仓位 ' + fmtPct(p2.eq_pos, 1)) : ''
       }
     ];
 
     host.innerHTML = cards.map(function (c) {
-      return '<div class="kpi"><div class="l">' + esc(c.l) + '</div><div class="v ' + c.cls + '">' + esc(c.v) + '</div><div class="s">' + esc(c.s) + '</div></div>';
+      return '<div class="kpi-card live-kpi-card" style="--ac:' + c.ac + '">' +
+        '<div class="kpi-lbl"><span>' + esc(c.lbl) + '</span><span class="kpi-chip">' + esc(c.tag) + '</span></div>' +
+        '<div class="kpi-val live-kpi-val">' + c.valHtml + '</div>' +
+        '<div class="kpi-sub">' + c.sub1 + '</div>' +
+        (c.sub2 ? '<div class="kpi-sub kpi-sub-dim">' + c.sub2 + '</div>' : '') +
+      '</div>';
     }).join('');
 
-    if (sub) {
+    var winChip = document.getElementById('liveWinChip');
+    if (winChip) {
       var winCnt = res.managers.filter(function (m) { return m.rel_ret > 0; }).length;
-      sub.innerHTML =
-        '<span>当前口径：<b>' + basisLabel + '</b></span>' +
-        '<span>跑赢基准管理人：<b>' + winCnt + ' / ' + res.managers.length + '</b> 家</span>' +
-        '<span>持仓截面：<b>' + esc(res.holdDate) + '</b></span>' +
-        '<span>基准权重日：<b>' + esc(res.bmInfo.bmDate) + '</b></span>' +
-        '<span>上次拉取：<b>' + esc(liveState.lastFetchAt || '—') + '</b></span>';
+      winChip.innerHTML = '跑赢基准 <b>' + winCnt + ' / ' + res.managers.length + ' 家</b>';
     }
   }
 
@@ -691,9 +737,9 @@
     if (liveState.basis === 'aum' && r.cash_w > 1e-6) {
       cashTr = '<tr class="row-cash">' +
         '<td class="l"><b>现金 / 货基（仓位效应）</b></td>' +
-        '<td>' + fmtPct(r.cash_w, 2) + '</td>' +
+        '<td>' + fmtPct(r.cash_live_w, 2) + '</td>' +
         '<td>0.00%</td>' +
-        '<td class="flat">+' + (r.cash_w * 100).toFixed(2) + 'pp</td>' +
+        '<td class="flat">+' + (r.cash_live_w * 100).toFixed(2) + 'pp</td>' +
         '<td class="flat">0.00%</td>' +
         '<td class="' + clsSign(r.bm_ret) + '">' + fmtPct(r.bm_ret, 2, true) + '</td>' +
         '<td class="' + clsSign(r.cash_bps) + '">' + fmtNum(r.cash_bps, 1, true) + '</td>' +
@@ -705,7 +751,7 @@
 
     var sumTr = '<tr class="row-sum">' +
       '<td class="l">合计（精确校验 = 相对超额）</td>' +
-      '<td>' + (liveState.basis === 'aum' ? '100.00%' : '100.00%') + '</td>' +
+      '<td>100.00%</td>' +
       '<td>100.00%</td>' +
       '<td class="flat">0.00pp</td>' +
       '<td class="' + clsSign(r.abs_ret) + '">' + fmtPct(r.abs_ret, 2, true) + '</td>' +
@@ -733,35 +779,35 @@
     }
 
     var mgrLink = !r.isSummary
-      ? ('<a href="./managers.html?mgr=' + encodeURIComponent(r.id) + '" style="font-size:11.5px;font-weight:600">前往管理人深度透视 →</a>')
+      ? ('<a href="./managers.html?mgr=' + encodeURIComponent(r.id) + '" style="font-size:11.5px;font-weight:600">深度透视 →</a>')
       : '';
 
     return '<div class="attr-drawer">' +
       '<div class="attr-head">' +
         '<div class="attr-title">' +
           '<span class="mgr-dot" style="background:' + esc(r.color) + '"></span>' +
-          '<span>' + esc(r.name) + ' · GICS 一级行业超低配与 Brinson-Fachler 实时归因</span>' +
+          '<span>' + esc(r.name) + ' · GICS 一级行业超低配与实时归因</span>' +
           mgrLink +
         '</div>' +
         '<div class="attr-summary-pills">' +
           '<span class="attr-pill">股票仓位 <b>' + fmtPct(r.eq_pos, 1) + '</b></span>' +
           '<span class="attr-pill">Active Share <b>' + fmtPct(r.active_share, 1) + '</b></span>' +
-          '<span class="attr-pill">配置效应 <b class="' + clsSign(r.alloc_bps) + '">' + fmtNum(r.alloc_bps, 1, true) + ' bps</b></span>' +
-          '<span class="attr-pill">选股效应 <b class="' + clsSign(r.select_pure_bps) + '">' + fmtNum(r.select_pure_bps, 1, true) + ' bps</b></span>' +
-          '<span class="attr-pill">交互效应 <b class="' + clsSign(r.interact_bps) + '">' + fmtNum(r.interact_bps, 1, true) + ' bps</b></span>' +
-          (liveState.basis === 'aum' ? '<span class="attr-pill">现金效应 <b class="' + clsSign(r.cash_bps) + '">' + fmtNum(r.cash_bps, 1, true) + ' bps</b></span>' : '') +
+          '<span class="attr-pill">配置 <b class="' + clsSign(r.alloc_bps) + '">' + fmtNum(r.alloc_bps, 1, true) + ' bps</b></span>' +
+          '<span class="attr-pill">选股 <b class="' + clsSign(r.select_pure_bps) + '">' + fmtNum(r.select_pure_bps, 1, true) + ' bps</b></span>' +
+          '<span class="attr-pill">交互 <b class="' + clsSign(r.interact_bps) + '">' + fmtNum(r.interact_bps, 1, true) + ' bps</b></span>' +
+          (liveState.basis === 'aum' ? '<span class="attr-pill">现金 <b class="' + clsSign(r.cash_bps) + '">' + fmtNum(r.cash_bps, 1, true) + ' bps</b></span>' : '') +
         '</div>' +
       '</div>' +
       '<div class="attr-subtbl"><div class="tw"><table>' +
         '<thead><tr>' +
-          '<th class="l">GICS 一级行业</th><th>组合权重</th><th>基准权重</th><th>超 / 低配</th>' +
+          '<th class="l">GICS 一级行业</th><th>组合实时权重</th><th>基准实时权重</th><th>超 / 低配</th>' +
           '<th>组合行业涨跌</th><th>基准行业涨跌</th><th>配置(bps)</th><th>选股(bps)</th><th>交互(bps)</th><th>合计贡献(bps)</th>' +
         '</tr></thead>' +
         '<tbody>' + sectorTrs + cashTr + sumTr + '</tbody>' +
       '</table></div></div>' +
       '<div class="attr-stocks-grid">' +
-        '<div class="attr-stock-box"><h4>日内超额正贡献 Top 5（个股主动权重 × 相对基准收益）</h4>' + stockTable(r.topPos, '暂无正超额贡献个股') + '</div>' +
-        '<div class="attr-stock-box"><h4>日内超额负拖累 Top 5（个股主动权重 × 相对基准收益）</h4>' + stockTable(r.topNeg, '暂无负超额拖累个股') + '</div>' +
+        '<div class="attr-stock-box"><h4>日内超额正贡献 Top 5</h4>' + stockTable(r.topPos, '暂无正超额贡献个股') + '</div>' +
+        '<div class="attr-stock-box"><h4>日内超额负拖累 Top 5</h4>' + stockTable(r.topNeg, '暂无负超额拖累个股') + '</div>' +
       '</div>' +
     '</div>';
   }
@@ -774,7 +820,7 @@
     var hdEl = document.getElementById('liveHoldDate');
     var bmEl = document.getElementById('liveBmDate');
     if (hdEl) hdEl.textContent = res.holdDate || '—';
-    if (bmEl) bmEl.textContent = res.bmInfo.bmDate || '—';
+    if (bmEl) bmEl.textContent = res.bmInfo.bmLiveDate || '—';
 
     var sumRows = res.summaries.filter(function (r) {
       if (liveState.filter === 'p1') return r.id === 'p1';
@@ -822,11 +868,10 @@
     }
 
     var html = sumRows.map(buildRowHtml).join('');
-    html += '<tr class="row-sep"><td colspan="12">9 家管理人明细（点击管理人名称展开 GICS 一级行业超低配与归因贡献）</td></tr>';
+    html += '<tr class="row-sep"><td colspan="12">9 家管理人（点击名称展开 GICS 一级行业超低配与归因）</td></tr>';
     html += mgrRows.map(buildRowHtml).join('');
     tb.innerHTML = html;
 
-    // 绑定展开/收起按钮
     tb.querySelectorAll('[data-toggle-id]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var id = this.getAttribute('data-toggle-id');
@@ -844,7 +889,6 @@
       });
     });
 
-    // 排序箭头高亮
     document.querySelectorAll('#liveTable th.sortable').forEach(function (th) {
       th.classList.remove('sort-asc', 'sort-desc');
       if (th.getAttribute('data-lk') === liveState.sortKey) {
@@ -898,7 +942,7 @@
             '预估盈亏: ' + fmtNum(it.pnl_m, 2, true) + ' 百万';
         }
       },
-      grid: { left: 104, right: 56, top: 24, bottom: 26, containLabel: false },
+      grid: { left: 104, right: 56, top: 20, bottom: 24, containLabel: false },
       xAxis: {
         type: 'value',
         axisLabel: { color: gridInk(), fontSize: 10.5, formatter: '{value}%' },
@@ -951,7 +995,7 @@
           if (!params || !params.length) return '';
           var s = secs[params[0].dataIndex];
           return '<b>' + esc(s.ind) + '</b>（' + esc(target.name) + '）<br>' +
-            '组合权重 ' + fmtPct(s.wp, 2) + ' / 基准 ' + fmtPct(s.wb, 2) + '（' + fmtPp(s.activeW, 2) + '）<br>' +
+            '实时权重 ' + fmtPct(s.wp, 2) + ' / 基准 ' + fmtPct(s.wb, 2) + '（' + fmtPp(s.activeW, 2) + '）<br>' +
             '配置效应: ' + fmtBps(s.alloc, 1, true) + ' bps<br>' +
             '选股效应: ' + fmtBps(s.select, 1, true) + ' bps<br>' +
             '交互效应: ' + fmtBps(s.interact, 1, true) + ' bps<br>' +
@@ -959,7 +1003,7 @@
         }
       },
       legend: { top: 0, type: 'scroll', textStyle: { color: gridInk(), fontSize: 11 } },
-      grid: { left: 72, right: 32, top: 36, bottom: 26, containLabel: false },
+      grid: { left: 72, right: 32, top: 34, bottom: 24, containLabel: false },
       xAxis: {
         type: 'value',
         axisLabel: { color: gridInk(), fontSize: 10.5, formatter: '{value} bps' },
@@ -1035,7 +1079,6 @@
         liveState.quotes = pack.quotes;
         liveState.indices = pack.indices;
         liveState.sourceLabel = pack.source;
-        // 取最新行情时间戳
         var maxTs = '';
         Object.keys(pack.quotes).forEach(function (c) {
           var t = pack.quotes[c].ts || '';
@@ -1043,6 +1086,8 @@
         });
         if (!maxTs && pack.indices.HSI && pack.indices.HSI.ts) maxTs = pack.indices.HSI.ts;
         liveState.lastQuoteTs = maxTs;
+        var mDate = maxTs.match(/(\d{4})[\/-](\d{2})[\/-](\d{2})/);
+        liveState.lastQuoteDate = mDate ? (mDate[1] + '-' + mDate[2] + '-' + mDate[3]) : todayStr();
         var now = new Date();
         liveState.lastFetchAt = now.toTimeString().slice(0, 8);
       })
@@ -1051,7 +1096,7 @@
       })
       .finally(function () {
         liveState.fetching = false;
-        if (btn) { btn.disabled = false; btn.textContent = '↻ 立即刷新'; }
+        if (btn) { btn.disabled = false; btn.textContent = '↻ 刷新'; }
         renderAll();
       });
   }
@@ -1128,6 +1173,7 @@
 
   window.addEventListener('mom:colormode', function () {
     if (liveState.lastResult) {
+      renderKpis(liveState.lastResult);
       renderTable(liveState.lastResult);
       renderPerfChart(liveState.lastResult);
       renderAttrChart(liveState.lastResult);

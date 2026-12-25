@@ -33,24 +33,25 @@
           <option value="30" selected>每 30 秒</option>
           <option value="60">每 60 秒</option>
         </select>
-        <button id="liveRefreshBtn" class="btn" type="button">↻ 立即刷新</button>
+        <button id="liveRefreshBtn" class="btn" type="button">↻ 刷新</button>
       </div>
     </div>
 
-    <div class="kpis" id="liveKpis"></div>
-    <div class="live" id="liveSubStrip"></div>
+    <div class="kpis live-kpis" id="liveKpis"></div>
   </div>
 
-  <section id="livePerfSec">
-    <div class="sh"><span class="en">01 / Live Intraday Performance</span><h2>总体产品 · 1号/2号产品 · 9 家管理人日内实时业绩</h2><div class="line"></div></div>
-    <p class="sub">基于最新归档持仓截面与 <b>HKCCMCN1 Index</b> 漂移权重，穿透港股实时行情（<code>r_hk</code> 零延迟接口）估算日内绝对收益与相对超额。<b>点击任意产品或管理人名称</b>，即可原地展开按 <b>GICS 一级行业</b>拆分的超低配权重、Brinson-Fachler 归因贡献（配置 + 选股 + 交互）及个股核心驱动 Top 5。</p>
-
+  <section id="livePerfSec" class="live-sec">
     <div class="panel pad">
-      <div class="ptitle-row">
-        <p class="ptitle">日内实时绝对与相对业绩总表（持仓截面：<span id="liveHoldDate">—</span> · 基准权重：<span id="liveBmDate">—</span>）</p>
+      <div class="ptitle-row" style="margin-bottom:10px">
+        <div class="live-tbl-head">
+          <p class="ptitle">实时业绩总表</p>
+          <span class="live-meta-chip">持仓截面 <b id="liveHoldDate">—</b></span>
+          <span class="live-meta-chip">基准权重日 <b id="liveBmDate">—</b></span>
+          <span class="live-meta-chip" id="liveWinChip">跑赢基准 <b>—</b></span>
+        </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <div class="rt" id="liveFilter">
-            <button class="on" data-lf="all">全部 (总+1/2号+9家)</button>
+            <button class="on" data-lf="all">全部</button>
             <button data-lf="p1">1号组合 (4)</button>
             <button data-lf="p2">2号组合 (5)</button>
           </div>
@@ -61,7 +62,7 @@
         <table id="liveTable">
           <thead>
             <tr>
-              <th class="l">产品 / 管理人（点击展开行业归因）</th>
+              <th class="l">产品 / 管理人</th>
               <th class="l">口径 / 组合</th>
               <th class="sortable" data-lk="aum_end">期末规模(亿)</th>
               <th class="sortable" data-lk="eq_pos">股票仓位</th>
@@ -81,26 +82,23 @@
     </div>
   </section>
 
-  <section id="liveChartsSec">
-    <div class="sh"><span class="en">02 / Intraday Attribution Visuals</span><h2>日内相对业绩排名与 GICS 行业归因拆解</h2><div class="line"></div></div>
+  <section id="liveChartsSec" class="live-sec">
     <div class="grid2">
       <div class="panel pad">
-        <div class="ptitle-row">
-          <p class="ptitle">日内绝对收益 vs 相对超额对比 (%)</p>
+        <div class="ptitle-row" style="margin-bottom:8px">
+          <p class="ptitle">日内业绩横向对比 (%)</p>
           <div class="rt" id="liveBarMode">
             <button class="on" data-bm="rel">相对超额</button>
             <button data-bm="abs">绝对收益</button>
           </div>
         </div>
-        <p class="psub">涵盖总体产品、1号/2号产品与 9 家管理人；绝对收益视图含 HKCCMCN1 基准参考线</p>
         <div id="chartLivePerf" class="chart tall"></div>
       </div>
       <div class="panel pad">
-        <div class="ptitle-row">
-          <p class="ptitle">GICS 一级行业实时归因（bps）</p>
+        <div class="ptitle-row" style="margin-bottom:8px">
+          <p class="ptitle">GICS 一级行业实时归因 (bps)</p>
           <select id="liveAttrTarget" class="sel" style="font-size:11.5px;padding:4px 8px"></select>
         </div>
-        <p class="psub">Brinson-Fachler 实时拆解：配置效应 + 选股效应 + 交互效应（点击左侧表格行同步联动）</p>
         <div id="chartLiveAttr" class="chart tall"></div>
       </div>
     </div>
