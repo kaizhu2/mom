@@ -25,7 +25,7 @@
     quotes: {},          // '00700.HK' -> { last, prev, ret, chgPct, name, ts, turnover }
     indices: {},         // 'HSI' | 'HSCEI' | 'HSTECH' -> { last, prev, ret, chgPct, ts }
     fxLive: null,        // 实时 HKD/CNY 汇率 (whHKDCNY)
-    bmBasePx: null,      // 基准最新归档日 HKD 收盘价锚点 (data/bm_base_px.json)
+    bmDailyLive: null,   // 每日维护的基准历史权重/日收益/汇率 (data/bm_daily_live.json)
     sourceLabel: '未连接',
     lastQuoteTs: '',
     lastQuoteDate: '',   // 'YYYY-MM-DD' extracted from live HK quotes
@@ -103,14 +103,35 @@
 
   function getBmContext() {
     var bm = DATA.benchmark || {};
-    var compact = bm.daily_weights_compact || {};
-    var bmDates = Object.keys(compact).sort();
-    var bmBaseDate = bmDates.length ? bmDates[bmDates.length - 1] : '';
-    var rawMap = bmBaseDate ? compact[bmBaseDate] : {};
     var memberMap = {};
     (bm.members || []).forEach(function (m) {
       if (m && m.code) memberMap[m.code] = m;
     });
+
+    // 优先使用每日自动漂移维护的 data/bm_daily_live.json 权重：
+    // 若当前行情日期 > latest_date（盘中最新交易日），开盘权重取 latest_date 收盘漂移权重；
+    // 若当前行情日期 === latest_date（盘后/休市回看最新交易日），开盘权重取 prev_date 收盘漂移权重
+    var dl = liveState.bmDailyLive;
+    var liveDate = liveState.lastQuoteDate || '';
+    if (dl && dl.weights_eod) {
+      var pickDate = (liveDate && dl.latest_date && liveDate <= dl.latest_date && dl.weights_eod[dl.prev_date])
+        ? dl.prev_date
+        : dl.latest_date;
+      var wObj = dl.weights_eod[pickDate];
+      if (wObj && Object.keys(wObj).length > 50) {
+        var wClean = {};
+        Object.keys(wObj).forEach(function (c) {
+          var w = Number(wObj[c]);
+          if (w > 0) wClean[c] = w;
+        });
+        return { bmBaseDate: pickDate, weights: wClean, memberMap: memberMap };
+      }
+    }
+
+    var compact = bm.daily_weights_compact || {};
+    var bmDates = Object.keys(compact).sort();
+    var bmBaseDate = bmDates.length ? bmDates[bmDates.length - 1] : '';
+    var rawMap = bmBaseDate ? compact[bmBaseDate] : {};
     var weights = {};
     Object.keys(rawMap).forEach(function (c) {
       var val = rawMap[c];
@@ -751,34 +772,36 @@
         return matchedW > 0.2 ? gapRet : (fallbackIntraday || 0);
       }
 
-      // 计算基准在 Excel 截面(holdDate) 之后的增量区间收益 (95% HKCCMCN1 人民币口径，与 Excel 基准一致)
+      // 计算基准在 Excel 截面(holdDate) 之后的精确区间收益 (逐日历史漂移收益复利 + 当日实时 + 实时汇率，95% 人民币口径)
       function calcBmPostGap95() {
         if (!hasPostGap) return 0;
-        var base = liveState.bmBasePx;
-        if (base && base.date === holdDate && base.px_hkd && base.fx_hkdcny && fxLive) {
-          var compact = (DATA.benchmark && DATA.benchmark.daily_weights_compact && DATA.benchmark.daily_weights_compact[holdDate]) || null;
-          var wMap = {};
-          if (compact) {
-            var ws = 0;
-            Object.keys(compact).forEach(function (c) {
-              var v = compact[c];
-              var w = Array.isArray(v) ? Number(v[0]) : Number(v);
-              if (w > 0) { wMap[c] = w; ws += w; }
-            });
-            if (ws > 1e-9) Object.keys(wMap).forEach(function (c) { wMap[c] /= ws; });
-          } else {
-            wMap = res.bmInfo.weightsBeg;
-          }
-          var bmGapCny = 0, cov = 0;
-          Object.keys(wMap).forEach(function (c) {
-            var px0 = Number(base.px_hkd[c]);
-            var q = liveState.quotes[c];
-            if (px0 > 0 && q && q.last > 0) {
-              bmGapCny += wMap[c] * ((q.last * fxLive) / (px0 * base.fx_hkdcny) - 1);
-              cov += wMap[c];
+        var dl = liveState.bmDailyLive;
+        if (dl && dl.daily_ret_hkd) {
+          var prodHkd = 1.0;
+          var histDays = 0;
+          var dKeys = Object.keys(dl.daily_ret_hkd).sort();
+          dKeys.forEach(function (dt) {
+            // 叠加 holdDate 之后、且不超过当前行情日期的全部历史交易日基准收益
+            if (dt > holdDate && (!liveDate || dt <= liveDate)) {
+              // 若 dt === liveDate，用当日实时穿透 bmRet（盘中实时跳动），否则用历史收盘漂移收益
+              var rDay = (liveDate && dt === liveDate) ? bmRet : Number(dl.daily_ret_hkd[dt]);
+              if (!isNaN(rDay)) {
+                prodHkd *= (1 + rDay);
+                histDays += 1;
+              }
             }
           });
-          if (cov > 0.5) return 0.95 * bmGapCny;
+          // 若当前为更新的盘中交易日（liveDate > dl.latest_date），再叠加当日实时穿透 bmRet
+          if (liveDate && dl.latest_date && liveDate > dl.latest_date) {
+            prodHkd *= (1 + (bmRet || 0));
+            histDays += 1;
+          }
+          if (histDays > 0) {
+            var fx0 = (dl.fx_by_date && dl.fx_by_date[holdDate]) ? Number(dl.fx_by_date[holdDate]) : null;
+            var fxRatio = (fx0 && fxLive && fx0 > 0) ? (fxLive / fx0) : 1.0;
+            var bmGapCny = prodHkd * fxRatio - 1.0;
+            return 0.95 * bmGapCny;
+          }
         }
         return 0.95 * bmRet;
       }
@@ -1362,10 +1385,10 @@
     Object.keys(charts).forEach(function (k) { if (charts[k]) charts[k].resize(); });
   });
 
-  // 初始启动：加载基准收盘价锚点并拉取实时行情
-  fetch('./data/bm_base_px.json?v=' + Date.now(), { cache: 'no-store' })
+  // 初始启动：先加载每日维护的基准历史权重/日收益，再拉取港股实时行情
+  fetch('./data/bm_daily_live.json?v=' + Date.now(), { cache: 'no-store' })
     .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (d) { if (d) { liveState.bmBasePx = d; if (liveState.lastResult) renderKpis(liveState.lastResult); } })
+    .then(function (d) { if (d) { liveState.bmDailyLive = d; if (liveState.lastResult) renderAll(); } })
     .catch(function () {});
   doRefresh();
   resetTimer();
