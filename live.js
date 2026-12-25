@@ -24,6 +24,8 @@
     fetching: false,
     quotes: {},          // '00700.HK' -> { last, prev, ret, chgPct, name, ts, turnover }
     indices: {},         // 'HSI' | 'HSCEI' | 'HSTECH' -> { last, prev, ret, chgPct, ts }
+    fxLive: null,        // 实时 HKD/CNY 汇率 (whHKDCNY)
+    bmBasePx: null,      // 基准最新归档日 HKD 收盘价锚点 (data/bm_base_px.json)
     sourceLabel: '未连接',
     lastQuoteTs: '',
     lastQuoteDate: '',   // 'YYYY-MM-DD' extracted from live HK quotes
@@ -150,6 +152,11 @@
       var val = line.slice(eq + 2).replace(/";?\s*$/, '');
       if (!val) continue;
       var p = val.split('~');
+      if (key === 'v_whHKDCNY' && p.length > 3) {
+        var fxv = parseFloat(p[3]);
+        if (!isNaN(fxv) && fxv > 0.5 && fxv < 1.5) idxOut.HKDCNY = fxv;
+        continue;
+      }
       if (p.length < 33) continue;
       var last = parseFloat(p[3]);
       var prev = parseFloat(p[4]);
@@ -189,7 +196,7 @@
 
   function fetchTencentFetch(codes) {
     var batches = [];
-    var idxQ = ['r_hkHSI', 'r_hkHSCEI', 'r_hkHSTECH'];
+    var idxQ = ['r_hkHSI', 'r_hkHSCEI', 'r_hkHSTECH', 'whHKDCNY'];
     var allSym = idxQ.concat(codes.map(function (c) { return 'r_hk' + c.split('.')[0].padStart(5, '0'); }));
     for (var i = 0; i < allSym.length; i += 60) batches.push(allSym.slice(i, i + 60));
     return Promise.all(batches.map(function (b) {
@@ -209,7 +216,7 @@
   }
 
   function fetchTencentScript(codes) {
-    var idxQ = ['r_hkHSI', 'r_hkHSCEI', 'r_hkHSTECH'];
+    var idxQ = ['r_hkHSI', 'r_hkHSCEI', 'r_hkHSTECH', 'whHKDCNY'];
     var allSym = idxQ.concat(codes.map(function (c) { return 'r_hk' + c.split('.')[0].padStart(5, '0'); }));
     var batches = [];
     for (var i = 0; i < allSym.length; i += 60) batches.push(allSym.slice(i, i + 60));
@@ -708,10 +715,86 @@
       var sc = (s && s.combined) || {};
       var sp1 = (s && s.portfolios && s.portfolios.p1) || null;
       var sp2 = (s && s.portfolios && s.portfolios.p2) || null;
+      var holdDate = (s && s.date) || '';
+      var liveDate = liveState.lastQuoteDate || '';
+      var hasPostGap = !!(holdDate && liveDate && liveDate > holdDate);
+      var fxLive = liveState.fxLive;
 
-      function compLive(baseRet, liveRet) {
+      // 计算 Excel 截面(holdDate) 之后的增量区间收益 (CNY 口径：直接对比 Excel 持仓人民币价 vs 实时港币价*实时汇率)
+      function calcPortPostGap(mgrIds, fallbackIntraday) {
+        if (!hasPostGap) return 0;
+        if (!fxLive || !s || !s.holdings || !s.managers) return fallbackIntraday || 0;
+        var totAum = 0;
+        mgrIds.forEach(function (mid) {
+          if (s.managers[mid]) totAum += Number(s.managers[mid].aum_end) || 0;
+        });
+        if (totAum <= 1e-9) return fallbackIntraday || 0;
+        var gapRet = 0;
+        var matchedW = 0;
+        mgrIds.forEach(function (mid) {
+          var mObj = s.managers[mid];
+          if (!mObj) return;
+          var share = (Number(mObj.aum_end) || 0) / totAum;
+          (s.holdings[mid] || []).forEach(function (h) {
+            if (h.is_mmf || !h.code) return;
+            var c = String(h.code).toUpperCase();
+            var pxCny0 = Number(h.price);
+            var w = Number(h.weight) || 0;
+            var q = liveState.quotes[c];
+            if (pxCny0 > 0 && w > 0 && q && q.last > 0) {
+              var rCny = (q.last * fxLive) / pxCny0 - 1;
+              gapRet += share * w * rCny;
+              matchedW += share * w;
+            }
+          });
+        });
+        return matchedW > 0.2 ? gapRet : (fallbackIntraday || 0);
+      }
+
+      // 计算基准在 Excel 截面(holdDate) 之后的增量区间收益 (95% HKCCMCN1 人民币口径，与 Excel 基准一致)
+      function calcBmPostGap95() {
+        if (!hasPostGap) return 0;
+        var base = liveState.bmBasePx;
+        if (base && base.date === holdDate && base.px_hkd && base.fx_hkdcny && fxLive) {
+          var compact = (DATA.benchmark && DATA.benchmark.daily_weights_compact && DATA.benchmark.daily_weights_compact[holdDate]) || null;
+          var wMap = {};
+          if (compact) {
+            var ws = 0;
+            Object.keys(compact).forEach(function (c) {
+              var v = compact[c];
+              var w = Array.isArray(v) ? Number(v[0]) : Number(v);
+              if (w > 0) { wMap[c] = w; ws += w; }
+            });
+            if (ws > 1e-9) Object.keys(wMap).forEach(function (c) { wMap[c] /= ws; });
+          } else {
+            wMap = res.bmInfo.weightsBeg;
+          }
+          var bmGapCny = 0, cov = 0;
+          Object.keys(wMap).forEach(function (c) {
+            var px0 = Number(base.px_hkd[c]);
+            var q = liveState.quotes[c];
+            if (px0 > 0 && q && q.last > 0) {
+              bmGapCny += wMap[c] * ((q.last * fxLive) / (px0 * base.fx_hkdcny) - 1);
+              cov += wMap[c];
+            }
+          });
+          if (cov > 0.5) return 0.95 * bmGapCny;
+        }
+        return 0.95 * bmRet;
+      }
+
+      var p1Ids = MGRS.filter(function (m) { return m.portfolio_key === 'p1' && s.managers && s.managers[m.id]; }).map(function (m) { return m.id; });
+      var p2Ids = MGRS.filter(function (m) { return m.portfolio_key === 'p2' && s.managers && s.managers[m.id]; }).map(function (m) { return m.id; });
+      var allIds = p1Ids.concat(p2Ids);
+
+      var gapComb = calcPortPostGap(allIds, comb.abs_ret);
+      var gapP1 = calcPortPostGap(p1Ids, p1 ? p1.abs_ret : 0);
+      var gapP2 = calcPortPostGap(p2Ids, p2 ? p2.abs_ret : 0);
+      var gapBm95 = calcBmPostGap95();
+
+      function compGap(baseRet, gap) {
         if (baseRet == null || isNaN(baseRet)) return null;
-        return (1 + baseRet) * (1 + (liveRet || 0)) - 1;
+        return (1 + baseRet) * (1 + (gap || 0)) - 1;
       }
       function relBadgeVal(v) {
         if (v == null || isNaN(v)) return '';
@@ -719,47 +802,47 @@
         return '<span class="kpi-rel-badge ' + cls + '">超额 ' + fmtPct(v, 2, true) + '</span>';
       }
 
-      var cAbsItd = compLive(sc.ret_itd, comb.abs_ret);
-      var cBmItd = compLive(sc.bench_itd, bmRet);
+      var cAbsItd = compGap(sc.ret_itd, gapComb);
+      var cBmItd = compGap(sc.bench_itd, gapBm95);
       var cExItd = (cAbsItd != null && cBmItd != null) ? (cAbsItd - cBmItd) : sc.excess_itd;
-      var cPnlItd = sc.pnl_itd_m != null ? (sc.pnl_itd_m + (comb.pnl_m || 0)) : null;
+      var cPnlItd = sc.pnl_itd_m != null ? (sc.pnl_itd_m + (comb.aum_end || 0) * 100 * gapComb) : null;
 
-      var p1AbsItd = sp1 ? compLive(sp1.ret_itd, p1 ? p1.abs_ret : 0) : null;
-      var p1BmItd = sp1 ? compLive(sp1.bench_itd, bmRet) : null;
+      var p1AbsItd = sp1 ? compGap(sp1.ret_itd, gapP1) : null;
+      var p1BmItd = sp1 ? compGap(sp1.bench_itd, gapBm95) : null;
       var p1ExItd = (p1AbsItd != null && p1BmItd != null) ? (p1AbsItd - p1BmItd) : (sp1 ? sp1.excess_itd : null);
-      var p1PnlItd = (sp1 && sp1.pnl_itd_m != null) ? (sp1.pnl_itd_m + (p1 ? p1.pnl_m : 0)) : null;
+      var p1PnlItd = (sp1 && sp1.pnl_itd_m != null) ? (sp1.pnl_itd_m + (p1 ? p1.aum_end : 0) * 100 * gapP1) : null;
 
-      var p2AbsItd = sp2 ? compLive(sp2.ret_itd, p2 ? p2.abs_ret : 0) : null;
-      var p2BmItd = sp2 ? compLive(sp2.bench_itd, bmRet) : null;
+      var p2AbsItd = sp2 ? compGap(sp2.ret_itd, gapP2) : null;
+      var p2BmItd = sp2 ? compGap(sp2.bench_itd, gapBm95) : null;
       var p2ExItd = (p2AbsItd != null && p2BmItd != null) ? (p2AbsItd - p2BmItd) : (sp2 ? sp2.excess_itd : null);
-      var p2PnlItd = (sp2 && sp2.pnl_itd_m != null) ? (sp2.pnl_itd_m + (p2 ? p2.pnl_m : 0)) : null;
+      var p2PnlItd = (sp2 && sp2.pnl_itd_m != null) ? (sp2.pnl_itd_m + (p2 ? p2.aum_end : 0) * 100 * gapP2) : null;
 
-      var cBmYtd = compLive(sc.bench_ytd, bmRet);
+      var gapTag = hasPostGap ? ('Excel ' + holdDate.slice(5) + ' + 实时') : ('Excel 截至 ' + holdDate.slice(5));
 
       var itdCards = [
         {
           ac: 'var(--blue)',
           lbl: '总体产品 · 成立至今绝对',
-          tag: '含日内实时',
+          tag: gapTag,
           valHtml: '<span class="' + clsSign(cAbsItd) + '">' + fmtPct(cAbsItd, 2, true) + '</span>',
           sub1: '累计盈亏 <b class="' + clsSign(cPnlItd) + '">' + fmtNum(cPnlItd, 1, true) + ' 百万</b>',
-          sub2: '今年收益 ' + fmtPct(compLive(sc.ret_ytd, comb.abs_ret), 2, true) + ' · 委托 ' + fmtNum(sc.aum_mandate, 1) + ' 亿'
+          sub2: 'Excel ' + fmtPct(sc.ret_itd, 2, true) + (hasPostGap ? (' · 后续 ' + fmtPct(gapComb, 2, true)) : '')
         },
         {
           ac: (cExItd != null && cExItd >= 0) ? 'var(--up)' : 'var(--down)',
           lbl: '总体产品 · 成立至今相对',
-          tag: '成立至今',
+          tag: gapTag,
           valHtml: '<span class="' + clsSign(cExItd) + '">' + fmtPct(cExItd, 2, true) + '</span>',
-          sub1: '成立 IR <b>' + fmtNum(sc.ir_itd, 2) + '</b> · 成立 TE <b>' + fmtPct(sc.te_itd, 2) + '</b>',
-          sub2: '今年超额 ' + fmtPct(sc.excess_ytd, 2, true) + ' · YTD IR ' + fmtNum(sc.ir_ytd, 2)
+          sub1: 'Excel超额 ' + fmtPct(sc.excess_itd, 2, true) + (hasPostGap ? (' · 后续 ' + fmtPct(gapComb - gapBm95, 2, true)) : ''),
+          sub2: '成立 IR ' + fmtNum(sc.ir_itd, 2) + ' · 成立 TE ' + fmtPct(sc.te_itd, 2)
         },
         {
           ac: 'var(--gold)',
           lbl: 'HKCCMCN1 · 成立至今基准',
-          tag: '加权基准',
+          tag: '95% 人民币口径',
           valHtml: '<span class="' + clsSign(cBmItd) + '">' + fmtPct(cBmItd, 2, true) + '</span>',
-          sub1: '1号基准 ' + fmtPct(p1BmItd, 2, true) + ' · 2号基准 ' + fmtPct(p2BmItd, 2, true),
-          sub2: '今年基准 ' + fmtPct(cBmYtd, 2, true) + ' · 截至实时'
+          sub1: 'Excel ' + fmtPct(sc.bench_itd, 2, true) + (hasPostGap ? (' · 后续 ' + fmtPct(gapBm95, 2, true)) : ''),
+          sub2: '1号基准 ' + fmtPct(p1BmItd, 2, true) + ' · 2号基准 ' + fmtPct(p2BmItd, 2, true)
         },
         {
           ac: '#2b5f8a',
@@ -767,7 +850,7 @@
           tag: (sp1 && sp1.start_date) ? (sp1.start_date + '起') : '成立至今',
           valHtml: sp1 ? ('<span class="' + clsSign(p1AbsItd) + '">' + fmtPct(p1AbsItd, 2, true) + '</span>' + relBadgeVal(p1ExItd)) : '—',
           sub1: sp1 ? ('累计盈亏 <b class="' + clsSign(p1PnlItd) + '">' + fmtNum(p1PnlItd, 1, true) + ' 百万</b> · IR ' + fmtNum(sp1.ir_itd, 2)) : '当日未归档',
-          sub2: sp1 ? ('成立 TE ' + fmtPct(sp1.te_itd, 2) + ' · 今年 ' + fmtPct(compLive(sp1.ret_ytd, p1 ? p1.abs_ret : 0), 2, true)) : ''
+          sub2: sp1 ? ('Excel ' + fmtPct(sp1.ret_itd, 2, true) + (hasPostGap ? (' · 后续 ' + fmtPct(gapP1, 2, true)) : '') + ' · TE ' + fmtPct(sp1.te_itd, 2)) : ''
         },
         {
           ac: 'var(--purple)',
@@ -775,7 +858,7 @@
           tag: (sp2 && sp2.start_date) ? (sp2.start_date + '起') : '成立至今',
           valHtml: sp2 ? ('<span class="' + clsSign(p2AbsItd) + '">' + fmtPct(p2AbsItd, 2, true) + '</span>' + relBadgeVal(p2ExItd)) : '—',
           sub1: sp2 ? ('累计盈亏 <b class="' + clsSign(p2PnlItd) + '">' + fmtNum(p2PnlItd, 1, true) + ' 百万</b> · IR ' + fmtNum(sp2.ir_itd, 2)) : '当日未归档',
-          sub2: sp2 ? ('成立 TE ' + fmtPct(sp2.te_itd, 2) + ' · 今年 ' + fmtPct(compLive(sp2.ret_ytd, p2 ? p2.abs_ret : 0), 2, true)) : ''
+          sub2: sp2 ? ('Excel ' + fmtPct(sp2.ret_itd, 2, true) + (hasPostGap ? (' · 后续 ' + fmtPct(gapP2, 2, true)) : '') + ' · TE ' + fmtPct(sp2.te_itd, 2)) : ''
         }
       ];
 
@@ -1165,6 +1248,7 @@
       .then(function (pack) {
         liveState.quotes = pack.quotes;
         liveState.indices = pack.indices;
+        if (pack.indices && pack.indices.HKDCNY) liveState.fxLive = pack.indices.HKDCNY;
         liveState.sourceLabel = pack.source;
         var maxTs = '';
         Object.keys(pack.quotes).forEach(function (c) {
@@ -1278,7 +1362,11 @@
     Object.keys(charts).forEach(function (k) { if (charts[k]) charts[k].resize(); });
   });
 
-  // 初始启动
+  // 初始启动：加载基准收盘价锚点并拉取实时行情
+  fetch('./data/bm_base_px.json?v=' + Date.now(), { cache: 'no-store' })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (d) { if (d) { liveState.bmBasePx = d; if (liveState.lastResult) renderKpis(liveState.lastResult); } })
+    .catch(function () {});
   doRefresh();
   resetTimer();
 })();
