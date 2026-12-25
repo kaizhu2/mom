@@ -854,18 +854,18 @@
         {
           ac: (cExItd != null && cExItd >= 0) ? 'var(--up)' : 'var(--down)',
           lbl: '总体产品 · 成立至今相对',
-          tag: gapTag,
+          tag: '2026-07-20起相对',
           valHtml: '<span class="' + clsSign(cExItd) + '">' + fmtPct(cExItd, 2, true) + '</span>',
           sub1: 'Excel超额 ' + fmtPct(sc.excess_itd, 2, true) + (hasPostGap ? (' · 后续 ' + fmtPct(gapComb - gapBm95, 2, true)) : ''),
-          sub2: '成立 IR ' + fmtNum(sc.ir_itd, 2) + ' · 成立 TE ' + fmtPct(sc.te_itd, 2)
+          sub2: '成立 IR ' + fmtNum(sc.ir_itd, 2) + ' · TE ' + fmtPct(sc.te_itd, 2) + '（此前绝对收益）'
         },
         {
           ac: 'var(--gold)',
-          lbl: 'HKCCMCN1 · 成立至今基准',
-          tag: '95% 人民币口径',
+          lbl: '业绩基准 · 成立至今',
+          tag: '7/20起切HKCCMCN1',
           valHtml: '<span class="' + clsSign(cBmItd) + '">' + fmtPct(cBmItd, 2, true) + '</span>',
           sub1: 'Excel ' + fmtPct(sc.bench_itd, 2, true) + (hasPostGap ? (' · 后续 ' + fmtPct(gapBm95, 2, true)) : ''),
-          sub2: '1号基准 ' + fmtPct(p1BmItd, 2, true) + ' · 2号基准 ' + fmtPct(p2BmItd, 2, true)
+          sub2: '1号 ' + fmtPct(p1BmItd, 2, true) + ' · 2号 ' + fmtPct(p2BmItd, 2, true) + '（7/20前绝对）'
         },
         {
           ac: '#2b5f8a',
