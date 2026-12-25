@@ -767,3 +767,7 @@ html[data-theme="dark"] #liveTable tr.row-summary.row-total td { background: rgb
 html[data-theme="dark"] .mgr-toggle-btn:hover { background: rgba(88, 166, 255, .14); color: #79c0ff; }
 html[data-theme="dark"] .attr-subtbl tr.row-cash td { background: rgba(169, 129, 47, .12); }
 html[data-theme="dark"] .attr-subtbl tr.row-sum td { background: rgba(43, 95, 138, .16); }
+
+.live-kpis-itd { margin-top: 10px; }
+.live-kpi-itd { background: var(--panel); }
+.live-kpi-itd .kpi-val { font-size: 21px; }

@@ -702,6 +702,93 @@
       '</div>';
     }).join('');
 
+    var itdHost = document.getElementById('liveKpisItd');
+    if (itdHost) {
+      var s = getSnap();
+      var sc = (s && s.combined) || {};
+      var sp1 = (s && s.portfolios && s.portfolios.p1) || null;
+      var sp2 = (s && s.portfolios && s.portfolios.p2) || null;
+
+      function compLive(baseRet, liveRet) {
+        if (baseRet == null || isNaN(baseRet)) return null;
+        return (1 + baseRet) * (1 + (liveRet || 0)) - 1;
+      }
+      function relBadgeVal(v) {
+        if (v == null || isNaN(v)) return '';
+        var cls = clsSign(v);
+        return '<span class="kpi-rel-badge ' + cls + '">超额 ' + fmtPct(v, 2, true) + '</span>';
+      }
+
+      var cAbsItd = compLive(sc.ret_itd, comb.abs_ret);
+      var cBmItd = compLive(sc.bench_itd, bmRet);
+      var cExItd = (cAbsItd != null && cBmItd != null) ? (cAbsItd - cBmItd) : sc.excess_itd;
+      var cPnlItd = sc.pnl_itd_m != null ? (sc.pnl_itd_m + (comb.pnl_m || 0)) : null;
+
+      var p1AbsItd = sp1 ? compLive(sp1.ret_itd, p1 ? p1.abs_ret : 0) : null;
+      var p1BmItd = sp1 ? compLive(sp1.bench_itd, bmRet) : null;
+      var p1ExItd = (p1AbsItd != null && p1BmItd != null) ? (p1AbsItd - p1BmItd) : (sp1 ? sp1.excess_itd : null);
+      var p1PnlItd = (sp1 && sp1.pnl_itd_m != null) ? (sp1.pnl_itd_m + (p1 ? p1.pnl_m : 0)) : null;
+
+      var p2AbsItd = sp2 ? compLive(sp2.ret_itd, p2 ? p2.abs_ret : 0) : null;
+      var p2BmItd = sp2 ? compLive(sp2.bench_itd, bmRet) : null;
+      var p2ExItd = (p2AbsItd != null && p2BmItd != null) ? (p2AbsItd - p2BmItd) : (sp2 ? sp2.excess_itd : null);
+      var p2PnlItd = (sp2 && sp2.pnl_itd_m != null) ? (sp2.pnl_itd_m + (p2 ? p2.pnl_m : 0)) : null;
+
+      var cBmYtd = compLive(sc.bench_ytd, bmRet);
+
+      var itdCards = [
+        {
+          ac: 'var(--blue)',
+          lbl: '总体产品 · 成立至今绝对',
+          tag: '含日内实时',
+          valHtml: '<span class="' + clsSign(cAbsItd) + '">' + fmtPct(cAbsItd, 2, true) + '</span>',
+          sub1: '累计盈亏 <b class="' + clsSign(cPnlItd) + '">' + fmtNum(cPnlItd, 1, true) + ' 百万</b>',
+          sub2: '今年收益 ' + fmtPct(compLive(sc.ret_ytd, comb.abs_ret), 2, true) + ' · 委托 ' + fmtNum(sc.aum_mandate, 1) + ' 亿'
+        },
+        {
+          ac: (cExItd != null && cExItd >= 0) ? 'var(--up)' : 'var(--down)',
+          lbl: '总体产品 · 成立至今相对',
+          tag: '成立至今',
+          valHtml: '<span class="' + clsSign(cExItd) + '">' + fmtPct(cExItd, 2, true) + '</span>',
+          sub1: '成立 IR <b>' + fmtNum(sc.ir_itd, 2) + '</b> · 成立 TE <b>' + fmtPct(sc.te_itd, 2) + '</b>',
+          sub2: '今年超额 ' + fmtPct(sc.excess_ytd, 2, true) + ' · YTD IR ' + fmtNum(sc.ir_ytd, 2)
+        },
+        {
+          ac: 'var(--gold)',
+          lbl: 'HKCCMCN1 · 成立至今基准',
+          tag: '加权基准',
+          valHtml: '<span class="' + clsSign(cBmItd) + '">' + fmtPct(cBmItd, 2, true) + '</span>',
+          sub1: '1号基准 ' + fmtPct(p1BmItd, 2, true) + ' · 2号基准 ' + fmtPct(p2BmItd, 2, true),
+          sub2: '今年基准 ' + fmtPct(cBmYtd, 2, true) + ' · 截至实时'
+        },
+        {
+          ac: '#2b5f8a',
+          lbl: '1号产品 · 成立至今业绩',
+          tag: (sp1 && sp1.start_date) ? (sp1.start_date + '起') : '成立至今',
+          valHtml: sp1 ? ('<span class="' + clsSign(p1AbsItd) + '">' + fmtPct(p1AbsItd, 2, true) + '</span>' + relBadgeVal(p1ExItd)) : '—',
+          sub1: sp1 ? ('累计盈亏 <b class="' + clsSign(p1PnlItd) + '">' + fmtNum(p1PnlItd, 1, true) + ' 百万</b> · IR ' + fmtNum(sp1.ir_itd, 2)) : '当日未归档',
+          sub2: sp1 ? ('成立 TE ' + fmtPct(sp1.te_itd, 2) + ' · 今年 ' + fmtPct(compLive(sp1.ret_ytd, p1 ? p1.abs_ret : 0), 2, true)) : ''
+        },
+        {
+          ac: 'var(--purple)',
+          lbl: '2号产品 · 成立至今业绩',
+          tag: (sp2 && sp2.start_date) ? (sp2.start_date + '起') : '成立至今',
+          valHtml: sp2 ? ('<span class="' + clsSign(p2AbsItd) + '">' + fmtPct(p2AbsItd, 2, true) + '</span>' + relBadgeVal(p2ExItd)) : '—',
+          sub1: sp2 ? ('累计盈亏 <b class="' + clsSign(p2PnlItd) + '">' + fmtNum(p2PnlItd, 1, true) + ' 百万</b> · IR ' + fmtNum(sp2.ir_itd, 2)) : '当日未归档',
+          sub2: sp2 ? ('成立 TE ' + fmtPct(sp2.te_itd, 2) + ' · 今年 ' + fmtPct(compLive(sp2.ret_ytd, p2 ? p2.abs_ret : 0), 2, true)) : ''
+        }
+      ];
+
+      itdHost.innerHTML = itdCards.map(function (c) {
+        return '<div class="kpi-card live-kpi-card live-kpi-itd" style="--ac:' + c.ac + '">' +
+          '<div class="kpi-lbl"><span>' + esc(c.lbl) + '</span><span class="kpi-chip">' + esc(c.tag) + '</span></div>' +
+          '<div class="kpi-val live-kpi-val">' + c.valHtml + '</div>' +
+          '<div class="kpi-sub">' + c.sub1 + '</div>' +
+          (c.sub2 ? '<div class="kpi-sub kpi-sub-dim">' + c.sub2 + '</div>' : '') +
+        '</div>';
+      }).join('');
+    }
+
     var winChip = document.getElementById('liveWinChip');
     if (winChip) {
       var winCnt = res.managers.filter(function (m) { return m.rel_ret > 0; }).length;
