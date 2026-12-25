@@ -127,6 +127,7 @@
       gDate.addEventListener('change', function () {
         state.date = this.value;
         try { sessionStorage.setItem('mom_selected_date', state.date); } catch (e) {}
+        window.dispatchEvent(new CustomEvent('mom:datechange', { detail: state.date }));
         renderPage();
       });
     }

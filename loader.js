@@ -21,6 +21,7 @@
 
   var NAV_ITEMS = [
     { id: 'overview', href: './index.html',    label: '总览与业绩' },
+    { id: 'live',     href: './live.html',     label: '实时业绩' },
     { id: 'risk',     href: './risk.html',     label: '风险与效率' },
     { id: 'holdings', href: './holdings.html', label: '持仓与重合度' },
     { id: 'trades',   href: './trades.html',   label: '交易明细' },
@@ -116,7 +117,7 @@
 
   var bust = '?v=' + Date.now();
   function loadScripts() {
-    ['./app.js', './upload.js'].forEach(function (src) {
+    (page === 'live' ? ['./app.js', './live.js', './upload.js'] : ['./app.js', './upload.js']).forEach(function (src) {
       var s = document.createElement('script');
       s.src = src + bust;
       s.async = false;
