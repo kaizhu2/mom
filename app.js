@@ -207,7 +207,7 @@
         badge: 'YTD',
         val: fmtWanYiHtml(c.pnl_ytd_m, true),
         cls: clsSign(c.pnl_ytd_m),
-        sub: '组合 ' + fmtPct(c.ret_ytd, 2, true) + ' · 超额 ' + fmtPct(c.excess_ytd, 2, true)
+        sub: '组合 ' + fmtPct(c.ret_ytd, 2, true) + ' · 720相对超额 ' + fmtPct(c.excess_0720 != null ? c.excess_0720 : c.excess_ytd, 2, true)
       },
       {
         ac: '#a9812f',
@@ -230,11 +230,11 @@
     var ts = s.trade_summary;
     var stripItems = [];
     stripItems.push(p1
-      ? '<div class="it"><div class="n">1号组合 (70B979 · 4家)</div><div class="p">' + fmtNum(p1.aum_end, 2) + '亿 <span class="' + clsSign(p1.excess_day) + '" style="font-size:12px;margin-left:4px">日超额 ' + fmtPct(p1.excess_day, 2, true) + '</span></div><div class="c">当日 ' + fmtWanYi(p1.pnl_day_m, true) + ' · YTD超额 ' + fmtPct(p1.excess_ytd, 2, true) + ' · 回撤 ' + fmtPct(p1.max_dd_ytd, 2) + '</div></div>'
+      ? '<div class="it"><div class="n">1号组合 (70B979 · 4家)</div><div class="p">' + fmtNum(p1.aum_end, 2) + '亿 <span class="' + clsSign(p1.excess_day) + '" style="font-size:12px;margin-left:4px">日超额 ' + fmtPct(p1.excess_day, 2, true) + '</span></div><div class="c">当日 ' + fmtWanYi(p1.pnl_day_m, true) + ' · 720超额 ' + fmtPct(p1.excess_0720 != null ? p1.excess_0720 : p1.excess_ytd, 2, true) + ' · 回撤 ' + fmtPct(p1.max_dd_ytd, 2) + '</div></div>'
       : '<div class="it"><div class="n">1号组合 (70B979 · 4家)</div><div class="p" style="color:var(--ink3)">当日未上传</div><div class="c">需补传 ' + s.date.replace(/-/g, '') + '.xlsx</div></div>'
     );
     stripItems.push(p2
-      ? '<div class="it"><div class="n">2号组合 (70D215 · 5家)</div><div class="p">' + fmtNum(p2.aum_end, 2) + '亿 <span class="' + clsSign(p2.excess_day) + '" style="font-size:12px;margin-left:4px">日超额 ' + fmtPct(p2.excess_day, 2, true) + '</span></div><div class="c">当日 ' + fmtWanYi(p2.pnl_day_m, true) + ' · YTD超额 ' + fmtPct(p2.excess_ytd, 2, true) + ' · 成立IR ' + fmtNum(p2.ir_itd, 2) + '</div></div>'
+      ? '<div class="it"><div class="n">2号组合 (70D215 · 5家)</div><div class="p">' + fmtNum(p2.aum_end, 2) + '亿 <span class="' + clsSign(p2.excess_day) + '" style="font-size:12px;margin-left:4px">日超额 ' + fmtPct(p2.excess_day, 2, true) + '</span></div><div class="c">当日 ' + fmtWanYi(p2.pnl_day_m, true) + ' · 720超额 ' + fmtPct(p2.excess_0720 != null ? p2.excess_0720 : p2.excess_ytd, 2, true) + ' · 成立IR ' + fmtNum(p2.ir_itd, 2) + '</div></div>'
       : '<div class="it"><div class="n">2号组合 (70D215 · 5家)</div><div class="p" style="color:var(--ink3)">当日未上传</div><div class="c">需补传 ' + s.date.replace(/-/g, '') + '.hk2.xlsx</div></div>'
     );
     stripItems.push(
@@ -279,9 +279,9 @@
         '<td class="' + clsSign(r.pnl_day_m) + '">' + fmtNum(r.pnl_day_m != null ? r.pnl_day_m * 100 : null, 0, true) + '</td>' +
         '<td class="' + clsSign(r.excess_mtd) + '">' + fmtPct(r.excess_mtd, 2, true) + '</td>' +
         '<td class="' + clsSign(r.ret_ytd) + '">' + fmtPct(r.ret_ytd, 2, true) + '</td>' +
-        '<td class="' + clsSign(r.excess_ytd) + '"><b>' + fmtPct(r.excess_ytd, 2, true) + '</b></td>' +
+        '<td class="' + clsSign(r.excess_0720) + '"><b>' + fmtPct(r.excess_0720 != null ? r.excess_0720 : r.excess_ytd, 2, true) + '</b></td>' +
         '<td class="' + clsSign(r.pnl_ytd_m) + '">' + fmtNum(r.pnl_ytd_m != null ? r.pnl_ytd_m / 100 : null, 2, true) + '</td>' +
-        '<td class="' + clsSign(r.excess_itd) + '">' + fmtPct(r.excess_itd, 2, true) + '</td>' +
+        '<td class="' + clsSign(r.ret_itd) + '">' + fmtPct(r.ret_itd, 2, true) + '</td>' +
         '<td class="' + clsSign(r.ir_ytd) + '">' + fmtNum(r.ir_ytd, 2) + '</td>' +
         '<td>' + fmtPct(r.implied_te_ytd, 2) + '</td>' +
         '<td class="down">' + fmtPct(r.max_dd_ytd, 2) + '</td>' +
@@ -298,9 +298,9 @@
         '<td class="' + clsSign(obj.pnl_day_m) + '">' + fmtNum(obj.pnl_day_m != null ? obj.pnl_day_m * 100 : null, 0, true) + '</td>' +
         '<td class="' + clsSign(obj.excess_mtd) + '">' + fmtPct(obj.excess_mtd, 2, true) + '</td>' +
         '<td class="' + clsSign(obj.ret_ytd) + '">' + fmtPct(obj.ret_ytd, 2, true) + '</td>' +
-        '<td class="' + clsSign(obj.excess_ytd) + '">' + fmtPct(obj.excess_ytd, 2, true) + '</td>' +
+        '<td class="' + clsSign(obj.excess_0720) + '"><b>' + fmtPct(obj.excess_0720 != null ? obj.excess_0720 : obj.excess_ytd, 2, true) + '</b></td>' +
         '<td class="' + clsSign(obj.pnl_ytd_m) + '">' + fmtNum(obj.pnl_ytd_m != null ? obj.pnl_ytd_m / 100 : null, 2, true) + '</td>' +
-        '<td class="' + clsSign(obj.excess_itd) + '">' + fmtPct(obj.excess_itd, 2, true) + '</td>' +
+        '<td class="' + clsSign(obj.ret_itd) + '">' + fmtPct(obj.ret_itd, 2, true) + '</td>' +
         '<td class="' + clsSign(obj.ir_ytd) + '">' + fmtNum(obj.ir_ytd, 2) + '</td>' +
         '<td>' + fmtPct(obj.te_ytd, 2) + '</td><td class="down">' + fmtPct(obj.max_dd_ytd, 2) + '</td>' +
       '</tr>';

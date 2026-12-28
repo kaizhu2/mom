@@ -931,6 +931,57 @@ def main():
         "snapshots": snapshots,
     }
 
+    # 注入自 2026-07-20 切换相对基准以来的精确相对收益（从 0 起算，剔除 7/20 前年化 7% 绝对收益基准）
+    anc_path = os.path.join(os.path.dirname(OUT_JSON), "data", "anchor_20260720.json")
+    if os.path.exists(anc_path):
+        anc = json.load(open(anc_path, encoding="utf-8"))
+        ap = anc.get("portfolios") or {}
+        am = anc.get("managers") or {}
+        def _seg(re_v, r0_v):
+            if re_v is None or r0_v is None: return None
+            return round((1.0 + re_v) / (1.0 + r0_v) - 1.0, 6)
+        for dt, sn in snapshots.items():
+            p1s = sn["portfolios"].get("p1")
+            p2s = sn["portfolios"].get("p2")
+            p1_r = _seg(p1s["ret_itd"], ap["p1"]["ret_itd"]) if (p1s and "p1" in ap) else None
+            p1_b = _seg(p1s["bench_itd"], ap["p1"]["bench_itd"]) if (p1s and "p1" in ap) else None
+            if p1s and p1_r is not None and p1_b is not None:
+                p1s["ret_0720"] = p1_r
+                p1s["bench_0720"] = p1_b
+                p1s["excess_0720"] = round(p1_r - p1_b, 6)
+                p1s["pnl_0720_m"] = round(p1s["pnl_itd_m"] - ap["p1"]["pnl_itd_m"], 4) if p1s.get("pnl_itd_m") is not None else None
+            p2_r = _seg(p2s["ret_itd"], ap["p2"]["ret_itd"]) if (p2s and "p2" in ap) else None
+            p2_b = _seg(p2s["bench_itd"], ap["p2"]["bench_itd"]) if (p2s and "p2" in ap) else None
+            if p2s and p2_r is not None and p2_b is not None:
+                p2s["ret_0720"] = p2_r
+                p2s["bench_0720"] = p2_b
+                p2s["excess_0720"] = round(p2_r - p2_b, 6)
+                p2s["pnl_0720_m"] = round(p2s["pnl_itd_m"] - ap["p2"]["pnl_itd_m"], 4) if p2s.get("pnl_itd_m") is not None else None
+
+            cb = sn["combined"]
+            if p1_r is not None and p2_r is not None:
+                a1, a2 = ap["p1"]["aum"], ap["p2"]["aum"]
+                cr = round((a1 * p1_r + a2 * p2_r) / (a1 + a2), 6)
+                c_bm = p1_b
+                cb["ret_0720"] = cr
+                cb["bench_0720"] = c_bm
+                cb["excess_0720"] = round(cr - c_bm, 6)
+                cb["pnl_0720_m"] = round((p1s.get("pnl_0720_m") or 0) + (p2s.get("pnl_0720_m") or 0), 4)
+            elif p1_r is not None:
+                cb["ret_0720"], cb["bench_0720"], cb["excess_0720"] = p1_r, p1_b, round(p1_r - p1_b, 6)
+            elif p2_r is not None:
+                cb["ret_0720"], cb["bench_0720"], cb["excess_0720"] = p2_r, p2_b, round(p2_r - p2_b, 6)
+
+            for mid, mo in sn["managers"].items():
+                if mid in am:
+                    mr = _seg(mo.get("ret_itd"), am[mid].get("ret_itd"))
+                    mb = _seg(mo.get("bench_itd"), am[mid].get("bench_itd"))
+                    if mr is not None and mb is not None:
+                        mo["ret_0720"] = mr
+                        mo["bench_0720"] = mb
+                        mo["excess_0720"] = round(mr - mb, 6)
+                        mo["pnl_0720_m"] = round(mo["pnl_itd_m"] - am[mid]["pnl_itd_m"], 4) if mo.get("pnl_itd_m") is not None else None
+
     # 整合 HKCCMCN1 Index 每日权重漂移与相对收益/归因分析
     try:
         build_dir = os.path.dirname(os.path.abspath(__file__))
