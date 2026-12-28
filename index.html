@@ -58,20 +58,20 @@
 
     <div class="grid2" style="margin-top:16px">
       <div class="panel pad">
-        <div class="ptitle-row">
-          <p class="ptitle" id="exChartTitle">各管理人相对收益排名</p>
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-            <div class="rt" id="exMetricTabs">
-              <button class="on" data-em="excess">相对收益</button>
-              <button data-em="ret">绝对收益</button>
+        <div class="ptitle-row ex-rank-head">
+          <div class="ex-rank-left">
+            <p class="ptitle" id="exChartTitle">各管理人相对收益排名</p>
+            <div class="metric-seg" id="exMetricTabs" role="tablist" aria-label="收益口径切换">
+              <button type="button" class="on" data-em="excess">相对收益</button>
+              <button type="button" data-em="ret">绝对收益</button>
             </div>
-            <div class="rt" id="exPeriodTabs">
-              <button class="on" data-p="day">当日</button>
-              <button data-p="mtd">本月</button>
-              <button data-p="0720">0720以来</button>
-              <button data-p="ytd">今年以来</button>
-              <button data-p="itd">成立以来</button>
-            </div>
+          </div>
+          <div class="rt ex-rank-right" id="exPeriodTabs">
+            <button type="button" class="on" data-p="day">当日</button>
+            <button type="button" data-p="mtd">本月</button>
+            <button type="button" data-p="0720">0720以来</button>
+            <button type="button" data-p="ytd">今年以来</button>
+            <button type="button" data-p="itd">成立以来</button>
           </div>
         </div>
         <p class="psub" id="exChartSub">相对基准的超额收益率（%），支持切换绝对/相对收益与 0720 以来纯相对区间</p>

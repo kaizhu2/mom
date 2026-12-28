@@ -139,13 +139,20 @@
   };
 
   function resolveVersion() {
+    var isReload = false;
     try {
-      var raw = sessionStorage.getItem('mom_ver_cache');
-      if (raw) {
-        var c = JSON.parse(raw);
-        if (c && c.v && (Date.now() - c.ts) < 60000) return Promise.resolve(c.v);
-      }
+      var nav = performance.getEntriesByType && performance.getEntriesByType('navigation');
+      if (nav && nav[0] && nav[0].type === 'reload') isReload = true;
     } catch (e) {}
+    if (!isReload) {
+      try {
+        var raw = sessionStorage.getItem('mom_ver_cache');
+        if (raw) {
+          var c = JSON.parse(raw);
+          if (c && c.v && (Date.now() - c.ts) < 15000) return Promise.resolve(c.v);
+        }
+      } catch (e) {}
+    }
     return fetch('./data/ver.json?t=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (obj) {
