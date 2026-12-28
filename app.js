@@ -488,11 +488,15 @@
     var ch = getChart('chartRiskScatter');
     var pts = MGRS.map(function (m) {
       var r = s.managers[m.id];
-      if (!r || r.implied_te_ytd == null || r.excess_ytd == null) return null;
+      var rr = (DATA.relative_risk && DATA.relative_risk[m.id]) || {};
+      var te = rr.realized_te_bbg != null ? rr.realized_te_bbg : (r && r.implied_te_ytd);
+      var ex = (r && r.excess_0720 != null) ? r.excess_0720 : (rr.cum_rel_geo != null ? rr.cum_rel_geo : (r && r.excess_ytd));
+      var ir = rr.realized_ir_bbg != null ? rr.realized_ir_bbg : (r && r.ir_ytd);
+      if (!r || te == null || ex == null) return null;
       return {
         name: m.name,
-        value: [+(r.implied_te_ytd * 100).toFixed(2), +(r.excess_ytd * 100).toFixed(2), +(r.aum_end || 5).toFixed(2), +(r.ir_ytd || 0).toFixed(2)],
-        itemStyle: { color: (r.ir_ytd || 0) >= 0 ? upHex() : dnHex(), opacity: 0.85 }
+        value: [+(te * 100).toFixed(2), +(ex * 100).toFixed(2), +(r.aum_end || 5).toFixed(2), +(ir || 0).toFixed(2)],
+        itemStyle: { color: (ir || 0) >= 0 ? upHex() : dnHex(), opacity: 0.85 }
       };
     }).filter(Boolean);
 
@@ -1149,7 +1153,7 @@
         yAxis: { type: 'value', axisLabel: { color: gridInk(), fontSize: 11, formatter: '{value}%' }, splitLine: { lineStyle: { color: gridLine() } } },
         series: [
           { name: '相对 HKCCMCN1（校准）', type: 'line', smooth: true, symbolSize: 5, areaStyle: { opacity: 0.12 }, data: rs.cum_rel_geo.map(function (v) { return v == null ? null : +(v * 100).toFixed(2); }), lineStyle: { width: 2.5, color: '#2b5f8a' }, itemStyle: { color: '#2b5f8a' }, markLine: { silent: true, symbol: 'none', lineStyle: { type: 'dashed', color: '#9aa3ad' }, data: [{ yAxis: 0 }] } },
-          { name: '日报原始超额累加', type: 'line', smooth: true, symbolSize: 4, data: rs.cum_ex_excel.map(function (v) { return v == null ? null : +(v * 100).toFixed(2); }), lineStyle: { width: 1.8, color: '#d97706', type: 'dashed' }, itemStyle: { color: '#d97706' } }
+          { name: '日报原始超额累加(含7/20前)', type: 'line', smooth: true, symbolSize: 4, data: rs.cum_ex_excel.map(function (v) { return v == null ? null : +(v * 100).toFixed(2); }), lineStyle: { width: 1.8, color: '#d97706', type: 'dashed' }, itemStyle: { color: '#d97706' } }
         ]
       }, true);
     } else {
