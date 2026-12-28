@@ -25,6 +25,7 @@
     quotes: {},          // '00700.HK' -> { last, prev, ret, chgPct, name, ts, turnover }
     indices: {},         // 'HSI' | 'HSCEI' | 'HSTECH' -> { last, prev, ret, chgPct, ts }
     fxLive: null,        // 实时 HKD/CNY 汇率 (whHKDCNY)
+    fxRet: 0,            // 日内 HKD/CNY 汇率涨跌幅 (用于将港币收益折算为人民币口径)
     bmDailyLive: null,   // 每日维护的基准历史权重/日收益/汇率 (data/bm_daily_live.json)
     anchor0720: null,    // 2026-07-20 相对业绩起算锚点 (data/anchor_20260720.json)
     sourceLabel: '未连接',
@@ -180,9 +181,16 @@
       var val = line.slice(eq + 2).replace(/";?\s*$/, '');
       if (!val) continue;
       var p = val.split('~');
-      if (key === 'v_whHKDCNY' && p.length > 3) {
+      if (key === 'v_whHKDCNY' && p.length > 6) {
         var fxv = parseFloat(p[3]);
-        if (!isNaN(fxv) && fxv > 0.5 && fxv < 1.5) idxOut.HKDCNY = fxv;
+        var fxp = parseFloat(p[6]);
+        var fxPct = parseFloat(p[13]);
+        if (!isNaN(fxv) && fxv > 0.5 && fxv < 1.5) {
+          idxOut.HKDCNY = fxv;
+          idxOut.HKDCNY_RET = (!isNaN(fxp) && fxp > 0.5 && fxp < 1.5)
+            ? ((fxv - fxp) / fxp)
+            : (!isNaN(fxPct) ? fxPct / 100 : 0);
+        }
         continue;
       }
       if (p.length < 33) continue;
@@ -344,6 +352,7 @@
 
   // ==================== 实时业绩与 Brinson-Fachler 归因计算 ====================
   function computeEntityMetrics(entity, holdingsMap, eqPos, aumEnd, bmInfo, quotes, basis) {
+    var fxRet = liveState.fxRet || 0;
     var cashW = Math.max(0, 1 - eqPos);
     var isEq = (basis === 'eq');
     var scale = (isEq && eqPos > 1e-8) ? (1 / eqPos) : 1;
@@ -362,7 +371,8 @@
       var pm = holdingsMap[c];
       var wp = pm.w_aum * scale;
       var q = quotes[c];
-      var r = q ? q.ret : 0;
+      var rHkd = q ? q.ret : 0;
+      var r = (1 + rHkd) * (1 + fxRet) - 1;
       portRet += wp * r;
     });
     portDenom = (1 + portRet) > 1e-9 ? (1 + portRet) : 1;
@@ -375,7 +385,8 @@
       var wbLive = bmInfo.weightsLive[c] || 0;
 
       var q = quotes[c];
-      var r = q ? q.ret : 0;
+      var rHkd = q ? q.ret : 0;
+      var r = (1 + rHkd) * (1 + fxRet) - 1;
       var hasQ = !!q;
 
       var wpLive = (wpBeg * (1 + r)) / portDenom;
@@ -502,11 +513,13 @@
     var weightsBeg = {};
     var bmRetSum = 0;
     var bmCovW = 0;
+    var fxRet = liveState.fxRet || 0;
     Object.keys(bm.weights).forEach(function (c) {
       var w = bmWTotal > 1e-9 ? (bm.weights[c] / bmWTotal) : 0;
       weightsBeg[c] = w;
       var q = quotes[c];
-      var r = q ? q.ret : 0;
+      var rHkd = q ? q.ret : 0;
+      var r = (1 + rHkd) * (1 + fxRet) - 1;
       if (q) bmCovW += w;
       bmRetSum += w * r;
     });
@@ -517,7 +530,8 @@
     Object.keys(weightsBeg).forEach(function (c) {
       var wb = weightsBeg[c];
       var q = quotes[c];
-      var r = q ? q.ret : 0;
+      var rHkd = q ? q.ret : 0;
+      var r = (1 + rHkd) * (1 + fxRet) - 1;
       var wl = (wb * (1 + r)) / bmDenom;
       weightsLive[c] = wl;
       var ind = (bm.memberMap[c] && bm.memberMap[c].ind) || '其他';
@@ -667,6 +681,14 @@
     var hscei = liveState.indices.HSCEI;
     setPill('pillHsi', '恒指', hsi ? hsi.ret : null, hsi ? hsi.last : null);
     setPill('pillHscei', '国指', hscei ? hscei.ret : null, hscei ? hscei.last : null);
+    var fxEl = document.getElementById('pillFx');
+    if (fxEl) {
+      if (liveState.fxLive != null) {
+        fxEl.innerHTML = 'HKDCNY ' + liveState.fxLive.toFixed(4) + ' <b class="' + clsSign(liveState.fxRet) + '">' + fmtPct(liveState.fxRet, 2, true) + '</b>';
+      } else {
+        fxEl.innerHTML = 'HKDCNY <b>—</b>';
+      }
+    }
   }
 
   function renderKpis(res) {
@@ -791,16 +813,18 @@
             // 叠加 holdDate 之后、且不超过当前行情日期的全部历史交易日基准收益
             if (dt > holdDate && (!liveDate || dt <= liveDate)) {
               // 若 dt === liveDate，用当日实时穿透 bmRet（盘中实时跳动），否则用历史收盘漂移收益
-              var rDay = (liveDate && dt === liveDate) ? bmRet : Number(dl.daily_ret_hkd[dt]);
+              var rDay = (liveDate && dt === liveDate) ? (((1 + (bmRet || 0)) / (1 + (liveState.fxRet || 0))) - 1) : Number(dl.daily_ret_hkd[dt]);
               if (!isNaN(rDay)) {
                 prodHkd *= (1 + rDay);
                 histDays += 1;
               }
             }
           });
-          // 若当前为更新的盘中交易日（liveDate > dl.latest_date），再叠加当日实时穿透 bmRet
+          // 若当前为更新的盘中交易日（liveDate > dl.latest_date），叠加当日港币收益（再统一乘以区间汇率比值，避免重复计入当日汇率）
+          var fxRetToday = liveState.fxRet || 0;
+          var bmRetHkdToday = ((1 + (bmRet || 0)) / (1 + fxRetToday)) - 1;
           if (liveDate && dl.latest_date && liveDate > dl.latest_date) {
-            prodHkd *= (1 + (bmRet || 0));
+            prodHkd *= (1 + bmRetHkdToday);
             histDays += 1;
           }
           if (histDays > 0) {
@@ -1333,7 +1357,7 @@
       .then(function (pack) {
         liveState.quotes = pack.quotes;
         liveState.indices = pack.indices;
-        if (pack.indices && pack.indices.HKDCNY) liveState.fxLive = pack.indices.HKDCNY;
+        if (pack.indices && pack.indices.HKDCNY) { liveState.fxLive = pack.indices.HKDCNY; liveState.fxRet = pack.indices.HKDCNY_RET || 0; }
         liveState.sourceLabel = pack.source;
         var maxTs = '';
         Object.keys(pack.quotes).forEach(function (c) {
