@@ -404,24 +404,71 @@ def compute_relative_analytics(payload, bench):
 
     # 2. Cumulative relative series & relative risk stats
     c_series = payload["series"]["combined"]
+    # 优先使用彭博官方 HKCCMCN1 日收益 -> 成分股漂移重构收益；
+    # 对 2026-07-20 之后、2026-12-01 之前的历史归档日，自动用 Excel 官方基准连续比值 (bench_itd[t]/bench_itd[t-1] - 1) / 0.95 无缝补齐全量 107 日相对曲线
+    excel_bm_100 = {}
+    snaps_all = payload.get("snapshots") or {}
+    for idx_i in range(1, len(dates)):
+        d_prev, d_cur = dates[idx_i - 1], dates[idx_i]
+        if d_cur <= "2026-07-20":
+            continue
+        p_prev = (snaps_all.get(d_prev, {}).get("portfolios") or {}).get("p1") or (snaps_all.get(d_prev, {}).get("portfolios") or {}).get("p2")
+        p_cur = (snaps_all.get(d_cur, {}).get("portfolios") or {}).get("p1") or (snaps_all.get(d_cur, {}).get("portfolios") or {}).get("p2")
+        if p_prev and p_cur and p_prev.get("bench_itd") is not None and p_cur.get("bench_itd") is not None:
+            b_step = (1.0 + p_cur["bench_itd"]) / (1.0 + p_prev["bench_itd"]) - 1.0
+            excel_bm_100[d_cur] = r6(b_step / 0.95)
+        else:
+            cb_cur = snaps_all.get(d_cur, {}).get("combined") or {}
+            if cb_cur.get("bench_day") is not None:
+                excel_bm_100[d_cur] = r6(cb_cur["bench_day"] / 0.95)
+
     def _bm_ret_for_dt(dt):
+        if dt <= "2026-07-20":
+            return None
         row = idx_map.get(dt) or {}
         v = row.get("bbg_ret_day")
         if v is None:
             v = row.get("recon_ret_day")
+        if v is None:
+            v = excel_bm_100.get(dt)
         return v
+
+    # 对 2026-07-20 之后使用无缺口官方 ret_itd 逐日比值（自动涵盖节假日跨日），确保累计相对曲线与 720 官方数据严格对齐
+    comb_step_rets = [None]
+    for idx_i in range(1, len(dates)):
+        d_prev, d_cur = dates[idx_i - 1], dates[idx_i]
+        p1_0 = (snaps_all.get(d_prev, {}).get("portfolios") or {}).get("p1")
+        p1_1 = (snaps_all.get(d_cur, {}).get("portfolios") or {}).get("p1")
+        p2_0 = (snaps_all.get(d_prev, {}).get("portfolios") or {}).get("p2")
+        p2_1 = (snaps_all.get(d_cur, {}).get("portfolios") or {}).get("p2")
+        if p1_0 and p1_1 and p2_0 and p2_1:
+            a1, a2 = p1_0["aum_end"], p2_0["aum_end"]
+            r1 = (1.0 + p1_1["ret_itd"]) / (1.0 + p1_0["ret_itd"]) - 1.0
+            r2 = (1.0 + p2_1["ret_itd"]) / (1.0 + p2_0["ret_itd"]) - 1.0
+            comb_step_rets.append(r6((a1 * r1 + a2 * r2) / (a1 + a2)))
+        else:
+            comb_step_rets.append(c_series["ret_day"][idx_i])
+
     bm_bbg_comb = [_bm_ret_for_dt(dt) for dt in dates]
-    rel_comb_series = _build_cum_series(dates, c_series["ret_day"], bm_bbg_comb, c_series["excess_day"])
+    rel_comb_series = _build_cum_series(dates, comb_step_rets, bm_bbg_comb, c_series["excess_day"])
     rel_risk = {
-        "combined": _calc_relative_risk_stats(c_series["ret_day"], bm_bbg_comb, c_series["excess_day"])
+        "combined": _calc_relative_risk_stats(comb_step_rets, bm_bbg_comb, c_series["excess_day"])
     }
     rel_mgr_series = {}
     for mid in manager_ids:
         ms = payload["series"]["managers"][mid]
         m_dates = ms["dates"]
         m_bm = [_bm_ret_for_dt(dt) for dt in m_dates]
-        rel_mgr_series[mid] = _build_cum_series(m_dates, ms["ret_day"], m_bm, ms["excess_day"])
-        rel_risk[mid] = _calc_relative_risk_stats(ms["ret_day"], m_bm, ms["excess_day"])
+        m_step = [None]
+        for idx_i in range(1, len(m_dates)):
+            m0 = (snaps_all.get(m_dates[idx_i - 1], {}).get("managers") or {}).get(mid)
+            m1 = (snaps_all.get(m_dates[idx_i], {}).get("managers") or {}).get(mid)
+            if m0 and m1 and m0.get("ret_itd") is not None and m1.get("ret_itd") is not None:
+                m_step.append(r6((1.0 + m1["ret_itd"]) / (1.0 + m0["ret_itd"]) - 1.0))
+            else:
+                m_step.append(ms["ret_day"][idx_i])
+        rel_mgr_series[mid] = _build_cum_series(m_dates, m_step, m_bm, ms["excess_day"])
+        rel_risk[mid] = _calc_relative_risk_stats(m_step, m_bm, ms["excess_day"])
 
     payload["relative_series"] = {
         "combined": rel_comb_series,
