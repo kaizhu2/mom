@@ -982,6 +982,44 @@ def main():
                         mo["excess_0720"] = round(mr - mb, 6)
                         mo["pnl_0720_m"] = round(mo["pnl_itd_m"] - am[mid]["pnl_itd_m"], 4) if mo.get("pnl_itd_m") is not None else None
 
+    # 计算已归档日频净值实测最大回撤 max_dd_arc（供未提供官方 YTD 最大回撤列的 2号组合与合并总项目展示）
+    def _calc_mdd_from_rets(ret_list):
+        nav, peak, mdd = 1.0, 1.0, 0.0
+        has_obs = False
+        for rv in ret_list:
+            if rv is None:
+                continue
+            has_obs = True
+            nav *= (1.0 + rv)
+            if nav > peak:
+                peak = nav
+            dd = nav / peak - 1.0
+            if dd < mdd:
+                mdd = dd
+        return round(mdd, 6) if has_obs else None
+
+    for i_dt, dt in enumerate(dates):
+        sn = snapshots[dt]
+        # combined
+        c_rets = [snapshots[d_prev]["combined"].get("ret_day") for d_prev in dates[:i_dt + 1]]
+        sn["combined"]["max_dd_arc"] = _calc_mdd_from_rets(c_rets)
+        # p1 & p2
+        for pk in ("p1", "p2"):
+            ps = sn["portfolios"].get(pk)
+            if ps is not None:
+                p_rets = [
+                    (snapshots[d_prev]["portfolios"].get(pk) or {}).get("ret_day")
+                    for d_prev in dates[:i_dt + 1]
+                ]
+                ps["max_dd_arc"] = _calc_mdd_from_rets(p_rets)
+        # 9 managers
+        for mid, mo in sn["managers"].items():
+            m_rets = [
+                (snapshots[d_prev]["managers"].get(mid) or {}).get("ret_day")
+                for d_prev in dates[:i_dt + 1]
+            ]
+            mo["max_dd_arc"] = _calc_mdd_from_rets(m_rets)
+
     # 整合 HKCCMCN1 Index 每日权重漂移与相对收益/归因分析
     try:
         build_dir = os.path.dirname(os.path.abspath(__file__))
