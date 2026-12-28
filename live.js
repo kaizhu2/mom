@@ -582,15 +582,17 @@
       return { map: map, eqPos: eqPos };
     }
 
-    function mergeManagers(mgrIds) {
-      var totalAum = 0;
+    function mergeManagers(mgrIds, overrideTotalAum) {
+      var sumMgrAum = 0;
       var map = {};
       var eqPosSum = 0;
       mgrIds.forEach(function (mid) {
         var mObj = s.managers && s.managers[mid];
         if (!mObj) return;
-        totalAum += Number(mObj.aum_end) || 0;
+        sumMgrAum += Number(mObj.aum_end) || 0;
       });
+      // 若大M层面存在未分配给小m的现金，使用大M总资产作为分母（差额自然归入大M现金）
+      var totalAum = (overrideTotalAum && overrideTotalAum > sumMgrAum) ? overrideTotalAum : sumMgrAum;
       mgrIds.forEach(function (mid) {
         var mObj = s.managers && s.managers[mid];
         if (!mObj || totalAum <= 1e-9) return;
@@ -610,9 +612,9 @@
     var p2Ids = MGRS.filter(function (m) { return m.portfolio_key === 'p2' && s.managers && s.managers[m.id]; }).map(function (m) { return m.id; });
     var allIds = p1Ids.concat(p2Ids);
 
-    var combData = mergeManagers(allIds);
-    var p1Data = mergeManagers(p1Ids);
-    var p2Data = mergeManagers(p2Ids);
+    var combData = mergeManagers(allIds, s.combined && Number(s.combined.aum_end));
+    var p1Data = mergeManagers(p1Ids, s.portfolios && s.portfolios.p1 && Number(s.portfolios.p1.aum_end));
+    var p2Data = mergeManagers(p2Ids, s.portfolios && s.portfolios.p2 && Number(s.portfolios.p2.aum_end));
 
     var summaries = [];
     summaries.push(computeEntityMetrics(

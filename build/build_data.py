@@ -990,6 +990,14 @@ def main():
         from build_benchmark import build_benchmark_data
         from build_relative import compute_relative_analytics
         bench_data = build_benchmark_data(write_files=True)
+        try:
+            from update_benchmark_daily import update_benchmark_daily
+            update_benchmark_daily()
+            bm_json_path = os.path.join(os.path.dirname(OUT_JSON), "data", "hkccmcn1_daily_weights.json")
+            if os.path.exists(bm_json_path):
+                bench_data = json.load(open(bm_json_path, encoding="utf-8"))
+        except Exception as e_upd:
+            print(f"Warning: daily benchmark drift extension skipped: {e_upd}")
         if bench_data:
             compute_relative_analytics(payload, bench_data)
             print(f"Integrated benchmark HKCCMCN1 ({bench_data['meta']['member_count']} members, {len(bench_data['meta']['dates'])} days)")
