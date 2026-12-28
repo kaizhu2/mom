@@ -23,6 +23,7 @@
     date: initDate,
     perfFilter: 'all',
     perfSort: { key: 'aum_end', dir: -1 },
+    exMetric: 'excess',
     exPeriod: 'day',
     tsMetric: 'excess_day',
     riskBar: 'ir_ytd',
@@ -156,6 +157,7 @@
   // ==================== PAGE 1: OVERVIEW ====================
   function initOverview() {
     bindTabs('perfFilter', 'pf', function (v) { state.perfFilter = v; renderPerfTable(); });
+    bindTabs('exMetricTabs', 'em', function (v) { state.exMetric = v; renderExcessBar(); });
     bindTabs('exPeriodTabs', 'p', function (v) { state.exPeriod = v; renderExcessBar(); });
     bindTabs('tsMetricTabs', 'm', function (v) { state.tsMetric = v; renderTimeSeries(); });
     bindTabs('relNavTabs', 'rn', function (v) { state.relNavMode = v; renderRelNav(); });
@@ -316,22 +318,65 @@
     var ch = getChart('chartExcessBar');
     if (!ch) return;
     var s = snap();
-    var field = 'excess_' + state.exPeriod;
+    var isRet = state.exMetric === 'ret';
+    var pKey = state.exPeriod;
+    var retField = 'ret_' + pKey;
+    var exField = 'excess_' + pKey;
+    var bmField = 'bench_' + pKey;
+    var field = isRet ? retField : exField;
+
+    var pNames = { day: '当日', mtd: '本月', '0720': '0720以来', ytd: '今年以来', itd: '成立以来' };
+    var pLabel = pNames[pKey] || pKey;
+    var tEl = document.getElementById('exChartTitle');
+    var sEl = document.getElementById('exChartSub');
+    if (tEl) tEl.textContent = '各管理人' + (isRet ? '绝对收益' : '相对收益') + '排名（' + pLabel + '）';
+    if (sEl) {
+      if (isRet) {
+        sEl.textContent = pLabel + '组合绝对收益率（%），虚线为同期基准参考线';
+      } else if (pKey === '0720') {
+        sEl.textContent = '自 2026-07-20 切换相对基准以来从 0 起算的纯相对超额收益（%）';
+      } else if (pKey === 'ytd' || pKey === 'itd') {
+        sEl.textContent = 'Excel 原表' + pLabel + '超额（含 7/20 前年化 7% 绝对基准段，纯相对请点击「0720以来」）';
+      } else {
+        sEl.textContent = pLabel + '相对基准的超额收益率（%），直观识别领跑与拖累管理人';
+      }
+    }
+
     var items = MGRS.map(function (m) {
       var r = s.managers[m.id];
-      return r ? { name: m.name, val: r[field] != null ? +(r[field] * 100).toFixed(2) : 0, p: m.portfolio_name } : null;
+      if (!r) return null;
+      var v = r[field];
+      return {
+        name: m.name,
+        val: v != null ? +(v * 100).toFixed(2) : 0,
+        abs: r[retField],
+        ex: r[exField],
+        p: m.portfolio_name
+      };
     }).filter(Boolean).sort(function (a, b) { return a.val - b.val; });
 
+    var bmVal = s.combined && s.combined[bmField];
+    var markLine = (isRet && bmVal != null && pKey !== 'itd') ? {
+      silent: true,
+      symbol: 'none',
+      lineStyle: { type: 'dashed', color: '#a9812f', width: 1.5 },
+      label: { formatter: '基准 ' + fmtPct(bmVal, 2, true), color: '#a9812f', fontSize: 10.5 },
+      data: [{ xAxis: +(bmVal * 100).toFixed(2) }]
+    } : undefined;
+
     ch.setOption({
-      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: function (ps) {
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, confine: true, formatter: function (ps) {
         var it = items[ps[0].dataIndex];
-        return '<b>' + it.name + '</b> (' + it.p + ')<br>超额收益：<b>' + (it.val > 0 ? '+' : '') + it.val.toFixed(2) + '%</b>';
+        return '<b>' + it.name + '</b> (' + it.p + ' · ' + pLabel + ')<br>' +
+          '绝对收益：<b>' + fmtPct(it.abs, 2, true) + '</b><br>' +
+          '相对超额：<b>' + fmtPct(it.ex, 2, true) + '</b>';
       }},
-      grid: { left: 76, right: 50, top: 14, bottom: 26 },
+      grid: { left: 76, right: 54, top: isRet ? 22 : 14, bottom: 26 },
       xAxis: { type: 'value', axisLabel: { color: gridInk(), fontSize: 11, formatter: '{value}%' }, splitLine: { lineStyle: { color: gridLine() } } },
       yAxis: { type: 'category', data: items.map(function (x) { return x.name; }), axisLabel: { color: gridInk(), fontSize: 12, fontWeight: 600 } },
       series: [{
         type: 'bar', barWidth: 18,
+        markLine: markLine,
         data: items.map(function (x) { return { value: x.val, itemStyle: { color: x.val >= 0 ? upHex() : dnHex(), borderRadius: 4 } }; }),
         label: { show: true, position: 'right', fontSize: 11, color: gridInk(), formatter: function (p) { return (p.value > 0 ? '+' : '') + p.value.toFixed(2) + '%'; } }
       }]
