@@ -18,7 +18,10 @@
     sortDir: -1,
     barMode: 'rel',      // 'rel' | 'abs'
     attrTarget: 'combined',
-    expanded: {},        // key -> true
+    expanded: {},        // entityId -> true
+    expandedSec: {},     // 'entityId|ind' -> true
+    secSort: { key: 'abs_total', dir: -1 },
+    stkSort: { key: 'totBps', dir: -1 },
     autoSec: 30,
     timer: null,
     fetching: false,
@@ -378,6 +381,7 @@
     portDenom = (1 + portRet) > 1e-9 ? (1 + portRet) : 1;
 
     var diffLiveSum = 0;
+    var secStocksRaw = {};  // ind -> [ { code, name, wpBeg, wbBeg, wp, wb, activeW, ret, last, totContrib, totBps } ]
     Object.keys(allCodes).forEach(function (c) {
       var pm = holdingsMap[c];
       var wpBeg = pm ? (pm.w_aum * scale) : 0;
@@ -402,18 +406,38 @@
       }
 
       var actW = wpBeg - wbBeg;
-      if (Math.abs(actW) > 1e-6) {
-        var metaC = bmInfo.memberMap[c] || {};
-        stockDrivers.push({
+      var metaC = bmInfo.memberMap[c] || {};
+      var stInd = (pm && pm.ind) || metaC.ind || '其他';
+      var stName = (pm && pm.name) || metaC.name || (q && q.name) || c;
+      var totContrib = actW * (r - bmInfo.bmRet);
+      if (wpBeg > 1e-8 || wbBeg > 1e-8) {
+        if (!secStocksRaw[stInd]) secStocksRaw[stInd] = [];
+        secStocksRaw[stInd].push({
           code: c,
-          name: (pm && pm.name) || metaC.name || (q && q.name) || c,
-          ind: (pm && pm.ind) || metaC.ind || '其他',
+          name: stName,
+          ind: stInd,
+          wpBeg: wpBeg,
+          wbBeg: wbBeg,
           wp: wpLive,
           wb: wbLive,
           activeW: wpLive - wbLive,
           ret: r,
           last: q ? q.last : null,
-          contrib: actW * (r - bmInfo.bmRet)
+          totContrib: totContrib,
+          totBps: totContrib * 10000
+        });
+      }
+      if (Math.abs(actW) > 1e-6) {
+        stockDrivers.push({
+          code: c,
+          name: stName,
+          ind: stInd,
+          wp: wpLive,
+          wb: wbLive,
+          activeW: wpLive - wbLive,
+          ret: r,
+          last: q ? q.last : null,
+          contrib: totContrib
         });
       }
     });
@@ -448,6 +472,20 @@
       totSelect += select;
       totInteract += interact;
 
+      var stList = (secStocksRaw[ind] || []).map(function (st) {
+        var selC = (st.wpBeg - st.wbBeg) * (st.ret - rb);
+        return {
+          code: st.code,
+          name: st.name,
+          wp: st.wp,
+          wb: st.wb,
+          activeW: st.activeW,
+          ret: st.ret,
+          last: st.last,
+          selBps: selC * 10000,
+          totBps: st.totBps
+        };
+      });
       sectorRows.push({
         ind: ind,
         wp: sp.wLive,
@@ -458,7 +496,8 @@
         alloc: alloc,
         select: select,
         interact: interact,
-        total: total
+        total: total,
+        stocks: stList
       });
     });
 
@@ -989,18 +1028,107 @@
     }
   }
 
-  // ==================== 渲染：可展开明细抽屉 (GICS 行业超低配 + Brinson 归因) ====================
+  // ==================== 渲染：可展开明细抽屉 (GICS 行业超低配 + 可展开个股归因 + 双向表头排序) ====================
+  function sortArrowCls(curKey, curDir, colKey) {
+    if (curKey !== colKey) return 'sortable';
+    return 'sortable ' + (curDir > 0 ? 'sort-asc' : 'sort-desc');
+  }
+
+  function renderSectorStocksHtml(entityId, sec) {
+    var stks = (sec.stocks || []).slice();
+    var sk = liveState.stkSort.key;
+    var sd = liveState.stkSort.dir;
+    stks.sort(function (a, b) {
+      if (sk === 'code' || sk === 'name') {
+        return String(a[sk] || '').localeCompare(String(b[sk] || ''), 'zh-CN') * sd;
+      }
+      var va = a[sk] == null ? -1e9 : a[sk];
+      var vb = b[sk] == null ? -1e9 : b[sk];
+      return (va - vb) * sd;
+    });
+
+    var maxAw = 0.005;
+    stks.forEach(function (x) { if (Math.abs(x.activeW) > maxAw) maxAw = Math.abs(x.activeW); });
+
+    var rowsHtml = stks.map(function (x) {
+      var barW = Math.min(100, Math.round((Math.abs(x.activeW) / maxAw) * 100));
+      var barColor = x.activeW >= 0 ? upHex() : dnHex();
+      return '<tr>' +
+        '<td class="l"><code>' + esc(x.code) + '</code></td>' +
+        '<td class="l">' + esc(x.name) + '</td>' +
+        '<td>' + fmtPct(x.wp, 2) + '</td>' +
+        '<td>' + fmtPct(x.wb, 2) + '</td>' +
+        '<td class="' + clsSign(x.activeW) + '"><div class="aw-cell"><span>' + fmtPp(x.activeW, 2) + '</span><span class="aw-bar-wrap"><span class="aw-bar-fill" style="display:block;width:' + barW + '%;background:' + barColor + '"></span></span></div></td>' +
+        '<td class="' + clsSign(x.ret) + '">' + fmtPct(x.ret, 2, true) + '</td>' +
+        '<td class="' + clsSign(x.selBps) + '">' + fmtNum(x.selBps, 2, true) + '</td>' +
+        '<td class="' + clsSign(x.totBps) + '"><b>' + fmtNum(x.totBps, 2, true) + '</b></td>' +
+      '</tr>';
+    }).join('');
+
+    var sumTotBps = stks.reduce(function (acc, x) { return acc + (x.totBps || 0); }, 0);
+    var sumSelBps = stks.reduce(function (acc, x) { return acc + (x.selBps || 0); }, 0);
+
+    return '<div class="sec-stock-drawer">' +
+      '<div class="sec-stock-head">' +
+        '<span><b>' + esc(sec.ind) + '</b> · 个股超低配与归因明细（共 ' + stks.length + ' 只，点击表头排序）</span>' +
+        '<span class="sec-stock-sum">行业个股超额贡献合计：<b class="' + clsSign(sumTotBps) + '">' + fmtNum(sumTotBps, 2, true) + ' bps</b></span>' +
+      '</div>' +
+      '<div class="tw sec-stock-scroll"><table class="stk-attr-tbl">' +
+        '<thead><tr>' +
+          '<th class="l ' + sortArrowCls(sk, sd, 'code') + '" data-stk-sort="code">代码</th>' +
+          '<th class="l ' + sortArrowCls(sk, sd, 'name') + '" data-stk-sort="name">名称</th>' +
+          '<th class="' + sortArrowCls(sk, sd, 'wp') + '" data-stk-sort="wp">组合权重</th>' +
+          '<th class="' + sortArrowCls(sk, sd, 'wb') + '" data-stk-sort="wb">基准权重</th>' +
+          '<th class="' + sortArrowCls(sk, sd, 'activeW') + '" data-stk-sort="activeW">超 / 低配</th>' +
+          '<th class="' + sortArrowCls(sk, sd, 'ret') + '" data-stk-sort="ret">日内涨跌(CNY)</th>' +
+          '<th class="' + sortArrowCls(sk, sd, 'selBps') + '" data-stk-sort="selBps">行业内选股(bps)</th>' +
+          '<th class="' + sortArrowCls(sk, sd, 'totBps') + '" data-stk-sort="totBps">超额贡献(bps)</th>' +
+        '</tr></thead>' +
+        '<tbody>' + rowsHtml +
+          '<tr class="row-sum">' +
+            '<td class="l" colspan="2">行业个股合计</td>' +
+            '<td>' + fmtPct(sec.wp, 2) + '</td>' +
+            '<td>' + fmtPct(sec.wb, 2) + '</td>' +
+            '<td class="' + clsSign(sec.activeW) + '">' + fmtPp(sec.activeW, 2) + '</td>' +
+            '<td class="' + clsSign(sec.rp) + '">' + (sec.rp == null ? '—' : fmtPct(sec.rp, 2, true)) + '</td>' +
+            '<td class="' + clsSign(sumSelBps) + '">' + fmtNum(sumSelBps, 2, true) + '</td>' +
+            '<td class="' + clsSign(sumTotBps) + '"><b>' + fmtNum(sumTotBps, 2, true) + '</b></td>' +
+          '</tr>' +
+        '</tbody>' +
+      '</table></div>' +
+    '</div>';
+  }
+
   function renderDrawerHtml(r) {
     var maxAw = 0.01;
     r.sectors.forEach(function (s) {
       if (Math.abs(s.activeW) > maxAw) maxAw = Math.abs(s.activeW);
     });
 
-    var sectorTrs = r.sectors.map(function (s) {
+    var secSk = liveState.secSort.key;
+    var secSd = liveState.secSort.dir;
+    var sortedSectors = r.sectors.slice().sort(function (a, b) {
+      if (secSk === 'abs_total') return (Math.abs(b.total) - Math.abs(a.total));
+      if (secSk === 'ind') return String(a.ind).localeCompare(String(b.ind), 'zh-CN') * secSd;
+      var va = a[secSk] == null ? -1e9 : a[secSk];
+      var vb = b[secSk] == null ? -1e9 : b[secSk];
+      return (va - vb) * secSd;
+    });
+
+    var sectorTrs = sortedSectors.map(function (s) {
+      var secKey = r.id + '|' + s.ind;
+      var isSecOpen = !!liveState.expandedSec[secKey];
       var barW = Math.min(100, Math.round((Math.abs(s.activeW) / maxAw) * 100));
       var barColor = s.activeW >= 0 ? upHex() : dnHex();
-      return '<tr>' +
-        '<td class="l"><b>' + esc(s.ind) + '</b></td>' +
+      var cnt = (s.stocks && s.stocks.length) || 0;
+      var mainSecTr = '<tr>' +
+        '<td class="l">' +
+          '<button type="button" class="sec-toggle-btn' + (isSecOpen ? ' open' : '') + '" data-sec-toggle="' + esc(secKey) + '">' +
+            '<span class="chev">▸</span>' +
+            '<b>' + esc(s.ind) + '</b>' +
+            '<span class="sec-cnt">(' + cnt + ')</span>' +
+          '</button>' +
+        '</td>' +
         '<td>' + fmtPct(s.wp, 2) + '</td>' +
         '<td>' + fmtPct(s.wb, 2) + '</td>' +
         '<td class="' + clsSign(s.activeW) + '"><div class="aw-cell"><span>' + fmtPp(s.activeW, 2) + '</span><span class="aw-bar-wrap"><span class="aw-bar-fill" style="display:block;width:' + barW + '%;background:' + barColor + '"></span></span></div></td>' +
@@ -1011,6 +1139,8 @@
         '<td class="' + clsSign(s.interact) + '">' + fmtBps(s.interact, 1, true) + '</td>' +
         '<td class="' + clsSign(s.total) + '"><b>' + fmtBps(s.total, 1, true) + '</b></td>' +
       '</tr>';
+      if (!isSecOpen) return mainSecTr;
+      return mainSecTr + '<tr class="sec-expand-row"><td colspan="10">' + renderSectorStocksHtml(r.id, s) + '</td></tr>';
     }).join('');
 
     var cashTr = '';
@@ -1066,7 +1196,7 @@
       '<div class="attr-head">' +
         '<div class="attr-title">' +
           '<span class="mgr-dot" style="background:' + esc(r.color) + '"></span>' +
-          '<span>' + esc(r.name) + ' · GICS 一级行业超低配与实时归因</span>' +
+          '<span>' + esc(r.name) + ' · GICS 一级行业超低配与实时归因（点击行业展开个股 · 点击表头排序）</span>' +
           mgrLink +
         '</div>' +
         '<div class="attr-summary-pills">' +
@@ -1079,10 +1209,18 @@
           (liveState.basis === 'aum' ? '<span class="attr-pill">现金 <b class="' + clsSign(r.cash_bps) + '">' + fmtNum(r.cash_bps, 1, true) + ' bps</b></span>' : '') +
         '</div>' +
       '</div>' +
-      '<div class="attr-subtbl"><div class="tw"><table>' +
+      '<div class="attr-subtbl"><div class="tw"><table class="sec-attr-tbl">' +
         '<thead><tr>' +
-          '<th class="l">GICS 一级行业</th><th>组合实时权重</th><th>基准实时权重</th><th>超 / 低配</th>' +
-          '<th>组合行业涨跌</th><th>基准行业涨跌</th><th>配置(bps)</th><th>选股(bps)</th><th>交互(bps)</th><th>合计贡献(bps)</th>' +
+          '<th class="l ' + sortArrowCls(secSk, secSd, 'ind') + '" data-sec-sort="ind">GICS 一级行业</th>' +
+          '<th class="' + sortArrowCls(secSk, secSd, 'wp') + '" data-sec-sort="wp">组合实时权重</th>' +
+          '<th class="' + sortArrowCls(secSk, secSd, 'wb') + '" data-sec-sort="wb">基准实时权重</th>' +
+          '<th class="' + sortArrowCls(secSk, secSd, 'activeW') + '" data-sec-sort="activeW">超 / 低配</th>' +
+          '<th class="' + sortArrowCls(secSk, secSd, 'rp') + '" data-sec-sort="rp">组合行业涨跌</th>' +
+          '<th class="' + sortArrowCls(secSk, secSd, 'rb') + '" data-sec-sort="rb">基准行业涨跌</th>' +
+          '<th class="' + sortArrowCls(secSk, secSd, 'alloc') + '" data-sec-sort="alloc">配置(bps)</th>' +
+          '<th class="' + sortArrowCls(secSk, secSd, 'select') + '" data-sec-sort="select">选股(bps)</th>' +
+          '<th class="' + sortArrowCls(secSk, secSd, 'interact') + '" data-sec-sort="interact">交互(bps)</th>' +
+          '<th class="' + sortArrowCls(secSk, secSd, 'total') + '" data-sec-sort="total">合计贡献(bps)</th>' +
         '</tr></thead>' +
         '<tbody>' + sectorTrs + cashTr + sumTr + '</tbody>' +
       '</table></div></div>' +
@@ -1167,6 +1305,33 @@
         }
         renderTable(liveState.lastResult);
         syncExpandAllBtn();
+      });
+    });
+
+    tb.querySelectorAll('[data-sec-toggle]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var key = this.getAttribute('data-sec-toggle');
+        if (liveState.expandedSec[key]) delete liveState.expandedSec[key];
+        else liveState.expandedSec[key] = true;
+        renderTable(liveState.lastResult);
+      });
+    });
+
+    tb.querySelectorAll('[data-sec-sort]').forEach(function (th) {
+      th.addEventListener('click', function () {
+        var k = this.getAttribute('data-sec-sort');
+        if (liveState.secSort.key === k) liveState.secSort.dir *= -1;
+        else { liveState.secSort.key = k; liveState.secSort.dir = (k === 'ind') ? 1 : -1; }
+        renderTable(liveState.lastResult);
+      });
+    });
+
+    tb.querySelectorAll('[data-stk-sort]').forEach(function (th) {
+      th.addEventListener('click', function () {
+        var k = this.getAttribute('data-stk-sort');
+        if (liveState.stkSort.key === k) liveState.stkSort.dir *= -1;
+        else { liveState.stkSort.key = k; liveState.stkSort.dir = (k === 'code' || k === 'name') ? 1 : -1; }
+        renderTable(liveState.lastResult);
       });
     });
 

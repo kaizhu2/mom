@@ -829,3 +829,73 @@ html[data-theme="dark"] .attr-subtbl tr.row-sum td { background: rgba(43, 95, 13
 html[data-theme="dark"] .metric-seg { background: rgba(88, 166, 255, .12); border-color: rgba(88, 166, 255, .28); }
 html[data-theme="dark"] .metric-seg button { color: #79c0ff; }
 html[data-theme="dark"] .metric-seg button.on { background: #2b5f8a; color: #fff; }
+
+/* Expandable GICS Sector -> Stock-Level Attribution & Sortable Sub-tables */
+.sec-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: transparent;
+  border: 0;
+  padding: 2px 5px;
+  margin: -2px -5px;
+  border-radius: 5px;
+  font: inherit;
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+  transition: background .15s, color .15s;
+}
+.sec-toggle-btn:hover { background: rgba(43, 95, 138, .1); color: var(--blue); }
+.sec-toggle-btn .chev {
+  display: inline-block;
+  width: 11px;
+  font-size: 10.5px;
+  color: var(--ink3);
+  transition: transform .15s;
+}
+.sec-toggle-btn.open .chev { transform: rotate(90deg); color: var(--blue); }
+.sec-cnt { font-size: 10.5px; font-weight: 500; color: var(--ink3); }
+
+.attr-subtbl tr.sec-expand-row > td {
+  padding: 0;
+  background: var(--bg);
+  border-bottom: 1.5px solid var(--line);
+}
+.sec-stock-drawer {
+  padding: 10px 14px 12px 24px;
+  border-left: 3px solid var(--gold);
+  background: rgba(169, 129, 47, .035);
+}
+.sec-stock-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: var(--ink2);
+  margin-bottom: 6px;
+}
+.sec-stock-sum { font-variant-numeric: tabular-nums; }
+.sec-stock-scroll {
+  max-height: 360px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+.stk-attr-tbl { font-size: 11.5px; }
+.stk-attr-tbl thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg);
+}
+.sec-attr-tbl th.sortable, .stk-attr-tbl th.sortable {
+  cursor: pointer;
+  user-select: none;
+}
+.sec-attr-tbl th.sortable:hover, .stk-attr-tbl th.sortable:hover { color: var(--blue); }
+html[data-theme="dark"] .sec-toggle-btn:hover { background: rgba(88, 166, 255, .14); color: #79c0ff; }
+html[data-theme="dark"] .sec-stock-drawer { background: rgba(169, 129, 47, .08); }
