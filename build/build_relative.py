@@ -404,7 +404,13 @@ def compute_relative_analytics(payload, bench):
 
     # 2. Cumulative relative series & relative risk stats
     c_series = payload["series"]["combined"]
-    bm_bbg_comb = [idx_map.get(dt, {}).get("bbg_ret_day") for dt in dates]
+    def _bm_ret_for_dt(dt):
+        row = idx_map.get(dt) or {}
+        v = row.get("bbg_ret_day")
+        if v is None:
+            v = row.get("recon_ret_day")
+        return v
+    bm_bbg_comb = [_bm_ret_for_dt(dt) for dt in dates]
     rel_comb_series = _build_cum_series(dates, c_series["ret_day"], bm_bbg_comb, c_series["excess_day"])
     rel_risk = {
         "combined": _calc_relative_risk_stats(c_series["ret_day"], bm_bbg_comb, c_series["excess_day"])
@@ -413,7 +419,7 @@ def compute_relative_analytics(payload, bench):
     for mid in manager_ids:
         ms = payload["series"]["managers"][mid]
         m_dates = ms["dates"]
-        m_bm = [idx_map.get(dt, {}).get("bbg_ret_day") for dt in m_dates]
+        m_bm = [_bm_ret_for_dt(dt) for dt in m_dates]
         rel_mgr_series[mid] = _build_cum_series(m_dates, ms["ret_day"], m_bm, ms["excess_day"])
         rel_risk[mid] = _calc_relative_risk_stats(ms["ret_day"], m_bm, ms["excess_day"])
 

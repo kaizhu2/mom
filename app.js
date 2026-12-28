@@ -92,7 +92,14 @@
   function getChart(id) {
     var el = document.getElementById(id);
     if (!el || !window.echarts) return null;
-    if (!charts[id]) charts[id] = window.echarts.init(el);
+    if (!charts[id]) {
+      charts[id] = window.echarts.getInstanceByDom(el) || window.echarts.init(el);
+      if (window.ResizeObserver) {
+        try {
+          new ResizeObserver(function () { if (charts[id]) charts[id].resize(); }).observe(el);
+        } catch (e) {}
+      }
+    }
     return charts[id];
   }
   function snap() { return DATA.snapshots[state.date]; }

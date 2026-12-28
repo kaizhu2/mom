@@ -174,11 +174,18 @@
         document.body.appendChild(s);
       });
     }
-    if (!window.echarts && document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', inject, { once: true });
-    } else {
+    if (window.echarts) {
       inject();
+      return;
     }
+    var tries = 0;
+    var waitTimer = setInterval(function () {
+      tries += 1;
+      if (window.echarts || tries >= 80) {
+        clearInterval(waitTimer);
+        inject();
+      }
+    }, 50);
   }
 
   resolveVersion().then(function (ver) {
