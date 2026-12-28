@@ -503,14 +503,21 @@ def compute_relative_analytics(payload, bench):
             sc["port_w_last"] = s["port_w"] or 0.0
             sc["bm_w_last"] = s["bm_w"] or 0.0
 
+    bm_dates_sorted = sorted(bench["daily_weights"].keys())
     for dt in dates:
         snap = payload["snapshots"][dt]
-        if dt not in bench["daily_weights"]:
-            continue
-        w_eod = bench["daily_weights"][dt]
-        w_beg = bench["daily_weights_beg"][dt]
-        rm = bench["daily_ret"].get(dt, {})
-        sec_bm = bench["daily_sector_weights"].get(dt, {})
+        bm_dt = dt if dt in bench["daily_weights"] else None
+        if bm_dt is None:
+            priors = [d_b for d_b in bm_dates_sorted if d_b <= dt]
+            if not priors:
+                continue
+            bm_dt = priors[-1]
+        w_eod = bench["daily_weights"][bm_dt]
+        w_beg = bench["daily_weights_beg"][bm_dt] if bm_dt == dt else w_eod
+        rm = bench["daily_ret"].get(bm_dt, {}) if bm_dt == dt else {}
+        sec_bm = bench["daily_sector_weights"].get(bm_dt, {})
+        if dt != bm_dt and bm_dt in compact_weights and dt not in compact_weights:
+            compact_weights[dt] = compact_weights[bm_dt]
         is_partial = snap["combined"].get("is_partial", False)
 
         rel_snap = {"combined": None, "managers": {}}
