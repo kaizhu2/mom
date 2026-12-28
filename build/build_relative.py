@@ -1,3 +1,5 @@
+import os
+import json
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
@@ -422,9 +424,16 @@ def compute_relative_analytics(payload, bench):
             if cb_cur.get("bench_day") is not None:
                 excel_bm_100[d_cur] = r6(cb_cur["bench_day"] / 0.95)
 
+    early_recon = {}
+    early_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "bm_early_recon.json")
+    if os.path.exists(early_path):
+        early_recon = (json.load(open(early_path, encoding="utf-8")) or {}).get("daily_ret_100") or {}
+
     def _bm_ret_for_dt(dt):
         if dt <= "2026-07-20":
             return None
+        if dt in early_recon:
+            return early_recon[dt]
         row = idx_map.get(dt) or {}
         v = row.get("bbg_ret_day")
         if v is None:
