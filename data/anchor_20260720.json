@@ -1,0 +1,98 @@
+{
+  "anchor_date": "2026-07-20",
+  "note": "2026-07-20 EOD cutover anchor: last day of 7% absolute benchmark; relative benchmark (95% HKCCMCN1) starts after 2026-07-20 EOD.",
+  "portfolios": {
+    "p1": {
+      "aum": 50.330867,
+      "ret_ytd": -0.066797,
+      "bench_ytd": 0.037961,
+      "ret_itd": 0.017213,
+      "bench_itd": 0.100781,
+      "pnl_ytd_m": -360.258843,
+      "pnl_itd_m": -66.391618
+    },
+    "p2": {
+      "aum": 44.237484,
+      "ret_ytd": -0.095976,
+      "bench_ytd": 0.037961,
+      "ret_itd": -0.112959,
+      "bench_itd": 0.06782,
+      "pnl_ytd_m": -469.649973,
+      "pnl_itd_m": -576.121695
+    }
+  },
+  "managers": {
+    "p1_1": {
+      "ret_ytd": -0.101785,
+      "bench_ytd": 0.037961,
+      "pnl_ytd_m": -211.783981,
+      "ret_itd": -0.018723,
+      "bench_itd": 0.100781,
+      "pnl_itd_m": -86.276914
+    },
+    "p1_2": {
+      "ret_ytd": -0.068504,
+      "bench_ytd": 0.037961,
+      "pnl_ytd_m": -8.513622,
+      "ret_itd": -0.046807,
+      "bench_itd": 0.097521,
+      "pnl_itd_m": 26.375599
+    },
+    "p1_3": {
+      "ret_ytd": 0.030287,
+      "bench_ytd": 0.037961,
+      "pnl_ytd_m": -31.397924,
+      "ret_itd": 0.049411,
+      "bench_itd": 0.096707,
+      "pnl_itd_m": -12.709269
+    },
+    "p1_4": {
+      "ret_ytd": -0.074115,
+      "bench_ytd": 0.037961,
+      "pnl_ytd_m": -107.780534,
+      "ret_itd": 0.036062,
+      "bench_itd": 0.08659,
+      "pnl_itd_m": 10.987569
+    },
+    "p2_1": {
+      "ret_ytd": -0.059854,
+      "bench_ytd": 0.037961,
+      "pnl_ytd_m": -85.94586,
+      "ret_itd": -0.09863,
+      "bench_itd": 0.06782,
+      "pnl_itd_m": -126.018964
+    },
+    "p2_2": {
+      "ret_ytd": -0.058127,
+      "bench_ytd": 0.037961,
+      "pnl_ytd_m": -81.716653,
+      "ret_itd": -0.082734,
+      "bench_itd": 0.06782,
+      "pnl_itd_m": -95.175798
+    },
+    "p2_3": {
+      "ret_ytd": -0.094592,
+      "bench_ytd": 0.037961,
+      "pnl_ytd_m": -92.240144,
+      "ret_itd": -0.105424,
+      "bench_itd": 0.061702,
+      "pnl_itd_m": -104.410242
+    },
+    "p2_4": {
+      "ret_ytd": -0.113316,
+      "bench_ytd": 0.037961,
+      "pnl_ytd_m": -187.686531,
+      "ret_itd": -0.143635,
+      "bench_itd": 0.064461,
+      "pnl_itd_m": -224.285817
+    },
+    "p2_5": {
+      "ret_ytd": -0.046405,
+      "bench_ytd": 0.037961,
+      "pnl_ytd_m": -22.798922,
+      "ret_itd": -0.062194,
+      "bench_itd": 0.050154,
+      "pnl_itd_m": -31.512629
+    }
+  }
+}

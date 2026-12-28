@@ -26,6 +26,7 @@
     indices: {},         // 'HSI' | 'HSCEI' | 'HSTECH' -> { last, prev, ret, chgPct, ts }
     fxLive: null,        // 实时 HKD/CNY 汇率 (whHKDCNY)
     bmDailyLive: null,   // 每日维护的基准历史权重/日收益/汇率 (data/bm_daily_live.json)
+    anchor0720: null,    // 2026-07-20 相对业绩起算锚点 (data/anchor_20260720.json)
     sourceLabel: '未连接',
     lastQuoteTs: '',
     lastQuoteDate: '',   // 'YYYY-MM-DD' extracted from live HK quotes
@@ -450,8 +451,8 @@
     var cashEffect = isEq ? 0 : (-cashW * bmInfo.bmRet);
 
     stockDrivers.sort(function (a, b) { return b.contrib - a.contrib; });
-    var topPos = stockDrivers.filter(function (x) { return x.contrib > 0; }).slice(0, 5);
-    var topNeg = stockDrivers.filter(function (x) { return x.contrib < 0; }).slice(-5).reverse();
+    var topPos = stockDrivers.filter(function (x) { return x.contrib > 0; }).slice(0, 10);
+    var topNeg = stockDrivers.filter(function (x) { return x.contrib < 0; }).slice(-10).reverse();
 
     return {
       id: entity.id,
@@ -840,6 +841,60 @@
       var p2ExItd = (p2AbsItd != null && p2BmItd != null) ? (p2AbsItd - p2BmItd) : (sp2 ? sp2.excess_itd : null);
       var p2PnlItd = (sp2 && sp2.pnl_itd_m != null) ? (sp2.pnl_itd_m + (p2 ? p2.aum_end : 0) * 100 * gapP2) : null;
 
+      var anc = liveState.anchor0720;
+      function segSince0720(rEnd, r0720) {
+        if (rEnd == null || r0720 == null || isNaN(rEnd) || isNaN(r0720)) return null;
+        return (1 + rEnd) / (1 + r0720) - 1;
+      }
+
+      // 精确计算 2026-07-20 以来（Excel段 + 后续实时段）相对收益
+      var has0720 = !!(anc && anc.portfolios && anc.portfolios.p1 && anc.portfolios.p2);
+      var p1_0720_xl = (has0720 && sp1) ? segSince0720(sp1.ret_itd, anc.portfolios.p1.ret_itd) : null;
+      var p2_0720_xl = (has0720 && sp2) ? segSince0720(sp2.ret_itd, anc.portfolios.p2.ret_itd) : null;
+      var bm_0720_xl = (has0720 && sp1) ? segSince0720(sp1.bench_itd, anc.portfolios.p1.bench_itd)
+                     : ((has0720 && sp2) ? segSince0720(sp2.bench_itd, anc.portfolios.p2.bench_itd) : null);
+
+      var c_0720_xl = null;
+      if (p1_0720_xl != null && p2_0720_xl != null) {
+        var a1 = anc.portfolios.p1.aum || 1, a2 = anc.portfolios.p2.aum || 1;
+        c_0720_xl = (a1 * p1_0720_xl + a2 * p2_0720_xl) / (a1 + a2);
+      } else if (p1_0720_xl != null) c_0720_xl = p1_0720_xl;
+      else if (p2_0720_xl != null) c_0720_xl = p2_0720_xl;
+
+      var cAbs0720 = compGap(c_0720_xl, gapComb);
+      var p1Abs0720 = compGap(p1_0720_xl, gapP1);
+      var p2Abs0720 = compGap(p2_0720_xl, gapP2);
+      var bm0720 = compGap(bm_0720_xl, gapBm95);
+
+      var cEx0720_xl = (c_0720_xl != null && bm_0720_xl != null) ? (c_0720_xl - bm_0720_xl) : sc.excess_itd;
+      var cEx0720 = (cAbs0720 != null && bm0720 != null) ? (cAbs0720 - bm0720) : cExItd;
+      var p1Ex0720 = (p1Abs0720 != null && bm0720 != null) ? (p1Abs0720 - bm0720) : p1ExItd;
+      var p2Ex0720 = (p2Abs0720 != null && bm0720 != null) ? (p2Abs0720 - bm0720) : p2ExItd;
+
+      var p1Pnl0720 = (has0720 && sp1 && sp1.pnl_itd_m != null)
+        ? ((sp1.pnl_itd_m - anc.portfolios.p1.pnl_itd_m) + (p1 ? p1.aum_end : 0) * 100 * gapP1) : p1PnlItd;
+      var p2Pnl0720 = (has0720 && sp2 && sp2.pnl_itd_m != null)
+        ? ((sp2.pnl_itd_m - anc.portfolios.p2.pnl_itd_m) + (p2 ? p2.aum_end : 0) * 100 * gapP2) : p2PnlItd;
+
+      // 缓存各实体 720 以来相对超额供展开抽屉展示
+      liveState.rel0720Map = {
+        combined: cEx0720,
+        p1: p1Ex0720,
+        p2: p2Ex0720
+      };
+      if (has0720 && anc.managers && s && s.managers) {
+        Object.keys(anc.managers).forEach(function (mid) {
+          var mObj = s.managers[mid];
+          var mAnc = anc.managers[mid];
+          if (!mObj || !mAnc) return;
+          var mGap = calcPortPostGap([mid], res.byId[mid] ? res.byId[mid].abs_ret : 0);
+          var mAbs0720 = compGap(segSince0720(mObj.ret_itd, mAnc.ret_itd), mGap);
+          if (mAbs0720 != null && bm0720 != null) {
+            liveState.rel0720Map[mid] = mAbs0720 - bm0720;
+          }
+        });
+      }
+
       var gapTag = hasPostGap ? ('Excel ' + holdDate.slice(5) + ' + 实时') : ('Excel 截至 ' + holdDate.slice(5));
 
       var itdCards = [
@@ -849,39 +904,39 @@
           tag: gapTag,
           valHtml: '<span class="' + clsSign(cAbsItd) + '">' + fmtPct(cAbsItd, 2, true) + '</span>',
           sub1: '累计盈亏 <b class="' + clsSign(cPnlItd) + '">' + fmtNum(cPnlItd, 1, true) + ' 百万</b>',
-          sub2: 'Excel ' + fmtPct(sc.ret_itd, 2, true) + (hasPostGap ? (' · 后续 ' + fmtPct(gapComb, 2, true)) : '')
+          sub2: 'Excel ' + fmtPct(sc.ret_itd, 2, true) + (hasPostGap ? (' · 后续 ' + fmtPct(gapComb, 2, true)) : '') + (cAbs0720 != null ? (' · 720以来 ' + fmtPct(cAbs0720, 2, true)) : '')
         },
         {
-          ac: (cExItd != null && cExItd >= 0) ? 'var(--up)' : 'var(--down)',
-          lbl: '总体产品 · 成立至今相对',
-          tag: '2026-07-20起相对',
-          valHtml: '<span class="' + clsSign(cExItd) + '">' + fmtPct(cExItd, 2, true) + '</span>',
-          sub1: 'Excel超额 ' + fmtPct(sc.excess_itd, 2, true) + (hasPostGap ? (' · 后续 ' + fmtPct(gapComb - gapBm95, 2, true)) : ''),
-          sub2: '成立 IR ' + fmtNum(sc.ir_itd, 2) + ' · TE ' + fmtPct(sc.te_itd, 2) + '（此前绝对收益）'
+          ac: (cEx0720 != null && cEx0720 >= 0) ? 'var(--up)' : 'var(--down)',
+          lbl: '总体产品 · 720以来相对',
+          tag: '2026-07-20起',
+          valHtml: '<span class="' + clsSign(cEx0720) + '">' + fmtPct(cEx0720, 2, true) + '</span>',
+          sub1: 'Excel(0720~' + holdDate.slice(5) + ') ' + fmtPct(cEx0720_xl, 2, true) + (hasPostGap ? (' · 后续 ' + fmtPct(gapComb - gapBm95, 2, true)) : ''),
+          sub2: '组合 ' + fmtPct(cAbs0720, 2, true) + ' vs 基准 ' + fmtPct(bm0720, 2, true)
         },
         {
           ac: 'var(--gold)',
-          lbl: '业绩基准 · 成立至今',
-          tag: '7/20起切HKCCMCN1',
-          valHtml: '<span class="' + clsSign(cBmItd) + '">' + fmtPct(cBmItd, 2, true) + '</span>',
-          sub1: 'Excel ' + fmtPct(sc.bench_itd, 2, true) + (hasPostGap ? (' · 后续 ' + fmtPct(gapBm95, 2, true)) : ''),
-          sub2: '1号 ' + fmtPct(p1BmItd, 2, true) + ' · 2号 ' + fmtPct(p2BmItd, 2, true) + '（7/20前绝对）'
+          lbl: 'HKCCMCN1 · 720以来基准',
+          tag: '95% 人民币口径',
+          valHtml: '<span class="' + clsSign(bm0720) + '">' + fmtPct(bm0720, 2, true) + '</span>',
+          sub1: 'Excel(0720~' + holdDate.slice(5) + ') ' + fmtPct(bm_0720_xl, 2, true) + (hasPostGap ? (' · 后续 ' + fmtPct(gapBm95, 2, true)) : ''),
+          sub2: '2026-07-20 切换相对基准以来累计'
         },
         {
           ac: '#2b5f8a',
-          lbl: '1号产品 · 成立至今业绩',
-          tag: (sp1 && sp1.start_date) ? (sp1.start_date + '起') : '成立至今',
-          valHtml: sp1 ? ('<span class="' + clsSign(p1AbsItd) + '">' + fmtPct(p1AbsItd, 2, true) + '</span>' + relBadgeVal(p1ExItd)) : '—',
-          sub1: sp1 ? ('累计盈亏 <b class="' + clsSign(p1PnlItd) + '">' + fmtNum(p1PnlItd, 1, true) + ' 百万</b> · IR ' + fmtNum(sp1.ir_itd, 2)) : '当日未归档',
-          sub2: sp1 ? ('Excel ' + fmtPct(sp1.ret_itd, 2, true) + (hasPostGap ? (' · 后续 ' + fmtPct(gapP1, 2, true)) : '') + ' · TE ' + fmtPct(sp1.te_itd, 2)) : ''
+          lbl: '1号产品 · 720以来业绩',
+          tag: '2026-07-20起',
+          valHtml: sp1 ? ('<span class="' + clsSign(p1Abs0720 != null ? p1Abs0720 : p1AbsItd) + '">' + fmtPct(p1Abs0720 != null ? p1Abs0720 : p1AbsItd, 2, true) + '</span>' + relBadgeVal(p1Ex0720)) : '—',
+          sub1: sp1 ? ('720盈亏 <b class="' + clsSign(p1Pnl0720) + '">' + fmtNum(p1Pnl0720, 1, true) + ' 百万</b> · 后续 ' + fmtPct(gapP1, 2, true)) : '当日未归档',
+          sub2: sp1 ? ('成立至今绝对 ' + fmtPct(p1AbsItd, 2, true) + ' · 累计 ' + fmtNum(p1PnlItd, 1, true) + 'M') : ''
         },
         {
           ac: 'var(--purple)',
-          lbl: '2号产品 · 成立至今业绩',
-          tag: (sp2 && sp2.start_date) ? (sp2.start_date + '起') : '成立至今',
-          valHtml: sp2 ? ('<span class="' + clsSign(p2AbsItd) + '">' + fmtPct(p2AbsItd, 2, true) + '</span>' + relBadgeVal(p2ExItd)) : '—',
-          sub1: sp2 ? ('累计盈亏 <b class="' + clsSign(p2PnlItd) + '">' + fmtNum(p2PnlItd, 1, true) + ' 百万</b> · IR ' + fmtNum(sp2.ir_itd, 2)) : '当日未归档',
-          sub2: sp2 ? ('Excel ' + fmtPct(sp2.ret_itd, 2, true) + (hasPostGap ? (' · 后续 ' + fmtPct(gapP2, 2, true)) : '') + ' · TE ' + fmtPct(sp2.te_itd, 2)) : ''
+          lbl: '2号产品 · 720以来业绩',
+          tag: '2026-07-20起',
+          valHtml: sp2 ? ('<span class="' + clsSign(p2Abs0720 != null ? p2Abs0720 : p2AbsItd) + '">' + fmtPct(p2Abs0720 != null ? p2Abs0720 : p2AbsItd, 2, true) + '</span>' + relBadgeVal(p2Ex0720)) : '—',
+          sub1: sp2 ? ('720盈亏 <b class="' + clsSign(p2Pnl0720) + '">' + fmtNum(p2Pnl0720, 1, true) + ' 百万</b> · 后续 ' + fmtPct(gapP2, 2, true)) : '当日未归档',
+          sub2: sp2 ? ('成立至今绝对 ' + fmtPct(p2AbsItd, 2, true) + ' · 累计 ' + fmtNum(p2PnlItd, 1, true) + 'M') : ''
         }
       ];
 
@@ -983,6 +1038,7 @@
           mgrLink +
         '</div>' +
         '<div class="attr-summary-pills">' +
+          ((liveState.rel0720Map && liveState.rel0720Map[r.id] != null) ? '<span class="attr-pill">720以来超额 <b class="' + clsSign(liveState.rel0720Map[r.id]) + '">' + fmtPct(liveState.rel0720Map[r.id], 2, true) + '</b></span>' : '') +
           '<span class="attr-pill">股票仓位 <b>' + fmtPct(r.eq_pos, 1) + '</b></span>' +
           '<span class="attr-pill">Active Share <b>' + fmtPct(r.active_share, 1) + '</b></span>' +
           '<span class="attr-pill">配置 <b class="' + clsSign(r.alloc_bps) + '">' + fmtNum(r.alloc_bps, 1, true) + ' bps</b></span>' +
@@ -999,8 +1055,8 @@
         '<tbody>' + sectorTrs + cashTr + sumTr + '</tbody>' +
       '</table></div></div>' +
       '<div class="attr-stocks-grid">' +
-        '<div class="attr-stock-box"><h4>日内超额正贡献 Top 5</h4>' + stockTable(r.topPos, '暂无正超额贡献个股') + '</div>' +
-        '<div class="attr-stock-box"><h4>日内超额负拖累 Top 5</h4>' + stockTable(r.topNeg, '暂无负超额拖累个股') + '</div>' +
+        '<div class="attr-stock-box"><h4>日内超额正贡献 Top 10</h4>' + stockTable(r.topPos, '暂无正超额贡献个股') + '</div>' +
+        '<div class="attr-stock-box"><h4>日内超额负拖累 Top 10</h4>' + stockTable(r.topNeg, '暂无负超额拖累个股') + '</div>' +
       '</div>' +
     '</div>';
   }
@@ -1389,6 +1445,10 @@
   fetch('./data/bm_daily_live.json?v=' + Date.now(), { cache: 'no-store' })
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (d) { if (d) { liveState.bmDailyLive = d; if (liveState.lastResult) renderAll(); } })
+    .catch(function () {});
+  fetch('./data/anchor_20260720.json?v=' + Date.now(), { cache: 'no-store' })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (d) { if (d) { liveState.anchor0720 = d; if (liveState.lastResult) renderAll(); } })
     .catch(function () {});
   doRefresh();
   resetTimer();
