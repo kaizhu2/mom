@@ -837,11 +837,19 @@
           if (!byDate[r.date]) byDate[r.date] = { b: 0, s: 0 };
           if (r.side === 'buy') byDate[r.date].b += r.abs_amt_m; else byDate[r.date].s += r.abs_amt_m;
         });
-        var ds = DATES.filter(function (d, idx) { return idx > 0; });
+        var latestDtC = new Date(DATA.meta.latest_date + 'T00:00:00');
+        var cutoffC = state.trWindow < 9000 ? new Date(latestDtC.getTime() - state.trWindow * 86400000) : null;
+        var ds = DATES.filter(function (d, idx) {
+          if (idx === 0) return false;
+          if (cutoffC && new Date(d + 'T00:00:00') < cutoffC) return false;
+          return true;
+        });
+        var useZoom = ds.length > 35;
         ch.setOption({
-          tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+          tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, confine: true },
           legend: { top: 0, textStyle: { color: gridInk(), fontSize: 11 } },
-          grid: { left: 52, right: 20, top: 30, bottom: 28 },
+          grid: { left: 58, right: 20, top: 30, bottom: useZoom ? 54 : 28 },
+          dataZoom: useZoom ? [{ type: 'slider', height: 18, bottom: 8, startValue: ds[Math.max(0, ds.length - 30)], endValue: ds[ds.length - 1] }] : [],
           xAxis: { type: 'category', data: ds, axisLabel: { color: gridInk(), fontSize: 11 } },
           yAxis: { type: 'value', name: '万元', nameTextStyle: { color: gridInk(), fontSize: 10 }, axisLabel: { color: gridInk(), fontSize: 11 }, splitLine: { lineStyle: { color: gridLine() } } },
           series: [
