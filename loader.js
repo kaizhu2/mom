@@ -115,22 +115,90 @@
       '<div id="footMeta" style="margin-top:6px"></div>';
   }
 
-  var bust = '?v=' + Date.now();
-  function loadScripts() {
-    (page === 'live' ? ['./app.js', './live.js', './upload.js'] : ['./app.js', './upload.js']).forEach(function (src) {
-      var s = document.createElement('script');
-      s.src = src + bust;
-      s.async = false;
-      document.body.appendChild(s);
-    });
+  var _ver = '';
+  var _snapCache = {};
+  window.MOM_PREFETCH = {};
+
+  window.MOM_ENSURE_SNAP = function (dt) {
+    var d = window.MOM_DATA;
+    if (!d || !d.snapshots || !dt) return Promise.resolve();
+    var s = d.snapshots[dt];
+    if (s && !s._stub) return Promise.resolve(s);
+    if (_snapCache[dt]) return _snapCache[dt];
+    var q = _ver ? ('?v=' + encodeURIComponent(_ver)) : '';
+    _snapCache[dt] = fetch('./data/snaps/' + dt + '.json' + q)
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (pack) {
+        if (pack && pack.snapshot) d.snapshots[dt] = pack.snapshot;
+        if (pack && pack.bm_compact && d.benchmark && d.benchmark.daily_weights_compact) {
+          d.benchmark.daily_weights_compact[dt] = pack.bm_compact;
+        }
+        return d.snapshots[dt];
+      });
+    return _snapCache[dt];
+  };
+
+  function resolveVersion() {
+    try {
+      var raw = sessionStorage.getItem('mom_ver_cache');
+      if (raw) {
+        var c = JSON.parse(raw);
+        if (c && c.v && (Date.now() - c.ts) < 60000) return Promise.resolve(c.v);
+      }
+    } catch (e) {}
+    return fetch('./data/ver.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (obj) {
+        var v = (obj && obj.v) ? String(obj.v) : String(Date.now());
+        try { sessionStorage.setItem('mom_ver_cache', JSON.stringify({ v: v, ts: Date.now() })); } catch (e) {}
+        return v;
+      })
+      .catch(function () { return String(Date.now()); });
   }
-  fetch('./data.json' + bust, { cache: 'no-store' })
-    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(function (d) { window.MOM_DATA = d; loadScripts(); })
-    .catch(function () {
-      var s = document.createElement('script');
-      s.src = './data.js' + bust;
-      s.onload = loadScripts;
-      document.body.appendChild(s);
-    });
+
+  function loadScripts(ver) {
+    function inject() {
+      var q = '?v=' + encodeURIComponent(ver);
+      var list = (page === 'live') ? ['./app.js', './live.js', './upload.js'] : ['./app.js', './upload.js'];
+      list.forEach(function (src) {
+        var s = document.createElement('script');
+        s.src = src + q;
+        s.async = false;
+        document.body.appendChild(s);
+      });
+    }
+    if (!window.echarts && document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', inject, { once: true });
+    } else {
+      inject();
+    }
+  }
+
+  resolveVersion().then(function (ver) {
+    _ver = ver;
+    var q = '?v=' + encodeURIComponent(ver);
+
+    // live 页面并行预拉取基准漂移与 720 锚点，消除串行等待
+    if (page === 'live') {
+      window.MOM_PREFETCH.bmDailyLive = fetch('./data/bm_daily_live.json' + q)
+        .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+      window.MOM_PREFETCH.anchor0720 = fetch('./data/anchor_20260720.json' + q)
+        .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+    }
+
+    fetch('./data_latest.json' + q)
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (d) { window.MOM_DATA = d; loadScripts(ver); })
+      .catch(function () {
+        fetch('./data.json' + q)
+          .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+          .then(function (d) { window.MOM_DATA = d; loadScripts(ver); })
+          .catch(function () {
+            var s = document.createElement('script');
+            s.src = './data.js' + q;
+            s.onload = function () { loadScripts(ver); };
+            document.body.appendChild(s);
+          });
+      });
+  });
 })();

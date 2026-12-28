@@ -955,6 +955,64 @@ def main():
 
     print(f"Built {OUT_JSON} ({os.path.getsize(OUT_JSON)/1024:.1f} KB), dates={len(dates)} (full={len(full_dates)}), trades={len(all_trades_flat)}")
 
+    # 生成轻量级首屏包 data_latest.json + 按日期懒加载分片 data/snaps/YYYY-MM-DD.json + data/ver.json
+    import hashlib
+    snaps_dir = os.path.join(os.path.dirname(OUT_JSON), "data", "snaps")
+    os.makedirs(snaps_dir, exist_ok=True)
+    bm_compact_all = (payload.get("benchmark") or {}).get("daily_weights_compact") or {}
+    bm_latest_dt = sorted(bm_compact_all.keys())[-1] if bm_compact_all else None
+
+    for dt in dates:
+        snap_pack = {
+            "date": dt,
+            "snapshot": snapshots[dt],
+            "bm_compact": bm_compact_all.get(dt),
+        }
+        with open(os.path.join(snaps_dir, f"{dt}.json"), "w", encoding="utf-8") as sf:
+            json.dump(snap_pack, sf, ensure_ascii=False, separators=(",", ":"))
+
+    latest_dt = payload["meta"]["latest_date"]
+    light_snaps = {}
+    for dt in dates:
+        if dt == latest_dt:
+            light_snaps[dt] = snapshots[dt]
+        else:
+            light_snaps[dt] = {
+                "date": dt,
+                "_stub": True,
+                "combined": {"is_partial": snapshots[dt]["combined"]["is_partial"]},
+            }
+
+    light_bm = dict(payload.get("benchmark") or {})
+    if bm_latest_dt:
+        keep_bm = {}
+        if latest_dt in bm_compact_all:
+            keep_bm[latest_dt] = bm_compact_all[latest_dt]
+        keep_bm[bm_latest_dt] = bm_compact_all[bm_latest_dt]
+        light_bm["daily_weights_compact"] = keep_bm
+
+    light_payload = dict(payload)
+    light_payload["snapshots"] = light_snaps
+    if light_bm:
+        light_payload["benchmark"] = light_bm
+
+    out_latest = os.path.join(os.path.dirname(OUT_JSON), "data_latest.json")
+    raw_latest = json.dumps(light_payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    with open(out_latest, "wb") as lf:
+        lf.write(raw_latest)
+
+    ver_hash = hashlib.md5(raw_latest).hexdigest()[:8]
+    ver_obj = {
+        "v": f"{latest_dt}-{len(dates)}-{ver_hash}",
+        "latest_date": latest_dt,
+        "date_count": len(dates),
+        "generated_at": now_str,
+    }
+    with open(os.path.join(os.path.dirname(OUT_JSON), "data", "ver.json"), "w", encoding="utf-8") as vf:
+        json.dump(ver_obj, vf, ensure_ascii=False, separators=(",", ":"))
+
+    print(f"Built {out_latest} ({len(raw_latest)/1024:.1f} KB) + {len(dates)} date snaps + data/ver.json (v={ver_obj['v']})")
+
     # 归档和主数据均成功落盘后，清理 raw/ 下已处理的 .xlsx（保留 .gitkeep）
     if cleanup_raw and processed_raw:
         gitkeep = os.path.join(RAW_DIR, ".gitkeep")

@@ -139,8 +139,11 @@
       gDate.addEventListener('change', function () {
         state.date = this.value;
         try { sessionStorage.setItem('mom_selected_date', state.date); } catch (e) {}
-        window.dispatchEvent(new CustomEvent('mom:datechange', { detail: state.date }));
-        renderPage();
+        var ensure = window.MOM_ENSURE_SNAP ? window.MOM_ENSURE_SNAP(state.date) : Promise.resolve();
+        ensure.then(function () {
+          window.dispatchEvent(new CustomEvent('mom:datechange', { detail: state.date }));
+          renderPage();
+        });
       });
     }
 
@@ -1368,5 +1371,9 @@
   else if (PAGE === 'holdings') initHoldings();
   else if (PAGE === 'trades') initTrades();
   else if (PAGE === 'managers') initManagers();
-  renderPage();
+  if (window.MOM_ENSURE_SNAP && DATA.snapshots[state.date] && DATA.snapshots[state.date]._stub) {
+    window.MOM_ENSURE_SNAP(state.date).then(renderPage);
+  } else {
+    renderPage();
+  }
 })();

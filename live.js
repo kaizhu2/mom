@@ -1447,13 +1447,12 @@
     Object.keys(charts).forEach(function (k) { if (charts[k]) charts[k].resize(); });
   });
 
-  // 初始启动：先加载每日维护的基准历史权重/日收益，再拉取港股实时行情
-  fetch('./data/bm_daily_live.json?v=' + Date.now(), { cache: 'no-store' })
-    .then(function (r) { return r.ok ? r.json() : null; })
+  // 初始启动：直接复用 loader.js 并行预拉取的基准漂移与 720 锚点，消除串行等待
+  var pf = window.MOM_PREFETCH || {};
+  (pf.bmDailyLive || fetch('./data/bm_daily_live.json').then(function (r) { return r.ok ? r.json() : null; }))
     .then(function (d) { if (d) { liveState.bmDailyLive = d; if (liveState.lastResult) renderAll(); } })
     .catch(function () {});
-  fetch('./data/anchor_20260720.json?v=' + Date.now(), { cache: 'no-store' })
-    .then(function (r) { return r.ok ? r.json() : null; })
+  (pf.anchor0720 || fetch('./data/anchor_20260720.json').then(function (r) { return r.ok ? r.json() : null; }))
     .then(function (d) { if (d) { liveState.anchor0720 = d; if (liveState.lastResult) renderAll(); } })
     .catch(function () {});
   doRefresh();
