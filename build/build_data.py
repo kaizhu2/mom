@@ -845,6 +845,7 @@ def main():
         "pnl_day_m": [None if snapshots[d]["combined"]["is_partial"] else snapshots[d]["combined"]["pnl_day_m"] for d in dates],
         "ret_ytd": [None if snapshots[d]["combined"]["is_partial"] else snapshots[d]["combined"]["ret_ytd"] for d in dates],
         "excess_ytd": [None if snapshots[d]["combined"]["is_partial"] else snapshots[d]["combined"]["excess_ytd"] for d in dates],
+        "ret_ytd": [None if snapshots[d]["combined"]["is_partial"] else snapshots[d]["combined"]["ret_ytd"] for d in dates],
     }
 
     series_managers = {}
@@ -888,6 +889,7 @@ def main():
             "equity_pos": [snapshots[d]["managers"][mid]["equity_pos"] for d in m_dates],
             "pnl_day_m": [snapshots[d]["managers"][mid]["pnl_day_m"] for d in m_dates],
             "excess_ytd": [snapshots[d]["managers"][mid]["excess_ytd"] for d in m_dates],
+            "ret_ytd": [snapshots[d]["managers"][mid]["ret_ytd"] for d in m_dates],
         }
         historical_risk[mid] = calc_hist_risk([x for x in rets if x is not None], [x for x in exs if x is not None])
 

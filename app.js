@@ -421,23 +421,47 @@
     if (!ch) return;
     var metric = state.tsMetric;
     var isPct = metric !== 'aum_end';
+    var is0720Ex = (metric === 'excess_0720');
     var series = MGRS.map(function (m) {
       var sm = DATA.series.managers[m.id];
+      var rm = DATA.relative_series && DATA.relative_series.managers && DATA.relative_series.managers[m.id];
       var vals = DATES.map(function (d) {
+        if (is0720Ex) {
+          if (d === '2026-07-20') return 0;
+          if (!rm) return null;
+          var ri = rm.dates.indexOf(d);
+          if (ri < 0 || rm.cum_rel_geo[ri] == null) return null;
+          return +(rm.cum_rel_geo[ri] * 100).toFixed(2);
+        }
+        var arr = sm[metric];
+        if (!arr) return null;
         var i = sm.dates.indexOf(d);
-        if (i < 0 || sm[metric][i] == null) return null;
-        return isPct ? +(sm[metric][i] * 100).toFixed(2) : +(sm[metric][i]).toFixed(2);
+        if (i < 0 || arr[i] == null) return null;
+        return isPct ? +(arr[i] * 100).toFixed(2) : +(arr[i]).toFixed(2);
       });
-      return { name: m.name, type: 'line', symbolSize: 6, connectNulls: false, lineStyle: { width: 2, color: m.color }, itemStyle: { color: m.color }, data: vals };
+      return { name: m.name, type: 'line', symbolSize: 4, connectNulls: false, lineStyle: { width: 2, color: m.color }, itemStyle: { color: m.color }, data: vals };
     });
 
     if (isPct) {
       var sc = DATA.series.combined;
+      var rc = DATA.relative_series && DATA.relative_series.combined;
+      var combVals = DATES.map(function (d, idx) {
+        if (is0720Ex) {
+          if (d === '2026-07-20') return 0;
+          if (!rc) return null;
+          var ri = rc.dates.indexOf(d);
+          if (ri < 0 || rc.cum_rel_geo[ri] == null) return null;
+          return +(rc.cum_rel_geo[ri] * 100).toFixed(2);
+        }
+        var arr = sc[metric];
+        if (!arr || arr[idx] == null) return null;
+        return +(arr[idx] * 100).toFixed(2);
+      });
       series.push({
-        name: '合并总组合(完整日)', type: 'line', symbolSize: 7, connectNulls: false,
+        name: '合并总组合', type: 'line', symbolSize: 5, connectNulls: false,
         lineStyle: { width: 2.5, type: 'dashed', color: isDark() ? '#e6edf3' : '#101418' },
         itemStyle: { color: isDark() ? '#e6edf3' : '#101418' },
-        data: sc[metric].map(function (v) { return v == null ? null : +(v * 100).toFixed(2); })
+        data: combVals
       });
     }
 
