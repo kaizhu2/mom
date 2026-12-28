@@ -66,6 +66,18 @@
     var n = Number(v).toLocaleString('zh-CN', { minimumFractionDigits: d == null ? 2 : d, maximumFractionDigits: d == null ? 2 : d });
     return (sign && v > 0 ? '+' : '') + n;
   }
+  function fmtWanYi(valM, sign) {
+    if (valM == null || isNaN(valM)) return '—';
+    if (Math.abs(valM) >= 100) return fmtNum(valM / 100, 2, sign) + '亿';
+    var w = valM * 100;
+    return fmtNum(w, Math.abs(w) < 100 ? 1 : 0, sign) + '万';
+  }
+  function fmtWanYiHtml(valM, sign) {
+    if (valM == null || isNaN(valM)) return '—';
+    if (Math.abs(valM) >= 100) return fmtNum(valM / 100, 2, sign) + '<span style="font-size:12px;font-weight:600;margin-left:3px">亿</span>';
+    var w = valM * 100;
+    return fmtNum(w, Math.abs(w) < 100 ? 1 : 0, sign) + '<span style="font-size:12px;font-weight:600;margin-left:3px">万</span>';
+  }
   function fmtInt(v, sign) {
     if (v == null || isNaN(v)) return '—';
     var n = Math.round(v).toLocaleString('zh-CN');
@@ -182,7 +194,7 @@
         ac: c.pnl_day_m >= 0 ? upHex() : dnHex(),
         lbl: '当日合并盈亏 / 收益',
         badge: '单日',
-        val: fmtNum(c.pnl_day_m, 2, true) + '<span style="font-size:12px;font-weight:600;margin-left:3px">百万</span>',
+        val: fmtWanYiHtml(c.pnl_day_m, true),
         cls: clsSign(c.pnl_day_m),
         sub: '收益 ' + fmtPct(c.ret_day, 2, true) + ' · 超额 ' + fmtPct(c.excess_day, 2, true)
       },
@@ -190,7 +202,7 @@
         ac: c.pnl_ytd_m >= 0 ? upHex() : dnHex(),
         lbl: '今年以来合并盈亏',
         badge: 'YTD',
-        val: fmtNum(c.pnl_ytd_m, 1, true) + '<span style="font-size:12px;font-weight:600;margin-left:3px">百万</span>',
+        val: fmtWanYiHtml(c.pnl_ytd_m, true),
         cls: clsSign(c.pnl_ytd_m),
         sub: '组合 ' + fmtPct(c.ret_ytd, 2, true) + ' · 超额 ' + fmtPct(c.excess_ytd, 2, true)
       },
@@ -215,17 +227,17 @@
     var ts = s.trade_summary;
     var stripItems = [];
     stripItems.push(p1
-      ? '<div class="it"><div class="n">1号组合 (70B979 · 4家)</div><div class="p">' + fmtNum(p1.aum_end, 2) + '亿 <span class="' + clsSign(p1.excess_day) + '" style="font-size:12px;margin-left:4px">日超额 ' + fmtPct(p1.excess_day, 2, true) + '</span></div><div class="c">当日 ' + fmtNum(p1.pnl_day_m, 2, true) + 'M · YTD超额 ' + fmtPct(p1.excess_ytd, 2, true) + ' · 回撤 ' + fmtPct(p1.max_dd_ytd, 2) + '</div></div>'
+      ? '<div class="it"><div class="n">1号组合 (70B979 · 4家)</div><div class="p">' + fmtNum(p1.aum_end, 2) + '亿 <span class="' + clsSign(p1.excess_day) + '" style="font-size:12px;margin-left:4px">日超额 ' + fmtPct(p1.excess_day, 2, true) + '</span></div><div class="c">当日 ' + fmtWanYi(p1.pnl_day_m, true) + ' · YTD超额 ' + fmtPct(p1.excess_ytd, 2, true) + ' · 回撤 ' + fmtPct(p1.max_dd_ytd, 2) + '</div></div>'
       : '<div class="it"><div class="n">1号组合 (70B979 · 4家)</div><div class="p" style="color:var(--ink3)">当日未上传</div><div class="c">需补传 ' + s.date.replace(/-/g, '') + '.xlsx</div></div>'
     );
     stripItems.push(p2
-      ? '<div class="it"><div class="n">2号组合 (70D215 · 5家)</div><div class="p">' + fmtNum(p2.aum_end, 2) + '亿 <span class="' + clsSign(p2.excess_day) + '" style="font-size:12px;margin-left:4px">日超额 ' + fmtPct(p2.excess_day, 2, true) + '</span></div><div class="c">当日 ' + fmtNum(p2.pnl_day_m, 2, true) + 'M · YTD超额 ' + fmtPct(p2.excess_ytd, 2, true) + ' · 成立IR ' + fmtNum(p2.ir_itd, 2) + '</div></div>'
+      ? '<div class="it"><div class="n">2号组合 (70D215 · 5家)</div><div class="p">' + fmtNum(p2.aum_end, 2) + '亿 <span class="' + clsSign(p2.excess_day) + '" style="font-size:12px;margin-left:4px">日超额 ' + fmtPct(p2.excess_day, 2, true) + '</span></div><div class="c">当日 ' + fmtWanYi(p2.pnl_day_m, true) + ' · YTD超额 ' + fmtPct(p2.excess_ytd, 2, true) + ' · 成立IR ' + fmtNum(p2.ir_itd, 2) + '</div></div>'
       : '<div class="it"><div class="n">2号组合 (70D215 · 5家)</div><div class="p" style="color:var(--ink3)">当日未上传</div><div class="c">需补传 ' + s.date.replace(/-/g, '') + '.hk2.xlsx</div></div>'
     );
     stripItems.push(
       '<div class="it"><div class="n">当日股票交易概览 (<a href="./trades.html?mode=date">查看明细 →</a>)</div>' +
-      '<div class="p">' + (ts ? (ts.stock_trade_count + ' 笔 · 净买 <span class="' + clsSign(ts.net_buy_m) + '">' + fmtNum(ts.net_buy_m, 2, true) + 'M</span>') : '首日基准截面') + '</div>' +
-      '<div class="c">' + (ts ? ('买入 ' + fmtNum(ts.buy_m, 2) + 'M / 卖出 ' + fmtNum(ts.sell_m, 2) + 'M · 对倒 ' + ts.crossings.length + ' 只') : '与下一日自动比对生成交易') + '</div></div>'
+      '<div class="p">' + (ts ? (ts.stock_trade_count + ' 笔 · 净买 <span class="' + clsSign(ts.net_buy_m) + '">' + fmtWanYi(ts.net_buy_m, true) + '</span>') : '首日基准截面') + '</div>' +
+      '<div class="c">' + (ts ? ('买入 ' + fmtWanYi(ts.buy_m) + ' / 卖出 ' + fmtWanYi(ts.sell_m) + ' · 对倒 ' + ts.crossings.length + ' 只') : '与下一日自动比对生成交易') + '</div></div>'
     );
     var bmInfo = DATA.benchmark && DATA.benchmark.meta;
     var rrComb = (DATA.relative_risk && DATA.relative_risk.combined) || {};
@@ -261,11 +273,11 @@
         '<td>' + fmtPct(r.equity_pos, 2) + '</td>' +
         '<td class="' + clsSign(r.ret_day) + '">' + fmtPct(r.ret_day, 2, true) + '</td>' +
         '<td class="' + clsSign(r.excess_day) + '"><b>' + fmtPct(r.excess_day, 2, true) + '</b></td>' +
-        '<td class="' + clsSign(r.pnl_day_m) + '">' + fmtNum(r.pnl_day_m, 2, true) + '</td>' +
+        '<td class="' + clsSign(r.pnl_day_m) + '">' + fmtNum(r.pnl_day_m != null ? r.pnl_day_m * 100 : null, 0, true) + '</td>' +
         '<td class="' + clsSign(r.excess_mtd) + '">' + fmtPct(r.excess_mtd, 2, true) + '</td>' +
         '<td class="' + clsSign(r.ret_ytd) + '">' + fmtPct(r.ret_ytd, 2, true) + '</td>' +
         '<td class="' + clsSign(r.excess_ytd) + '"><b>' + fmtPct(r.excess_ytd, 2, true) + '</b></td>' +
-        '<td class="' + clsSign(r.pnl_ytd_m) + '">' + fmtNum(r.pnl_ytd_m, 1, true) + '</td>' +
+        '<td class="' + clsSign(r.pnl_ytd_m) + '">' + fmtNum(r.pnl_ytd_m != null ? r.pnl_ytd_m / 100 : null, 2, true) + '</td>' +
         '<td class="' + clsSign(r.excess_itd) + '">' + fmtPct(r.excess_itd, 2, true) + '</td>' +
         '<td class="' + clsSign(r.ir_ytd) + '">' + fmtNum(r.ir_ytd, 2) + '</td>' +
         '<td>' + fmtPct(r.implied_te_ytd, 2) + '</td>' +
@@ -280,11 +292,11 @@
         '<td>' + fmtNum(obj.aum_end, 2) + '</td><td>' + fmtPct(obj.equity_pos, 2) + '</td>' +
         '<td class="' + clsSign(obj.ret_day) + '">' + fmtPct(obj.ret_day, 2, true) + '</td>' +
         '<td class="' + clsSign(obj.excess_day) + '">' + fmtPct(obj.excess_day, 2, true) + '</td>' +
-        '<td class="' + clsSign(obj.pnl_day_m) + '">' + fmtNum(obj.pnl_day_m, 2, true) + '</td>' +
+        '<td class="' + clsSign(obj.pnl_day_m) + '">' + fmtNum(obj.pnl_day_m != null ? obj.pnl_day_m * 100 : null, 0, true) + '</td>' +
         '<td class="' + clsSign(obj.excess_mtd) + '">' + fmtPct(obj.excess_mtd, 2, true) + '</td>' +
         '<td class="' + clsSign(obj.ret_ytd) + '">' + fmtPct(obj.ret_ytd, 2, true) + '</td>' +
         '<td class="' + clsSign(obj.excess_ytd) + '">' + fmtPct(obj.excess_ytd, 2, true) + '</td>' +
-        '<td class="' + clsSign(obj.pnl_ytd_m) + '">' + fmtNum(obj.pnl_ytd_m, 1, true) + '</td>' +
+        '<td class="' + clsSign(obj.pnl_ytd_m) + '">' + fmtNum(obj.pnl_ytd_m != null ? obj.pnl_ytd_m / 100 : null, 2, true) + '</td>' +
         '<td class="' + clsSign(obj.excess_itd) + '">' + fmtPct(obj.excess_itd, 2, true) + '</td>' +
         '<td class="' + clsSign(obj.ir_ytd) + '">' + fmtNum(obj.ir_ytd, 2) + '</td>' +
         '<td>' + fmtPct(obj.te_ytd, 2) + '</td><td class="down">' + fmtPct(obj.max_dd_ytd, 2) + '</td>' +
@@ -529,7 +541,7 @@
     ch.setOption({
       tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: function (ps) {
         var idx = ps[0].dataIndex, it = list[idx], bw = bmVals[idx] || 0, pw = +(it.weight * 100).toFixed(2);
-        return '<b>' + it.ind + '</b><br>组合权重：<b>' + pw.toFixed(2) + '%</b> (' + fmtNum(it.mv_m, 2) + 'M)<br>基准权重：' + bw.toFixed(2) + '%<br>主动偏离：<b>' + (pw - bw >= 0 ? '+' : '') + (pw - bw).toFixed(2) + ' pp</b>';
+        return '<b>' + it.ind + '</b><br>组合权重：<b>' + pw.toFixed(2) + '%</b> (' + fmtWanYi(it.mv_m) + ')<br>基准权重：' + bw.toFixed(2) + '%<br>主动偏离：<b>' + (pw - bw >= 0 ? '+' : '') + (pw - bw).toFixed(2) + ' pp</b>';
       }},
       legend: { top: 0, right: 4, textStyle: { color: gridInk(), fontSize: 11 }, data: ['组合权重', 'HKCCMCN1 基准'] },
       grid: { left: 82, right: 48, top: 28, bottom: 24 },
@@ -589,15 +601,15 @@
     var rows = getFilteredCons();
     document.getElementById('consCount').textContent = '共 ' + rows.length + ' 只股票（展示前 80 大）';
     document.querySelector('#consTable tbody').innerHTML = rows.slice(0, 80).map(function (h) {
-      var tags = h.holders.map(function (x) { return '<span class="tag" style="margin:1px 3px 1px 0">' + esc(x.name) + ' ' + fmtNum(x.mv_m, 1) + 'M</span>'; }).join('');
+      var tags = h.holders.map(function (x) { return '<span class="tag" style="margin:1px 3px 1px 0">' + esc(x.name) + ' ' + fmtWanYi(x.mv_m) + '</span>'; }).join('');
       return '<tr>' +
         '<td class="l num">' + esc(h.code) + '</td><td class="l"><b>' + esc(h.name) + '</b></td>' +
         '<td class="l"><span class="tag">' + esc(h.ind) + '</span></td>' +
-        '<td><b>' + fmtNum(h.mv_m, 2) + '</b></td><td>' + fmtPct(h.weight, 2) + '</td>' +
+        '<td><b>' + fmtNum(h.mv_m != null ? h.mv_m / 100 : null, 2) + '</b></td><td>' + fmtPct(h.weight, 2) + '</td>' +
         '<td><span class="tag ' + (h.holder_count >= 4 ? 'buy' : (h.holder_count >= 2 ? 'p1' : '')) + '">' + h.holder_count + ' 家</span></td>' +
         '<td class="l" style="white-space:normal;min-width:220px">' + tags + '</td>' +
         '<td>' + fmtNum(h.price, 2) + '</td>' +
-        '<td class="' + clsSign(h.fpnl_m) + '">' + fmtNum(h.fpnl_m, 2, true) + '</td>' +
+        '<td class="' + clsSign(h.fpnl_m) + '">' + fmtNum(h.fpnl_m != null ? h.fpnl_m * 100 : null, 0, true) + '</td>' +
         '<td class="' + clsSign(h.fpnl_pct) + '">' + fmtPct(h.fpnl_pct, 2, true) + '</td>' +
       '</tr>';
     }).join('');
@@ -753,16 +765,16 @@
         .sort(function (a, b) { return b.gross - a.gross; }).slice(0, 5);
       var topHtml = topStocks.length
         ? topStocks.map(function (x) {
-            return '<span class="tag" style="margin:3px 5px 0 0"><b>' + esc(x.name) + '</b> (' + x.cnt + '笔, 净 ' + fmtNum(x.net, 1, true) + 'M)</span>';
+            return '<span class="tag" style="margin:3px 5px 0 0"><b>' + esc(x.name) + '</b> (' + x.cnt + '笔, 净 ' + fmtWanYi(x.net, true) + ')</span>';
           }).join('')
         : '<span style="color:var(--ink3)">暂无股票交易</span>';
 
       insEl.innerHTML =
         '<div class="note-box blue"><b>' + esc(mgrLabel) + ' · 区间交易汇总（按时间倒序）</b>' +
-        '<div style="margin-top:4px">共 <b>' + rows.length + '</b> 笔交易 · 累计买入 <b class="up">' + fmtNum(totB, 2) + 'M</b> / 累计卖出 <b class="down">' + fmtNum(totS, 2) + 'M</b> · 净买入 <b class="' + clsSign(totB - totS) + '">' + fmtNum(totB - totS, 2, true) + 'M</b></div></div>' +
+        '<div style="margin-top:4px">共 <b>' + rows.length + '</b> 笔交易 · 累计买入 <b class="up">' + fmtWanYi(totB) + '</b> / 累计卖出 <b class="down">' + fmtWanYi(totS) + '</b> · 净买入 <b class="' + clsSign(totB - totS) + '">' + fmtWanYi(totB - totS, true) + '</b></div></div>' +
         '<div class="note-box"><b>区间最活跃交易标的 Top 5（按双边成交额）</b><div style="margin-top:2px">' + topHtml + '</div></div>';
 
-      document.getElementById('tradeChartTitle').textContent = mgrLabel + ' · 逐日买卖金额走势（百万元）';
+      document.getElementById('tradeChartTitle').textContent = mgrLabel + ' · 逐日买卖金额走势（万元）';
       if (ch) {
         var byDate = {};
         DATES.forEach(function (d) { byDate[d] = { b: 0, s: 0 }; });
@@ -776,11 +788,11 @@
           legend: { top: 0, textStyle: { color: gridInk(), fontSize: 11 } },
           grid: { left: 52, right: 20, top: 30, bottom: 28 },
           xAxis: { type: 'category', data: ds, axisLabel: { color: gridInk(), fontSize: 11 } },
-          yAxis: { type: 'value', name: '百万元', nameTextStyle: { color: gridInk(), fontSize: 10 }, axisLabel: { color: gridInk(), fontSize: 11 }, splitLine: { lineStyle: { color: gridLine() } } },
+          yAxis: { type: 'value', name: '万元', nameTextStyle: { color: gridInk(), fontSize: 10 }, axisLabel: { color: gridInk(), fontSize: 11 }, splitLine: { lineStyle: { color: gridLine() } } },
           series: [
-            { name: '买入额', type: 'bar', stack: 'tr', barWidth: 18, itemStyle: { color: upHex() }, data: ds.map(function (d) { return +(byDate[d].b).toFixed(2); }) },
-            { name: '卖出额', type: 'bar', stack: 'tr', barWidth: 18, itemStyle: { color: dnHex() }, data: ds.map(function (d) { return +(-byDate[d].s).toFixed(2); }) },
-            { name: '净买入', type: 'line', symbolSize: 7, lineStyle: { width: 2, color: '#2b5f8a' }, itemStyle: { color: '#2b5f8a' }, data: ds.map(function (d) { return +(byDate[d].b - byDate[d].s).toFixed(2); }) }
+            { name: '买入额', type: 'bar', stack: 'tr', barWidth: 18, itemStyle: { color: upHex() }, data: ds.map(function (d) { return +(byDate[d].b * 100).toFixed(1); }) },
+            { name: '卖出额', type: 'bar', stack: 'tr', barWidth: 18, itemStyle: { color: dnHex() }, data: ds.map(function (d) { return +(-byDate[d].s * 100).toFixed(1); }) },
+            { name: '净买入', type: 'line', symbolSize: 7, lineStyle: { width: 2, color: '#2b5f8a' }, itemStyle: { color: '#2b5f8a' }, data: ds.map(function (d) { return +((byDate[d].b - byDate[d].s) * 100).toFixed(1); }) }
           ]
         }, true);
       }
@@ -792,14 +804,14 @@
       } else {
         var crossHtml = ts.crossings.length
           ? ts.crossings.map(function (c) {
-              var bStr = c.buys.map(function (x) { return x.manager_name + ' ' + x.action + ' +' + fmtNum(Math.abs(x.amt_m), 2) + 'M'; }).join('、');
-              var sStr = c.sells.map(function (x) { return x.manager_name + ' ' + x.action + ' -' + fmtNum(Math.abs(x.amt_m), 2) + 'M'; }).join('、');
+              var bStr = c.buys.map(function (x) { return x.manager_name + ' ' + x.action + ' +' + fmtWanYi(Math.abs(x.amt_m)); }).join('、');
+              var sStr = c.sells.map(function (x) { return x.manager_name + ' ' + x.action + ' -' + fmtWanYi(Math.abs(x.amt_m)); }).join('、');
               return '<div style="margin-top:4px"><b>' + esc(c.code) + ' ' + esc(c.name) + '</b>：买 [' + esc(bStr) + '] vs 卖 [' + esc(sStr) + ']</div>';
             }).join('')
           : '<div style="margin-top:4px;color:var(--ink3)">当日无跨管理人内部对倒交易。</div>';
         var consHtml = ts.consensus.length
           ? ts.consensus.map(function (c) {
-              var aStr = c.actions.map(function (x) { return x.manager_name + ' ' + x.action + ' ' + fmtNum(x.amt_m, 2, true) + 'M'; }).join('、');
+              var aStr = c.actions.map(function (x) { return x.manager_name + ' ' + x.action + ' ' + fmtWanYi(x.amt_m, true); }).join('、');
               return '<div style="margin-top:4px"><b>' + esc(c.code) + ' ' + esc(c.name) + '</b>（' + (c.side === 'buy' ? '同向买入' : '同向卖出') + '）：' + esc(aStr) + '</div>';
             }).join('')
           : '<div style="margin-top:4px;color:var(--ink3)">当日无多管理人同向共识交易。</div>';
@@ -808,7 +820,7 @@
           '<div class="note-box blue"><b>多管理人同向共识交易（' + ts.consensus.length + ' 只）</b>' + consHtml + '</div>';
       }
 
-      document.getElementById('tradeChartTitle').textContent = state.trDate + ' · 各管理人买卖金额对比（百万元）';
+      document.getElementById('tradeChartTitle').textContent = state.trDate + ' · 各管理人买卖金额对比（万元）';
       if (ch) {
         if (!ts) { ch.clear(); }
         else {
@@ -818,14 +830,14 @@
             var trs = (s.trades[m.id] || []).filter(function (t) { return state.trIncludeMmf || !t.is_mmf; });
             var b = 0, sl = 0;
             trs.forEach(function (t) { if (t.side === 'buy') b += Math.abs(t.est_amt_m); else sl += Math.abs(t.est_amt_m); });
-            buys.push(+b.toFixed(2)); sells.push(+(-sl).toFixed(2)); nets.push(+(b - sl).toFixed(2));
+            buys.push(+(b * 100).toFixed(1)); sells.push(+(-sl * 100).toFixed(1)); nets.push(+((b - sl) * 100).toFixed(1));
           });
           ch.setOption({
             tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
             legend: { top: 0, textStyle: { color: gridInk(), fontSize: 11 } },
             grid: { left: 52, right: 20, top: 30, bottom: 28 },
             xAxis: { type: 'category', data: activeMgrs.map(function (m) { return m.name; }), axisLabel: { color: gridInk(), fontSize: 11 } },
-            yAxis: { type: 'value', name: '百万元', nameTextStyle: { color: gridInk(), fontSize: 10 }, axisLabel: { color: gridInk(), fontSize: 11 }, splitLine: { lineStyle: { color: gridLine() } } },
+            yAxis: { type: 'value', name: '万元', nameTextStyle: { color: gridInk(), fontSize: 10 }, axisLabel: { color: gridInk(), fontSize: 11 }, splitLine: { lineStyle: { color: gridLine() } } },
             series: [
               { name: '买入额', type: 'bar', stack: 'tr', barWidth: 20, itemStyle: { color: upHex() }, data: buys },
               { name: '卖出额', type: 'bar', stack: 'tr', barWidth: 20, itemStyle: { color: dnHex() }, data: sells },
@@ -836,7 +848,7 @@
       }
     }
 
-    document.getElementById('tradeMeta').innerHTML = '共 <b>' + rows.length + '</b> 笔 · 买入 <b class="up">' + fmtNum(totB, 2) + 'M</b> / 卖出 <b class="down">' + fmtNum(totS, 2) + 'M</b>';
+    document.getElementById('tradeMeta').innerHTML = '共 <b>' + rows.length + '</b> 笔 · 买入 <b class="up">' + fmtWanYi(totB) + '</b> / 卖出 <b class="down">' + fmtWanYi(totS) + '</b>';
 
     var tb = document.querySelector('#tradeTable tbody');
     if (!rows.length) {
@@ -856,8 +868,8 @@
         '<td>' + fmtInt(r.qty_prev) + '</td><td>' + fmtInt(r.qty_curr) + '</td>' +
         '<td class="' + clsSign(r.qty_diff) + '"><b>' + fmtInt(r.qty_diff, true) + '</b></td>' +
         '<td>' + fmtNum(r.est_price, 2) + '</td>' +
-        '<td class="' + clsSign(r.est_amt_m) + '"><b>' + fmtNum(r.est_amt_m, 2, true) + '</b></td>' +
-        '<td class="' + clsSign(r.cost_diff_m) + '">' + fmtNum(r.cost_diff_m, 2, true) + '</td>' +
+        '<td class="' + clsSign(r.est_amt_m) + '"><b>' + fmtNum(r.est_amt_m != null ? r.est_amt_m * 100 : null, 0, true) + '</b></td>' +
+        '<td class="' + clsSign(r.cost_diff_m) + '">' + fmtNum(r.cost_diff_m != null ? r.cost_diff_m * 100 : null, 0, true) + '</td>' +
       '</tr>';
     }).join('');
   }
@@ -895,10 +907,10 @@
 
     document.getElementById('mgrKpis').innerHTML = [
       { l: '期末规模 / 股票仓位', v: fmtNum(m.aum_end, 2) + '亿 · ' + fmtPct(m.equity_pos, 1) },
-      { l: '持股数 / 现金及货基', v: st.stock_count + ' 只 / ' + fmtNum(st.mmf_mv_m, 1) + 'M' },
+      { l: '持股数 / 现金及货基', v: st.stock_count + ' 只 / ' + fmtWanYi(st.mmf_mv_m) },
       { l: 'CR5 / CR10 集中度', v: fmtPct(st.cr5, 1) + ' / ' + fmtPct(st.cr10, 1) },
       { l: '第一大重仓 / HHI', v: fmtPct(st.cr1, 2) + ' / ' + fmtNum(st.hhi, 0) },
-      { l: '股票持仓浮盈亏', v: '<span class="' + clsSign(st.eq_fpnl_m) + '">' + fmtNum(st.eq_fpnl_m, 2, true) + 'M (' + fmtPct(st.eq_fpnl_pct, 2, true) + ')</span>' },
+      { l: '股票持仓浮盈亏', v: '<span class="' + clsSign(st.eq_fpnl_m) + '">' + fmtWanYi(st.eq_fpnl_m, true) + ' (' + fmtPct(st.eq_fpnl_pct, 2, true) + ')</span>' },
       { l: 'YTD IR / 日频 Sharpe', v: '<span class="' + clsSign(m.ir_ytd) + '">' + fmtNum(m.ir_ytd, 2) + '</span> / <span class="' + clsSign(hr.sharpe) + '">' + fmtNum(hr.sharpe, 2) + '</span>' },
       { l: 'Active Share / Beta', v: fmtPct(((s.relative && s.relative.managers && s.relative.managers[state.deepMgr]) || {}).active_share_aum, 1) + ' / ' + fmtNum(((DATA.relative_risk && DATA.relative_risk[state.deepMgr]) || {}).beta, 2) },
       { l: '区间相对 / 最大相对回撤', v: (function(){ var rrm=(DATA.relative_risk&&DATA.relative_risk[state.deepMgr])||{}; return '<span class="' + clsSign(rrm.cum_rel_geo) + '">' + fmtPct(rrm.cum_rel_geo, 2, true) + '</span> / <span class="down">' + fmtPct(rrm.max_rel_dd, 2) + '</span>'; })() }
@@ -951,10 +963,10 @@
       return '<tr>' +
         '<td class="l num">' + esc(it.code) + '</td><td class="l"><b>' + esc(it.name) + '</b></td>' +
         '<td class="l"><span class="tag">' + esc(it.ind) + '</span></td>' +
-        '<td>' + fmtInt(it.qty) + '</td><td><b>' + fmtNum(it.mv / 1e6, 2) + '</b></td>' +
+        '<td>' + fmtInt(it.qty) + '</td><td><b>' + fmtNum(it.mv / 1e4, 0) + '</b></td>' +
         '<td>' + fmtPct(it.weight, 2) + '</td><td>' + fmtNum(it.cost_px, 2) + '</td>' +
-        '<td>' + fmtNum(it.price, 2) + '</td><td>' + fmtNum(it.impair / 1e6, 2) + '</td>' +
-        '<td class="' + clsSign(it.fpnl) + '">' + fmtNum(it.fpnl / 1e6, 2, true) + '</td>' +
+        '<td>' + fmtNum(it.price, 2) + '</td><td>' + fmtNum(it.impair / 1e4, 0) + '</td>' +
+        '<td class="' + clsSign(it.fpnl) + '">' + fmtNum(it.fpnl / 1e4, 0, true) + '</td>' +
         '<td class="' + clsSign(it.fpnl_pct) + '">' + fmtPct(it.fpnl_pct, 2, true) + '</td>' +
       '</tr>';
     }).join('');
@@ -979,11 +991,11 @@
   function exportConsCsv() {
     var rows = getFilteredCons();
     downloadCsv('mom_consolidated_holdings_' + state.date + '.csv',
-      ['代码', '证券名称', 'GICS一级行业', '合并市值(百万)', '占总AUM%', '持有家数', '持有管理人', '收市价', '合并浮盈亏(百万)', '浮盈亏率%'],
+      ['代码', '证券名称', 'GICS一级行业', '合并市值(亿)', '占总AUM%', '持有家数', '持有管理人', '收市价', '合并浮盈亏(万)', '浮盈亏率%'],
       rows.map(function (h) {
-        return [h.code, h.name, h.ind, h.mv_m, (h.weight * 100).toFixed(2), h.holder_count,
-          h.holders.map(function (x) { return x.name + ':' + x.mv_m + 'M'; }).join('; '),
-          h.price, h.fpnl_m, (h.fpnl_pct * 100).toFixed(2)];
+        return [h.code, h.name, h.ind, (h.mv_m / 100).toFixed(4), (h.weight * 100).toFixed(2), h.holder_count,
+          h.holders.map(function (x) { return x.name + ':' + fmtWanYi(x.mv_m); }).join('; '),
+          h.price, (h.fpnl_m * 100).toFixed(2), (h.fpnl_pct * 100).toFixed(2)];
       }));
   }
 
@@ -992,10 +1004,10 @@
     var mTag = isAllMgrsSelected() ? 'all' : state.trMgrs.join('-');
     var suffix = state.trMode === 'manager' ? ('last' + state.trWindow + 'd_' + mTag) : (state.trDate + '_' + mTag);
     downloadCsv('mom_trades_' + suffix + '.csv',
-      ['交易日期', '对比前日', '跨多日缺口', '管理人', '组合', '操作', '代码', '证券名称', '占AUM变动%', 'GICS一级行业', '前日股数', '当日股数', '变动股数', '估算成交价', '估算成交额(百万)', '成本变动(百万)'],
+      ['交易日期', '对比前日', '跨多日缺口', '管理人', '组合', '操作', '代码', '证券名称', '占AUM变动%', 'GICS一级行业', '前日股数', '当日股数', '变动股数', '估算成交价', '估算成交额(万)', '成本变动(万)'],
       rows.map(function (r) {
         return [r.date, r.prev_date, r.is_multi_day_gap ? '是' : '否', r.manager_name, r.portfolio_name, r.action, r.code, r.name, (r.weight_chg * 100).toFixed(3), r.ind,
-          r.qty_prev, r.qty_curr, r.qty_diff, r.est_price, r.est_amt_m, r.cost_diff_m];
+          r.qty_prev, r.qty_curr, r.qty_diff, r.est_price, (r.est_amt_m * 100).toFixed(2), (r.cost_diff_m * 100).toFixed(2)];
       }));
   }
 
@@ -1003,10 +1015,10 @@
     var m = MGR_MAP[state.deepMgr];
     var items = snap().holdings[state.deepMgr] || [];
     downloadCsv('mom_holdings_' + (m ? m.name : state.deepMgr) + '_' + state.date + '.csv',
-      ['代码', '证券名称', 'GICS一级行业', '持仓数量', '市值(百万)', '占AUM%', '成本单价', '收市价', '减值准备(百万)', '浮动盈亏(百万)', '浮动盈亏率%'],
+      ['代码', '证券名称', 'GICS一级行业', '持仓数量', '市值(万)', '占AUM%', '成本单价', '收市价', '减值准备(万)', '浮动盈亏(万)', '浮动盈亏率%'],
       items.map(function (it) {
-        return [it.code, it.name, it.ind, it.qty, (it.mv / 1e6).toFixed(3), (it.weight * 100).toFixed(2),
-          it.cost_px, it.price, (it.impair / 1e6).toFixed(3), (it.fpnl / 1e6).toFixed(3), (it.fpnl_pct * 100).toFixed(2)];
+        return [it.code, it.name, it.ind, it.qty, (it.mv / 1e4).toFixed(2), (it.weight * 100).toFixed(2),
+          it.cost_px, it.price, (it.impair / 1e4).toFixed(2), (it.fpnl / 1e4).toFixed(2), (it.fpnl_pct * 100).toFixed(2)];
       }));
   }
 

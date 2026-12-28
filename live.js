@@ -64,6 +64,12 @@
     var n = (v * 100).toFixed(d == null ? 2 : d);
     return (v > 0 ? '+' : '') + n + 'pp';
   }
+  function fmtWanYi(valM, sign) {
+    if (valM == null || isNaN(valM)) return '—';
+    if (Math.abs(valM) >= 100) return fmtNum(valM / 100, 2, sign) + '亿';
+    var w = valM * 100;
+    return fmtNum(w, Math.abs(w) < 100 ? 1 : 0, sign) + '万';
+  }
   function fmtNum(v, d, sign) {
     if (v == null || isNaN(v)) return '—';
     var n = Number(v).toLocaleString('zh-CN', { minimumFractionDigits: d == null ? 2 : d, maximumFractionDigits: d == null ? 2 : d });
@@ -685,7 +691,7 @@
         lbl: '总体产品 · 日内绝对收益',
         tag: basisTag,
         valHtml: '<span class="' + clsSign(comb.abs_ret) + '">' + fmtPct(comb.abs_ret, 2, true) + '</span>',
-        sub1: '预估盈亏 <b class="' + clsSign(comb.pnl_m) + '">' + fmtNum(comb.pnl_m, 1, true) + ' 百万</b>',
+        sub1: '预估盈亏 <b class="' + clsSign(comb.pnl_m) + '">' + fmtWanYi(comb.pnl_m, true) + '</b>',
         sub2: '股票仓位 ' + fmtPct(comb.eq_pos, 1) + ' · 规模 ' + fmtNum(comb.aum_end, 1) + ' 亿'
       },
       {
@@ -709,7 +715,7 @@
         lbl: '1号产品 · 日内业绩',
         tag: '4 家管理人',
         valHtml: p1 ? ('<span class="' + clsSign(p1.abs_ret) + '">' + fmtPct(p1.abs_ret, 2, true) + '</span>' + relBadge(p1)) : '—',
-        sub1: p1 ? ('预估盈亏 <b class="' + clsSign(p1.pnl_m) + '">' + fmtNum(p1.pnl_m, 1, true) + ' 百万</b> · ' + fmtNum(p1.rel_bps, 1, true) + ' bps') : '当日未归档',
+        sub1: p1 ? ('预估盈亏 <b class="' + clsSign(p1.pnl_m) + '">' + fmtWanYi(p1.pnl_m, true) + '</b> · ' + fmtNum(p1.rel_bps, 1, true) + ' bps') : '当日未归档',
         sub2: p1 ? ('规模 ' + fmtNum(p1.aum_end, 2) + ' 亿 · 仓位 ' + fmtPct(p1.eq_pos, 1)) : ''
       },
       {
@@ -717,7 +723,7 @@
         lbl: '2号产品 · 日内业绩',
         tag: '5 家管理人',
         valHtml: p2 ? ('<span class="' + clsSign(p2.abs_ret) + '">' + fmtPct(p2.abs_ret, 2, true) + '</span>' + relBadge(p2)) : '—',
-        sub1: p2 ? ('预估盈亏 <b class="' + clsSign(p2.pnl_m) + '">' + fmtNum(p2.pnl_m, 1, true) + ' 百万</b> · ' + fmtNum(p2.rel_bps, 1, true) + ' bps') : '当日未归档',
+        sub1: p2 ? ('预估盈亏 <b class="' + clsSign(p2.pnl_m) + '">' + fmtWanYi(p2.pnl_m, true) + '</b> · ' + fmtNum(p2.rel_bps, 1, true) + ' bps') : '当日未归档',
         sub2: p2 ? ('规模 ' + fmtNum(p2.aum_end, 2) + ' 亿 · 仓位 ' + fmtPct(p2.eq_pos, 1)) : ''
       }
     ];
@@ -903,7 +909,7 @@
           lbl: '总体产品 · 成立至今绝对',
           tag: gapTag,
           valHtml: '<span class="' + clsSign(cAbsItd) + '">' + fmtPct(cAbsItd, 2, true) + '</span>',
-          sub1: '累计盈亏 <b class="' + clsSign(cPnlItd) + '">' + fmtNum(cPnlItd, 1, true) + ' 百万</b>',
+          sub1: '累计盈亏 <b class="' + clsSign(cPnlItd) + '">' + fmtWanYi(cPnlItd, true) + '</b>',
           sub2: 'Excel ' + fmtPct(sc.ret_itd, 2, true) + (hasPostGap ? (' · 后续 ' + fmtPct(gapComb, 2, true)) : '') + (cAbs0720 != null ? (' · 720以来 ' + fmtPct(cAbs0720, 2, true)) : '')
         },
         {
@@ -927,16 +933,16 @@
           lbl: '1号产品 · 720以来业绩',
           tag: '2026-07-20起',
           valHtml: sp1 ? ('<span class="' + clsSign(p1Abs0720 != null ? p1Abs0720 : p1AbsItd) + '">' + fmtPct(p1Abs0720 != null ? p1Abs0720 : p1AbsItd, 2, true) + '</span>' + relBadgeVal(p1Ex0720)) : '—',
-          sub1: sp1 ? ('720盈亏 <b class="' + clsSign(p1Pnl0720) + '">' + fmtNum(p1Pnl0720, 1, true) + ' 百万</b> · 后续 ' + fmtPct(gapP1, 2, true)) : '当日未归档',
-          sub2: sp1 ? ('成立至今绝对 ' + fmtPct(p1AbsItd, 2, true) + ' · 累计 ' + fmtNum(p1PnlItd, 1, true) + 'M') : ''
+          sub1: sp1 ? ('720盈亏 <b class="' + clsSign(p1Pnl0720) + '">' + fmtWanYi(p1Pnl0720, true) + '</b> · 后续 ' + fmtPct(gapP1, 2, true)) : '当日未归档',
+          sub2: sp1 ? ('成立至今绝对 ' + fmtPct(p1AbsItd, 2, true) + ' · 累计 ' + fmtWanYi(p1PnlItd, true)) : ''
         },
         {
           ac: 'var(--purple)',
           lbl: '2号产品 · 720以来业绩',
           tag: '2026-07-20起',
           valHtml: sp2 ? ('<span class="' + clsSign(p2Abs0720 != null ? p2Abs0720 : p2AbsItd) + '">' + fmtPct(p2Abs0720 != null ? p2Abs0720 : p2AbsItd, 2, true) + '</span>' + relBadgeVal(p2Ex0720)) : '—',
-          sub1: sp2 ? ('720盈亏 <b class="' + clsSign(p2Pnl0720) + '">' + fmtNum(p2Pnl0720, 1, true) + ' 百万</b> · 后续 ' + fmtPct(gapP2, 2, true)) : '当日未归档',
-          sub2: sp2 ? ('成立至今绝对 ' + fmtPct(p2AbsItd, 2, true) + ' · 累计 ' + fmtNum(p2PnlItd, 1, true) + 'M') : ''
+          sub1: sp2 ? ('720盈亏 <b class="' + clsSign(p2Pnl0720) + '">' + fmtWanYi(p2Pnl0720, true) + '</b> · 后续 ' + fmtPct(gapP2, 2, true)) : '当日未归档',
+          sub2: sp2 ? ('成立至今绝对 ' + fmtPct(p2AbsItd, 2, true) + ' · 累计 ' + fmtWanYi(p2PnlItd, true)) : ''
         }
       ];
 
@@ -1105,7 +1111,7 @@
         '<td class="' + clsSign(r.abs_ret) + '"><b>' + fmtPct(r.abs_ret, 2, true) + '</b></td>' +
         '<td class="' + clsSign(r.rel_ret) + '"><b>' + fmtPct(r.rel_ret, 2, true) + '</b></td>' +
         '<td class="' + clsSign(r.rel_bps) + '">' + fmtNum(r.rel_bps, 1, true) + '</td>' +
-        '<td class="' + clsSign(r.pnl_m) + '">' + fmtNum(r.pnl_m, 2, true) + '</td>' +
+        '<td class="' + clsSign(r.pnl_m) + '">' + fmtNum(r.pnl_m != null ? r.pnl_m * 100 : null, 0, true) + '</td>' +
         '<td class="' + clsSign(r.alloc_bps) + '">' + fmtNum(r.alloc_bps, 1, true) + '</td>' +
         '<td class="' + clsSign(r.select_bps) + '">' + fmtNum(r.select_bps, 1, true) + '</td>' +
         '<td class="' + clsSign(r.cash_bps) + '">' + (liveState.basis === 'aum' ? fmtNum(r.cash_bps, 1, true) : '—') + '</td>' +
@@ -1188,7 +1194,7 @@
           return '<b>' + esc(it.name) + '</b> (' + esc(it.subLabel) + ')<br>' +
             '日内绝对收益: ' + fmtPct(it.abs_ret, 2, true) + '<br>' +
             '日内相对超额: ' + fmtPct(it.rel_ret, 2, true) + ' (' + fmtNum(it.rel_bps, 1, true) + ' bps)<br>' +
-            '预估盈亏: ' + fmtNum(it.pnl_m, 2, true) + ' 百万';
+            '预估盈亏: ' + fmtWanYi(it.pnl_m, true);
         }
       },
       grid: { left: 104, right: 56, top: 20, bottom: 24, containLabel: false },
