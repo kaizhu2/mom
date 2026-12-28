@@ -293,7 +293,7 @@
         '<td class="' + clsSign(r.ret_itd) + '">' + fmtPct(r.ret_itd, 2, true) + '</td>' +
         '<td class="' + clsSign(r.ir_ytd) + '">' + fmtNum(r.ir_ytd, 2) + '</td>' +
         '<td>' + fmtPct(r.implied_te_ytd, 2) + '</td>' +
-        '<td class="down">' + (r.max_dd_ytd != null ? fmtPct(r.max_dd_ytd, 2) : (r.max_dd_arc != null ? '<span title="2号组合 Excel 未提供官方 YTD 最大回撤，此为已归档区间实测最大回撤">' + fmtPct(r.max_dd_arc, 2) + '<span style="font-size:9.5px;color:var(--ink3);margin-left:2px">区间</span></span>' : '—')) + '</td>' +
+        '<td class="down">' + fmtPct(r.max_dd_ytd, 2) + '</td>' +
       '</tr>';
     }).join('');
 
@@ -311,7 +311,7 @@
         '<td class="' + clsSign(obj.pnl_ytd_m) + '">' + fmtNum(obj.pnl_ytd_m != null ? obj.pnl_ytd_m / 100 : null, 2, true) + '</td>' +
         '<td class="' + clsSign(obj.ret_itd) + '">' + fmtPct(obj.ret_itd, 2, true) + '</td>' +
         '<td class="' + clsSign(obj.ir_ytd) + '">' + fmtNum(obj.ir_ytd, 2) + '</td>' +
-        '<td>' + fmtPct(obj.te_ytd, 2) + '</td><td class="down">' + (obj.max_dd_ytd != null ? fmtPct(obj.max_dd_ytd, 2) : (obj.max_dd_arc != null ? '<span title="Excel 未提供官方 YTD 最大回撤，此为已归档区间实测最大回撤">' + fmtPct(obj.max_dd_arc, 2) + '<span style="font-size:9.5px;color:var(--ink3);margin-left:2px">区间</span></span>' : '—')) + '</td>' +
+        '<td>' + fmtPct(obj.te_ytd, 2) + '</td><td class="down">' + fmtPct(obj.max_dd_ytd, 2) + '</td>' +
       '</tr>';
     }
     if ((state.perfFilter === 'all' || state.perfFilter === 'p1') && s.portfolios.p1) html += sumRow('1号组合汇总 (含母组合)', '<span class="tag p1">70B979</span>', s.portfolios.p1, 'sumrow');
