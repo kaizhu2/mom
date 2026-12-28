@@ -422,57 +422,137 @@
     var metric = state.tsMetric;
     var isPct = metric !== 'aum_end';
     var is0720Ex = (metric === 'excess_0720');
-    var series = MGRS.map(function (m) {
+    var isAbsCum = (metric === 'ret_ytd');
+    var isRebase = is0720Ex || isAbsCum;
+
+    var curStart = (typeof state.tsStartIdx === 'number' && state.tsStartIdx >= 0 && state.tsStartIdx < DATES.length)
+      ? state.tsStartIdx : 0;
+    var curEnd = (typeof state.tsEndIdx === 'number' && state.tsEndIdx >= curStart && state.tsEndIdx < DATES.length)
+      ? state.tsEndIdx : (DATES.length - 1);
+
+    function rawArrForMgr(m) {
       var sm = DATA.series.managers[m.id];
       var rm = DATA.relative_series && DATA.relative_series.managers && DATA.relative_series.managers[m.id];
-      var vals = DATES.map(function (d) {
+      return DATES.map(function (d) {
         if (is0720Ex) {
           if (d === '2026-07-20') return 0;
           if (!rm) return null;
           var ri = rm.dates.indexOf(d);
           if (ri < 0 || rm.cum_rel_geo[ri] == null) return null;
-          return +(rm.cum_rel_geo[ri] * 100).toFixed(2);
+          return rm.cum_rel_geo[ri];
         }
         var arr = sm[metric];
         if (!arr) return null;
         var i = sm.dates.indexOf(d);
         if (i < 0 || arr[i] == null) return null;
-        return isPct ? +(arr[i] * 100).toFixed(2) : +(arr[i]).toFixed(2);
+        return arr[i];
       });
-      return { name: m.name, type: 'line', symbolSize: 4, connectNulls: false, lineStyle: { width: 2, color: m.color }, itemStyle: { color: m.color }, data: vals };
-    });
+    }
 
-    if (isPct) {
+    function rawArrForComb() {
       var sc = DATA.series.combined;
       var rc = DATA.relative_series && DATA.relative_series.combined;
-      var combVals = DATES.map(function (d, idx) {
+      return DATES.map(function (d, idx) {
         if (is0720Ex) {
           if (d === '2026-07-20') return 0;
           if (!rc) return null;
           var ri = rc.dates.indexOf(d);
           if (ri < 0 || rc.cum_rel_geo[ri] == null) return null;
-          return +(rc.cum_rel_geo[ri] * 100).toFixed(2);
+          return rc.cum_rel_geo[ri];
         }
         var arr = sc[metric];
         if (!arr || arr[idx] == null) return null;
-        return +(arr[idx] * 100).toFixed(2);
-      });
-      series.push({
-        name: '合并总组合', type: 'line', symbolSize: 5, connectNulls: false,
-        lineStyle: { width: 2.5, type: 'dashed', color: isDark() ? '#e6edf3' : '#101418' },
-        itemStyle: { color: isDark() ? '#e6edf3' : '#101418' },
-        data: combVals
+        return arr[idx];
       });
     }
 
+    function rebaseFrom(arr, sIdx) {
+      if (!isRebase) {
+        return arr.map(function (v) { return v == null ? null : (isPct ? +(v * 100).toFixed(2) : +v.toFixed(2)); });
+      }
+      var base = null;
+      for (var k = sIdx; k < arr.length; k++) {
+        if (arr[k] != null && (1 + arr[k]) > 1e-6) { base = arr[k]; break; }
+      }
+      if (base == null) {
+        return arr.map(function () { return null; });
+      }
+      return arr.map(function (v, idx) {
+        if (idx < sIdx || v == null) return null;
+        return +((((1 + v) / (1 + base)) - 1) * 100).toFixed(2);
+      });
+    }
+
+    var mgrRaws = MGRS.map(function (m) { return { m: m, raw: rawArrForMgr(m) }; });
+    var combRaw = isPct ? rawArrForComb() : null;
+
+    function buildSeries(sIdx) {
+      var out = mgrRaws.map(function (it) {
+        return {
+          name: it.m.name, type: 'line', symbolSize: 4, connectNulls: false,
+          lineStyle: { width: 2, color: it.m.color }, itemStyle: { color: it.m.color },
+          data: rebaseFrom(it.raw, sIdx)
+        };
+      });
+      if (isPct && combRaw) {
+        out.push({
+          name: '合并总组合', type: 'line', symbolSize: 5, connectNulls: false,
+          lineStyle: { width: 2.5, type: 'dashed', color: isDark() ? '#e6edf3' : '#101418' },
+          itemStyle: { color: isDark() ? '#e6edf3' : '#101418' },
+          data: rebaseFrom(combRaw, sIdx)
+        });
+      }
+      return out;
+    }
+
     ch.setOption({
-      tooltip: { trigger: 'axis' },
+      tooltip: { trigger: 'axis', confine: true },
       legend: { type: 'scroll', top: 0, textStyle: { color: gridInk(), fontSize: 11 } },
-      grid: { left: 52, right: 24, top: 38, bottom: 28 },
+      grid: { left: 54, right: 24, top: 38, bottom: 58 },
+      dataZoom: [
+        {
+          type: 'slider',
+          xAxisIndex: 0,
+          height: 20,
+          bottom: 10,
+          filterMode: 'none',
+          startValue: curStart,
+          endValue: curEnd,
+          labelFormatter: function (val) { return DATES[val] || ''; }
+        }
+      ],
       xAxis: { type: 'category', data: DATES, axisLabel: { color: gridInk(), fontSize: 11 } },
-      yAxis: { type: 'value', axisLabel: { color: gridInk(), fontSize: 11, formatter: isPct ? '{value}%' : '{value}亿' }, splitLine: { lineStyle: { color: gridLine() } } },
-      series: series
+      yAxis: {
+        type: 'value',
+        scale: isRebase,
+        axisLabel: { color: gridInk(), fontSize: 11, formatter: isPct ? '{value}%' : '{value}亿' },
+        splitLine: { lineStyle: { color: gridLine() } }
+      },
+      series: buildSeries(curStart)
     }, true);
+
+    // 拖动底部滑动条时，动态将起点处的超额收益/绝对收益重新归 0.00%
+    if (ch._tsZoomHandler) ch.off('datazoom', ch._tsZoomHandler);
+    ch._tsZoomHandler = function () {
+      var opt = ch.getOption();
+      var dz = opt && opt.dataZoom && opt.dataZoom[0];
+      if (!dz) return;
+      var sIdx = (typeof dz.startValue === 'number')
+        ? dz.startValue
+        : Math.round(((dz.start || 0) / 100) * (DATES.length - 1));
+      var eIdx = (typeof dz.endValue === 'number')
+        ? dz.endValue
+        : Math.round(((dz.end == null ? 100 : dz.end) / 100) * (DATES.length - 1));
+      sIdx = Math.max(0, Math.min(DATES.length - 1, sIdx));
+      eIdx = Math.max(sIdx, Math.min(DATES.length - 1, eIdx));
+      if (sIdx === state.tsStartIdx && eIdx === state.tsEndIdx) return;
+      state.tsStartIdx = sIdx;
+      state.tsEndIdx = eIdx;
+      if (isRebase) {
+        ch.setOption({ series: buildSeries(sIdx) });
+      }
+    };
+    ch.on('datazoom', ch._tsZoomHandler);
   }
 
   // ==================== PAGE 2: RISK ====================
