@@ -811,10 +811,29 @@
       var hasPostGap = !!(holdDate && liveDate && liveDate > holdDate);
       var fxLive = liveState.fxLive;
 
-      // 计算 Excel 截面(holdDate) 之后的增量区间收益 (CNY 口径：直接对比 Excel 持仓人民币价 vs 实时港币价*实时汇率)
+      // 从基准汇率表取指定日期及之前最近一个交易日的 HKD/CNY 汇率（兼容港股节假日，如 2026-12-25）
+      function getFxOnOrBefore(dt) {
+        var dl = liveState.bmDailyLive;
+        if (!dl || !dl.fx_by_date) return null;
+        if (dt && dl.fx_by_date[dt]) return Number(dl.fx_by_date[dt]);
+        var keys = Object.keys(dl.fx_by_date).sort();
+        var picked = null;
+        for (var i = 0; i < keys.length; i++) {
+          if (!dt || keys[i] <= dt) {
+            var v = Number(dl.fx_by_date[keys[i]]);
+            if (v > 0) picked = v;
+          } else {
+            break;
+          }
+        }
+        return picked;
+      }
+      var fxUse = (fxLive && fxLive > 0) ? fxLive : getFxOnOrBefore(liveDate || (liveState.bmDailyLive && liveState.bmDailyLive.latest_date));
+
+      // 计算 Excel 截面(holdDate) 之后的增量区间收益 (CNY 口径：直接对比 Excel 持仓人民币价 vs 实时港币价*有效汇率)
       function calcPortPostGap(mgrIds, fallbackIntraday) {
         if (!hasPostGap) return 0;
-        if (!fxLive || !s || !s.holdings || !s.managers) return fallbackIntraday || 0;
+        if (!fxUse || !s || !s.holdings || !s.managers) return fallbackIntraday || 0;
         var totAum = 0;
         mgrIds.forEach(function (mid) {
           if (s.managers[mid]) totAum += Number(s.managers[mid].aum_end) || 0;
@@ -833,7 +852,7 @@
             var w = Number(h.weight) || 0;
             var q = liveState.quotes[c];
             if (pxCny0 > 0 && w > 0 && q && q.last > 0) {
-              var rCny = (q.last * fxLive) / pxCny0 - 1;
+              var rCny = (q.last * fxUse) / pxCny0 - 1;
               gapRet += share * w * rCny;
               matchedW += share * w;
             }
@@ -842,7 +861,7 @@
         return matchedW > 0.2 ? gapRet : (fallbackIntraday || 0);
       }
 
-      // 计算基准在 Excel 截面(holdDate) 之后的精确区间收益 (逐日历史漂移收益复利 + 当日实时 + 实时汇率，95% 人民币口径)
+      // 计算基准在 Excel 截面(holdDate) 之后的精确区间收益 (逐日历史漂移收益复利 + 当日实时 + 实时/最近汇率比值，95% 人民币口径)
       function calcBmPostGap95() {
         if (!hasPostGap) return 0;
         var dl = liveState.bmDailyLive;
@@ -869,8 +888,8 @@
             histDays += 1;
           }
           if (histDays > 0) {
-            var fx0 = (dl.fx_by_date && dl.fx_by_date[holdDate]) ? Number(dl.fx_by_date[holdDate]) : null;
-            var fxRatio = (fx0 && fxLive && fx0 > 0) ? (fxLive / fx0) : 1.0;
+            var fx0 = getFxOnOrBefore(holdDate);
+            var fxRatio = (fx0 && fxUse && fx0 > 0) ? (fxUse / fx0) : 1.0;
             var bmGapCny = prodHkd * fxRatio - 1.0;
             return 0.95 * bmGapCny;
           }
