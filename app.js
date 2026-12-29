@@ -1317,7 +1317,7 @@
       if (sub) sub.textContent = '逐日核对：日报隐含基准 vs 95% × HKCCMCN1 Index 差值（%），快速定位缺失或口径偏差日';
       if (note) {
         note.style.display = 'block';
-        note.innerHTML = '<b>核对结果：</b>除 2026-12-14（日报缺失基准导致偏差 <b>-1.35%</b>）外，其余交易日日报基准均与 <b>95% × HKCCMCN1 Index</b> 吻合至小数点后 4 位。';
+        note.innerHTML = '<b>核对结果：</b>上游 Excel 日报在 2026-07-31 切换基准时误以 07-17 为基期（多计 07-20 单日 <b>+2.45%</b> 涨幅），且部分节假日存在 T+1 补录偏差。全站 2026-07-20 以来基准与相对收益均已统一校准至 <b>Bloomberg 官方 HKCCMCN1 Index（CNY，95% 日收益复利）</b>。';
       }
       ch.setOption({
         tooltip: { trigger: 'axis', valueFormatter: function (v) { return v == null ? '—' : (v > 0 ? '+' : '') + v.toFixed(3) + '%'; } },

@@ -1,5 +1,5 @@
 {
-  "v": "20261229060047",
+  "v": "20261229060720",
   "latest": "2026-12-25",
-  "note": "Fix trades.html fixed barWidth overlap on 109-day range and upgrade offline HTML slider to all 109 trading days"
+  "note": "Polish copy accuracy across holdings, trades, BBG reconciliation note, and live KPI labels"
 }

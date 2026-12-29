@@ -1002,7 +1002,7 @@
           lbl: '总体产品 · 720以来相对',
           tag: '2026-07-20起',
           valHtml: '<span class="' + clsSign(cEx0720) + '">' + fmtPct(cEx0720, 2, true) + '</span>',
-          sub1: 'Excel(0720~' + holdDate.slice(5) + ') ' + fmtPct(cEx0720_xl, 2, true) + (hasPostGap ? (' · 后续 ' + fmtPct(gapComb - gapBm95, 2, true)) : ''),
+          sub1: '已归档(0720~' + holdDate.slice(5) + ') ' + fmtPct(cEx0720_xl, 2, true) + (hasPostGap ? (' · 后续 ' + fmtPct(gapComb - gapBm95, 2, true)) : ''),
           sub2: '组合 ' + fmtPct(cAbs0720, 2, true) + ' vs 基准 ' + fmtPct(bm0720, 2, true)
         },
         {
@@ -1010,7 +1010,7 @@
           lbl: 'HKCCMCN1 · 720以来基准',
           tag: '95% 人民币口径',
           valHtml: '<span class="' + clsSign(bm0720) + '">' + fmtPct(bm0720, 2, true) + '</span>',
-          sub1: 'Excel(0720~' + holdDate.slice(5) + ') ' + fmtPct(bm_0720_xl, 2, true) + (hasPostGap ? (' · 后续 ' + fmtPct(gapBm95, 2, true)) : ''),
+          sub1: 'BBG(0720~' + holdDate.slice(5) + ') ' + fmtPct(bm_0720_xl, 2, true) + (hasPostGap ? (' · 后续 ' + fmtPct(gapBm95, 2, true)) : ''),
           sub2: '2026-07-20 切换相对基准以来累计'
         },
         {
