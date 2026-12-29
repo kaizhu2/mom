@@ -1,5 +1,5 @@
 {
-  "v": "20261229063711",
+  "v": "20261229064011",
   "latest": "2026-12-25",
-  "note": "Fix trades.html single-day lookup on sharded stub dates using DATA.all_trades fallback"
+  "note": "Fix trades.html date dropdown to show exact daily stock trade counts instead of 基准首日 on stub dates"
 }

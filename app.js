@@ -815,9 +815,17 @@
   // ==================== PAGE 4: TRADES ====================
   function initTrades() {
     var trDate = document.getElementById('trDate');
+    var trCntByDate = {};
+    (DATA.all_trades || []).forEach(function (t) {
+      if (!t.is_mmf) trCntByDate[t.date] = (trCntByDate[t.date] || 0) + 1;
+    });
+    var firstDate = DATES.length ? DATES[0] : '';
     trDate.innerHTML = DATES.slice().reverse().map(function (d) {
-      var ts = DATA.snapshots[d].trade_summary;
-      return '<option value="' + d + '">' + d + (ts ? (' (' + ts.stock_trade_count + '笔)') : ' (基准首日)') + '</option>';
+      if (d === firstDate) return '<option value="' + d + '">' + d + ' (基准首日)</option>';
+      var sn = DATA.snapshots[d];
+      var ts = (sn && !sn._stub) ? sn.trade_summary : null;
+      var cnt = (ts && ts.stock_trade_count != null) ? ts.stock_trade_count : (trCntByDate[d] || 0);
+      return '<option value="' + d + '">' + d + ' (' + cnt + '笔)</option>';
     }).join('');
     trDate.value = state.trDate;
     trDate.addEventListener('change', function () { state.trDate = this.value; renderTrades(); });
