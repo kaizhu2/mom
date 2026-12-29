@@ -1,5 +1,1 @@
-{
-  "v": "20261229033035",
-  "latest": "2026-12-25",
-  "note": "Fix chartMgrHist overlapping bars + multi-day HK holiday step returns for official BBG HKCCMCN1 relative drawdown"
-}
+{"v":"2026-12-25-109-cc08535e","latest_date":"2026-12-25","date_count":109,"generated_at":"2026-12-29 11:30:55 HKT"}
