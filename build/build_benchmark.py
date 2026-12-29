@@ -76,6 +76,8 @@ def find_benchmark_files():
     found = set()
     for pat in patterns:
         for p in glob.glob(pat):
+            if os.path.basename(p).endswith('_verify.xlsx'):
+                continue
             if not os.path.basename(p).startswith("~$"):
                 found.add(os.path.abspath(p))
     return sorted(found)
