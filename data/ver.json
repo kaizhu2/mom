@@ -1,5 +1,5 @@
 {
-  "v": "20261229034600",
+  "v": "20261229035223",
   "latest": "2026-12-25",
-  "note": "Align style factors to exact 10 factors and range trades tabs to buy/sell Top 10/25"
+  "note": "Rename nav tabs, move range trades above benchmark chart, remove benchmark drift table from holdings.html"
 }

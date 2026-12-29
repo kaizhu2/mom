@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>总览与业绩 · MoM 投研监控看板</title>
+<title>总览 · MoM 投研监控看板</title>
 <link rel="stylesheet" href="./style.css">
 <script src="./vendor/echarts.min.js" defer></script>
 </head>
@@ -86,20 +86,6 @@
       </div>
     </div>
 
-    <div class="panel pad" style="margin-top:16px">
-      <div class="ptitle-row">
-        <p class="ptitle">基准对比与累计相对收益（HKCCMCN1 Index）</p>
-        <div class="rt" id="relNavTabs">
-          <button class="on" data-rn="nav">累计收益对比</button>
-          <button data-rn="rel">累计相对收益</button>
-          <button data-rn="gap">BBG vs 日报基准核对</button>
-        </div>
-      </div>
-      <p class="psub" id="relNavSub">基于 Bloomberg HKCCMCN1 Index 真实日收益对比；政策基准约为 95% × HKCCMCN1 + 5% 现金</p>
-      <div id="chartRelNav" class="chart"></div>
-      <div id="relReconNote" class="note-box blue" style="margin-top:10px;display:none"></div>
-    </div>
-
     <div class="panel pad" style="margin-top:16px" id="rangeTradesPanel">
       <div class="ptitle-row">
         <p class="ptitle">区间交易记录与仓位变化</p>
@@ -170,6 +156,20 @@
           <tbody></tbody>
         </table>
       </div>
+    </div>
+
+    <div class="panel pad" style="margin-top:16px">
+      <div class="ptitle-row">
+        <p class="ptitle">基准对比与累计相对收益（HKCCMCN1 Index）</p>
+        <div class="rt" id="relNavTabs">
+          <button class="on" data-rn="nav">累计收益对比</button>
+          <button data-rn="rel">累计相对收益</button>
+          <button data-rn="gap">BBG vs 日报基准核对</button>
+        </div>
+      </div>
+      <p class="psub" id="relNavSub">基于 Bloomberg HKCCMCN1 Index 真实日收益对比；政策基准约为 95% × HKCCMCN1 + 5% 现金</p>
+      <div id="chartRelNav" class="chart"></div>
+      <div id="relReconNote" class="note-box blue" style="margin-top:10px;display:none"></div>
     </div>
 
     <div class="panel pad" style="margin-top:16px">

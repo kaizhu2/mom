@@ -20,11 +20,11 @@
   } catch (e) {}
 
   var NAV_ITEMS = [
-    { id: 'overview', href: './index.html',    label: '总览与业绩' },
+    { id: 'overview', href: './index.html',    label: '总览' },
     { id: 'live',     href: './live.html',     label: '实时业绩' },
-    { id: 'risk',     href: './risk.html',     label: '风险与效率' },
-    { id: 'holdings', href: './holdings.html', label: '持仓与重合度' },
-    { id: 'trades',   href: './trades.html',   label: '交易明细' },
+    { id: 'risk',     href: './risk.html',     label: '风险分析' },
+    { id: 'holdings', href: './holdings.html', label: '持仓分析' },
+    { id: 'trades',   href: './trades.html',   label: '交易记录' },
     { id: 'managers', href: './managers.html', label: '管理人透视' }
   ];
 

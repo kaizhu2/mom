@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>持仓与重合度 · MoM 投研监控看板</title>
+<title>持仓分析 · MoM 投研监控看板</title>
 <link rel="stylesheet" href="./style.css">
 <script src="./vendor/echarts.min.js" defer></script>
 </head>
@@ -95,44 +95,6 @@
             <tbody></tbody>
           </table>
         </div>
-      </div>
-    </div>
-
-    <div class="panel pad" style="margin-top:16px">
-      <div class="ptitle-row" style="margin-bottom:10px">
-        <p class="ptitle">HKCCMCN1 基准每日权重漂移明细（<span id="bmMetaTag">—</span>）</p>
-        <span id="bmCount" style="font-size:11.5px;color:var(--ink3)"></span>
-      </div>
-      <div class="toolbar">
-        <input id="bmSearch" class="inp" type="text" placeholder="搜索基准成分代码 / 名称…" style="width:220px">
-        <select id="bmInd" class="sel"><option value="">全部GICS一级行业</option></select>
-        <select id="bmSort" class="sel">
-          <option value="w_desc">按当日权重 ↓</option>
-          <option value="chg_cum_abs">按累计漂移幅度 ↓</option>
-          <option value="chg_1d_abs">按当日漂移幅度 ↓</option>
-          <option value="active_abs">按主动偏离幅度 ↓</option>
-        </select>
-        <div class="sp"></div>
-        <button id="expBmCsv" class="btn-sec">↓ 导出当日基准权重 CSV</button>
-      </div>
-      <div class="tw">
-        <table id="bmWeightTable">
-          <thead>
-            <tr>
-              <th class="l">代码</th>
-              <th class="l">证券名称</th>
-              <th class="l">GICS一级行业</th>
-              <th>初始权重</th>
-              <th>当日基准权重</th>
-              <th>当日变动(bps)</th>
-              <th>累计漂移(bps)</th>
-              <th>组合权重</th>
-              <th>主动偏离</th>
-              <th>当日涨跌</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
       </div>
     </div>
 
