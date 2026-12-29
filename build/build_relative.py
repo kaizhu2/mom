@@ -425,21 +425,39 @@ def compute_relative_analytics(payload, bench):
                 excel_bm_100[d_cur] = r6(cb_cur["bench_day"] / 0.95)
 
     bbg_daily_100 = {}
+    bbg_px = {}
+    bbg_px_keys = []
     bbg_last_dt = ""
     bbg_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "bm_bbg_hkccmcn1.json")
     if os.path.exists(bbg_path):
         _bbg_obj = json.load(open(bbg_path, encoding="utf-8")) or {}
         bbg_daily_100 = _bbg_obj.get("daily_ret_100") or {}
+        bbg_px = _bbg_obj.get("px_by_date") or {}
+        bbg_px_keys = sorted(bbg_px.keys())
         bbg_last_dt = str(_bbg_obj.get("last_date") or "")
+
+    def _bbg_px_on_or_before(dt_s):
+        if not bbg_px_keys:
+            return None
+        if dt_s in bbg_px:
+            return float(bbg_px[dt_s])
+        sub = [k for k in bbg_px_keys if k <= dt_s]
+        return float(bbg_px[sub[-1]]) if sub else None
 
     early_recon = {}
     early_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "bm_early_recon.json")
     if os.path.exists(early_path):
         early_recon = (json.load(open(early_path, encoding="utf-8")) or {}).get("daily_ret_100") or {}
 
-    def _bm_ret_for_dt(dt):
+    def _bm_ret_for_dt(dt, prev_dt=None):
         if dt <= "2026-07-20":
             return None
+        # 当存在官方 Bloomberg 收盘点位且跨过 A股休市日（如 09-25 中秋、10-02~07 国庆）时，使用区间首尾点位比值，避免漏算港股休市日收益
+        if bbg_px_keys and prev_dt and dt <= max(bbg_last_dt, "2026-12-25"):
+            p0 = _bbg_px_on_or_before(prev_dt)
+            p1 = _bbg_px_on_or_before(dt)
+            if p0 and p1 and p0 > 0:
+                return round(p1 / p0 - 1.0, 8)
         if bbg_last_dt and dt <= bbg_last_dt:
             return bbg_daily_100.get(dt, 0.0)
         if dt in bbg_daily_100:
@@ -470,7 +488,7 @@ def compute_relative_analytics(payload, bench):
         else:
             comb_step_rets.append(c_series["ret_day"][idx_i])
 
-    bm_bbg_comb = [_bm_ret_for_dt(dt) for dt in dates]
+    bm_bbg_comb = [_bm_ret_for_dt(dt, dates[i - 1] if i > 0 else None) for i, dt in enumerate(dates)]
     rel_comb_series = _build_cum_series(dates, comb_step_rets, bm_bbg_comb, c_series["excess_day"])
     rel_risk = {
         "combined": _calc_relative_risk_stats(comb_step_rets, bm_bbg_comb, c_series["excess_day"])
@@ -479,7 +497,7 @@ def compute_relative_analytics(payload, bench):
     for mid in manager_ids:
         ms = payload["series"]["managers"][mid]
         m_dates = ms["dates"]
-        m_bm = [_bm_ret_for_dt(dt) for dt in m_dates]
+        m_bm = [_bm_ret_for_dt(dt, m_dates[i - 1] if i > 0 else None) for i, dt in enumerate(m_dates)]
         m_step = [None]
         for idx_i in range(1, len(m_dates)):
             m0 = (snaps_all.get(m_dates[idx_i - 1], {}).get("managers") or {}).get(mid)

@@ -1134,20 +1134,63 @@
       }, true);
     }
 
-    // 单管理人历史每日超额柱图
+    // 单管理人历史每日超额柱图（支持缩放滑动，避免 100+ 交易日固定柱宽重叠）
     var chHist = getChart('chartMgrHist');
     if (chHist) {
       var sm = DATA.series.managers[state.deepMgr];
+      var hDates = sm.dates || [];
+      var hVals = (sm.excess_day || []).map(function (v) {
+        return v != null ? +(v * 100).toFixed(2) : null;
+      });
+      var startIdx = hDates.length > 45 ? hDates.length - 45 : 0;
       chHist.setOption({
-        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
-        grid: { left: 46, right: 16, top: 14, bottom: 26 },
-        xAxis: { type: 'category', data: sm.dates, axisLabel: { color: gridInk(), fontSize: 10.5 } },
-        yAxis: { type: 'value', axisLabel: { color: gridInk(), fontSize: 10.5, formatter: '{value}%' }, splitLine: { lineStyle: { color: gridLine() } } },
+        tooltip: {
+          trigger: 'axis',
+          axisPointer: { type: 'shadow' },
+          formatter: function (ps) {
+            var p = ps[0];
+            var val = p && p.value != null ? p.value : null;
+            return '<b>' + (p ? p.axisValue : '') + '</b><br>当日超额：<b>' + (val == null ? '—' : ((val > 0 ? '+' : '') + val.toFixed(2) + '%')) + '</b>';
+          }
+        },
+        grid: { left: 48, right: 16, top: 14, bottom: 54 },
+        xAxis: {
+          type: 'category',
+          data: hDates,
+          axisLabel: {
+            color: gridInk(),
+            fontSize: 10,
+            hideOverlap: true,
+            formatter: function (d) { return d && d.length >= 10 ? d.slice(5) : d; }
+          }
+        },
+        yAxis: {
+          type: 'value',
+          axisLabel: { color: gridInk(), fontSize: 10.5, formatter: '{value}%' },
+          splitLine: { lineStyle: { color: gridLine() } }
+        },
+        dataZoom: [
+          { type: 'inside', startValue: startIdx, endValue: Math.max(0, hDates.length - 1) },
+          {
+            type: 'slider',
+            height: 18,
+            bottom: 8,
+            startValue: startIdx,
+            endValue: Math.max(0, hDates.length - 1),
+            borderColor: gridLine(),
+            handleSize: '85%',
+            textStyle: { color: gridInk(), fontSize: 9.5 }
+          }
+        ],
         series: [{
-          type: 'bar', barWidth: 16,
-          data: sm.excess_day.map(function (v) {
-            var pv = v != null ? +(v * 100).toFixed(2) : 0;
-            return { value: pv, itemStyle: { color: pv >= 0 ? upHex() : dnHex(), borderRadius: 3 } };
+          name: '当日超额',
+          type: 'bar',
+          barMaxWidth: 10,
+          barCategoryGap: '28%',
+          markLine: { silent: true, symbol: 'none', lineStyle: { color: gridInk(), opacity: 0.35, width: 1 }, data: [{ yAxis: 0 }] },
+          data: hVals.map(function (pv) {
+            if (pv == null) return null;
+            return { value: pv, itemStyle: { color: pv >= 0 ? upHex() : dnHex(), borderRadius: pv >= 0 ? [2, 2, 0, 0] : [0, 0, 2, 2] } };
           })
         }]
       }, true);
@@ -1299,11 +1342,15 @@
     if (!ch || !rs) return;
     ch.setOption({
       tooltip: { trigger: 'axis', valueFormatter: function (v) { return v == null ? '—' : v.toFixed(2) + '%'; } },
-      grid: { left: 52, right: 20, top: 18, bottom: 28 },
-      xAxis: { type: 'category', data: rs.dates, axisLabel: { color: gridInk(), fontSize: 10.5 } },
+      grid: { left: 54, right: 20, top: 18, bottom: 30 },
+      xAxis: {
+        type: 'category',
+        data: rs.dates,
+        axisLabel: { color: gridInk(), fontSize: 10.5, hideOverlap: true, formatter: function (d) { return d && d.length >= 10 ? d.slice(5) : d; } }
+      },
       yAxis: { type: 'value', max: 0, axisLabel: { color: gridInk(), fontSize: 11, formatter: '{value}%' }, splitLine: { lineStyle: { color: gridLine() } } },
       series: [{
-        name: '相对回撤', type: 'line', smooth: true, symbolSize: 4,
+        name: '相对回撤', type: 'line', smooth: false, showSymbol: false, symbolSize: 4,
         data: rs.rel_dd.map(function (v) { return v == null ? null : +(v * 100).toFixed(2); }),
         lineStyle: { width: 2, color: dnHex() }, itemStyle: { color: dnHex() },
         areaStyle: { color: dnHex(), opacity: 0.16 }
