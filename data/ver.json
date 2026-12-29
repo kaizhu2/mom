@@ -1,1 +1,5 @@
-{"v":"2026-12-25-109-cc08535e","latest_date":"2026-12-25","date_count":109,"generated_at":"2026-12-29 11:30:55 HKT"}
+{
+  "v": "20261229034012",
+  "latest": "2026-12-25",
+  "note": "Add range trades slider Top 20 to index.html and Barra-style factor attribution to risk.html"
+}

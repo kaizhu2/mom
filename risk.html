@@ -81,6 +81,20 @@
       </div>
     </div>
 
+    <div class="panel pad" style="margin-top:16px" id="styleFactorPanel">
+      <div class="ptitle-row">
+        <p class="ptitle">风格因子归因</p>
+        <span id="sfMethodTag" style="font-size:11px;color:var(--ink3)">Barra 式横截面 WLS 回归 · 真实港股日频量价 · 5 因子</span>
+      </div>
+      <div class="sf-tabs-wrap">
+        <span class="rt-lbl">账户</span>
+        <div class="rt" id="sfAccountTabs"></div>
+      </div>
+      <p class="psub" id="sfSummarySub" style="margin-top:6px">—</p>
+      <div id="chartStyleFactor" class="chart"></div>
+      <div class="sf-drivers" id="sfDrivers"></div>
+    </div>
+
     <div class="note-box blue" style="margin-top:14px">
       <b>指标计算口径说明：</b>
       ① <b>Active Share</b> = 0.5 × Σ|w_组合 − w_基准|（AUM 口径含现金）；

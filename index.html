@@ -100,6 +100,77 @@
       <div id="relReconNote" class="note-box blue" style="margin-top:10px;display:none"></div>
     </div>
 
+    <div class="panel pad" style="margin-top:16px" id="rangeTradesPanel">
+      <div class="ptitle-row">
+        <p class="ptitle">区间交易记录与仓位变化</p>
+        <span class="psub" style="margin:0">对比区间内首个交易日 vs 最后一个交易日（无市场指数走势图），点击按钮或拖动滑块实时切换</span>
+      </div>
+      <div class="rt-slider-wrap">
+        <div class="rt-slider-labels">
+          <span id="rtSliderMin">—</span>
+          <span class="rt-slider-hint">拖动左右滑块选择起止交易日</span>
+          <span id="rtSliderMax">—</span>
+        </div>
+        <div class="dual-range">
+          <div class="dual-range-track"></div>
+          <div class="dual-range-fill" id="rtRangeFill"></div>
+          <input type="range" id="rtRangeStart" min="0" max="0" value="0" aria-label="区间起始日期">
+          <input type="range" id="rtRangeEnd" min="0" max="0" value="0" aria-label="区间结束日期">
+        </div>
+      </div>
+      <div class="rt-ctrl-bar">
+        <span class="rt-lbl">当前区间</span>
+        <select id="rtStartSel" class="sel" style="font-size:11.5px;padding:4px 8px"></select>
+        <span style="color:var(--ink3)">~</span>
+        <select id="rtEndSel" class="sel" style="font-size:11.5px;padding:4px 8px"></select>
+        <div class="rt" id="rtQuickTabs">
+          <button type="button" data-q="mtd">本月</button>
+          <button type="button" data-q="prev_m">上月</button>
+          <button type="button" data-q="3m">近3月</button>
+          <button type="button" data-q="all">全部</button>
+          <button type="button" data-q="1d">近1日</button>
+          <button type="button" data-q="5d">近5日</button>
+          <button type="button" data-q="10d">近10日</button>
+          <button type="button" data-q="20d" class="on">近20日</button>
+          <button type="button" data-q="60d">近60日</button>
+        </div>
+        <span id="rtBmBadge" class="rt-bm-badge">HKCCMCN1: —</span>
+      </div>
+      <div class="rt-ctrl-bar" style="margin-top:8px">
+        <span class="rt-lbl">排名依据</span>
+        <div class="rt" id="rtSortTabs">
+          <button type="button" data-s="w_abs" class="on">仓位变化绝对值</button>
+          <button type="button" data-s="qty_abs">数量变化</button>
+        </div>
+        <span class="rt-lbl" style="margin-left:10px">显示排名</span>
+        <div class="rt" id="rtTopTabs">
+          <button type="button" data-n="10">前10</button>
+          <button type="button" data-n="20" class="on">前20</button>
+          <button type="button" data-n="50">前50</button>
+        </div>
+        <div class="sp"></div>
+        <span id="rtSummaryTxt" style="font-size:11.5px;color:var(--ink3)"></span>
+      </div>
+      <div class="tw" style="margin-top:10px">
+        <table id="rtTable">
+          <thead>
+            <tr>
+              <th>排名</th>
+              <th>操作</th>
+              <th class="l">代码</th>
+              <th class="l">名称</th>
+              <th>数量变化</th>
+              <th>仓位变化</th>
+              <th>仓位变化绝对值</th>
+              <th>期间涨跌幅</th>
+              <th class="l">买家 / 卖家汇总（子账户净买卖数量，仓位变化）</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
     <div class="panel pad" style="margin-top:16px">
       <div class="ptitle-row">
         <p class="ptitle">多交易日动态追踪（随 Excel 每日上传自动延展）</p>

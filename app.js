@@ -1603,13 +1603,384 @@
     }
   }
 
+
+  // ==================== NEW FEATURE 1: 区间交易记录与仓位变化 (overview) ====================
+  var rtState = { dates: [], sIdx: 0, eIdx: 0, sort: 'w_abs', topN: 20, inited: false, bbgPx: null, seq: 0 };
+
+  function fmtQtyWan(q) {
+    var a = Math.abs(q);
+    var sign = q > 0 ? '+' : (q < 0 ? '-' : '');
+    if (a >= 10000) return sign + (a / 10000).toFixed(1) + '万';
+    return sign + Math.round(a).toLocaleString();
+  }
+
+  function updateRtSliderUI() {
+    var rS = document.getElementById('rtRangeStart');
+    var rE = document.getElementById('rtRangeEnd');
+    var fill = document.getElementById('rtRangeFill');
+    var selS = document.getElementById('rtStartSel');
+    var selE = document.getElementById('rtEndSel');
+    if (!rS || !rE || !rtState.dates.length) return;
+    rS.value = rtState.sIdx;
+    rE.value = rtState.eIdx;
+    if (selS) selS.value = rtState.dates[rtState.sIdx];
+    if (selE) selE.value = rtState.dates[rtState.eIdx];
+    var max = Math.max(1, rtState.dates.length - 1);
+    var p1 = (rtState.sIdx / max) * 100;
+    var p2 = (rtState.eIdx / max) * 100;
+    if (fill) { fill.style.left = p1 + '%'; fill.style.width = Math.max(0.5, p2 - p1) + '%'; }
+  }
+
+  function applyRtQuick(q) {
+    var ds = rtState.dates;
+    if (!ds.length) return;
+    var e = ds.length - 1;
+    var s = 0;
+    var last = ds[e];
+    if (q === 'all') s = 0;
+    else if (q === '1d') s = Math.max(0, e - 1);
+    else if (q === '5d') s = Math.max(0, e - 5);
+    else if (q === '10d') s = Math.max(0, e - 10);
+    else if (q === '20d') s = Math.max(0, e - 20);
+    else if (q === '60d') s = Math.max(0, e - 60);
+    else if (q === '3m') s = Math.max(0, e - 63);
+    else if (q === 'mtd') {
+      var ym = last.slice(0, 7);
+      var i = ds.findIndex(function (d) { return d.slice(0, 7) === ym; });
+      s = i > 0 ? i - 1 : 0;
+    } else if (q === 'prev_m') {
+      var y = Number(last.slice(0, 4)), m = Number(last.slice(5, 7)) - 1;
+      if (m <= 0) { m = 12; y -= 1; }
+      var pym = y + '-' + (m < 10 ? '0' + m : m);
+      var idxs = [];
+      ds.forEach(function (d, idx) { if (d.slice(0, 7) === pym) idxs.push(idx); });
+      if (idxs.length) { s = idxs[0]; e = idxs[idxs.length - 1]; }
+    }
+    rtState.sIdx = Math.min(s, e);
+    rtState.eIdx = Math.max(s, e);
+    updateRtSliderUI();
+    renderRangeTrades();
+  }
+
+  function initRangeTrades() {
+    if (rtState.inited) return;
+    var panel = document.getElementById('rangeTradesPanel');
+    if (!panel) return;
+    var allDates = Object.keys(DATA.snapshots || {}).sort();
+    rtState.dates = allDates.filter(function (d) { return d >= '2026-07-20'; });
+    if (rtState.dates.length < 2) rtState.dates = allDates;
+    if (rtState.dates.length < 2) return;
+
+    var max = rtState.dates.length - 1;
+    rtState.eIdx = max;
+    rtState.sIdx = Math.max(0, max - 20);
+
+    var rS = document.getElementById('rtRangeStart');
+    var rE = document.getElementById('rtRangeEnd');
+    rS.max = max; rE.max = max;
+    document.getElementById('rtSliderMin').textContent = rtState.dates[0];
+    document.getElementById('rtSliderMax').textContent = rtState.dates[max];
+
+    var selS = document.getElementById('rtStartSel');
+    var selE = document.getElementById('rtEndSel');
+    var opts = rtState.dates.map(function (d) { return '<option value="' + d + '">' + d + '</option>'; }).join('');
+    selS.innerHTML = opts; selE.innerHTML = opts;
+
+    rS.addEventListener('input', function () {
+      var v = Number(rS.value);
+      if (v >= rtState.eIdx) v = Math.max(0, rtState.eIdx - 1);
+      rtState.sIdx = v;
+      updateRtSliderUI();
+    });
+    rE.addEventListener('input', function () {
+      var v = Number(rE.value);
+      if (v <= rtState.sIdx) v = Math.min(max, rtState.sIdx + 1);
+      rtState.eIdx = v;
+      updateRtSliderUI();
+    });
+    rS.addEventListener('change', function () { clearQuickActive(); renderRangeTrades(); });
+    rE.addEventListener('change', function () { clearQuickActive(); renderRangeTrades(); });
+    selS.addEventListener('change', function () {
+      var i = rtState.dates.indexOf(selS.value);
+      if (i >= 0) { rtState.sIdx = Math.min(i, rtState.eIdx - 1); updateRtSliderUI(); clearQuickActive(); renderRangeTrades(); }
+    });
+    selE.addEventListener('change', function () {
+      var i = rtState.dates.indexOf(selE.value);
+      if (i >= 0) { rtState.eIdx = Math.max(i, rtState.sIdx + 1); updateRtSliderUI(); clearQuickActive(); renderRangeTrades(); }
+    });
+
+    function clearQuickActive() {
+      var qt = document.getElementById('rtQuickTabs');
+      if (qt) qt.querySelectorAll('button').forEach(function (b) { b.classList.remove('on'); });
+    }
+    bindTabs('rtQuickTabs', 'q', function (v) { applyRtQuick(v); });
+    bindTabs('rtSortTabs', 's', function (v) { rtState.sort = v; renderRangeTrades(); });
+    bindTabs('rtTopTabs', 'n', function (v) { rtState.topN = Number(v) || 20; renderRangeTrades(); });
+
+    fetch('./data/bm_bbg_hkccmcn1.json?t=' + Date.now())
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (obj) { if (obj && obj.px_by_date) { rtState.bbgPx = obj.px_by_date; renderRangeTrades(); } })
+      .catch(function () {});
+
+    rtState.inited = true;
+    updateRtSliderUI();
+  }
+
+  function renderRangeTrades() {
+    var tb = document.querySelector('#rtTable tbody');
+    if (!tb || !rtState.dates.length) return;
+    var d0 = rtState.dates[rtState.sIdx];
+    var d1 = rtState.dates[rtState.eIdx];
+    var mySeq = ++rtState.seq;
+
+    var ensure = window.MOM_ENSURE_SNAP || function () { return Promise.resolve(); };
+    Promise.all([ensure(d0), ensure(d1)]).then(function () {
+      if (mySeq !== rtState.seq) return;
+      var s0 = DATA.snapshots[d0];
+      var s1 = DATA.snapshots[d1];
+      if (!s0 || !s1 || s0._stub || s1._stub) {
+        tb.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--ink3)">正在加载截面快照…</td></tr>';
+        return;
+      }
+
+      // Compute HKCCMCN1 badge
+      var bmBadge = document.getElementById('rtBmBadge');
+      if (bmBadge) {
+        var retTxt = '—';
+        if (rtState.bbgPx) {
+          var ks = Object.keys(rtState.bbgPx).sort();
+          var getPx = function (dt) {
+            if (rtState.bbgPx[dt]) return Number(rtState.bbgPx[dt]);
+            var p = null;
+            for (var i = 0; i < ks.length; i++) { if (ks[i] <= dt) p = Number(rtState.bbgPx[ks[i]]); else break; }
+            return p;
+          };
+          var p0 = getPx(d0), p1 = getPx(d1);
+          if (p0 && p1 && p0 > 0) {
+            var r = (p1 / p0 - 1) * 100;
+            retTxt = '<b class="' + clsSign(r) + '">' + (r > 0 ? '+' : '') + r.toFixed(2) + '%</b> (' + p0.toFixed(1) + ' → ' + p1.toFixed(1) + ')';
+          }
+        } else if (DATA.relative_series && DATA.relative_series.combined) {
+          var rs = DATA.relative_series.combined;
+          var i0 = rs.dates.indexOf(d0), i1 = rs.dates.indexOf(d1);
+          if (i0 >= 0 && i1 >= 0 && rs.cum_bm_bbg[i0] != null && rs.cum_bm_bbg[i1] != null) {
+            var r2 = ((1 + rs.cum_bm_bbg[i1]) / (1 + rs.cum_bm_bbg[i0]) - 1) * 100;
+            retTxt = '<b class="' + clsSign(r2) + '">' + (r2 > 0 ? '+' : '') + r2.toFixed(2) + '%</b>';
+          }
+        }
+        bmBadge.innerHTML = 'HKCCMCN1: ' + retTxt;
+      }
+
+      // Aggregate stock holdings by code across all 9 managers for s0 and s1
+      function aggSnap(sn) {
+        var aumTot = (sn.combined && sn.combined.aum_end) || 0;
+        var map = {};
+        if (!sn.holdings || !sn.managers) return { aumTot: aumTot, map: map };
+        if (aumTot <= 0) {
+          Object.keys(sn.managers).forEach(function (mid) { aumTot += Number(sn.managers[mid].aum_end) || 0; });
+        }
+        Object.keys(sn.holdings).forEach(function (mid) {
+          var mObj = sn.managers[mid];
+          if (!mObj) return;
+          var mShare = aumTot > 0 ? ((Number(mObj.aum_end) || 0) / aumTot) : 0;
+          (sn.holdings[mid] || []).forEach(function (h) {
+            if (h.is_mmf || !h.code) return;
+            var c = String(h.code).toUpperCase();
+            if (!map[c]) map[c] = { code: c, name: h.name || c, qty: 0, w: 0, px: 0, mv: 0, byMgr: {} };
+            var qty = Number(h.qty) || 0;
+            var w = Number(h.weight) || 0;
+            var px = Number(h.price) || 0;
+            var mv = Number(h.mv) || 0;
+            map[c].qty += qty;
+            map[c].w += mShare * w;
+            map[c].mv += mv;
+            if (px > 0) map[c].px = px;
+            if (!map[c].byMgr[mid]) map[c].byMgr[mid] = { qty: 0, w: 0 };
+            map[c].byMgr[mid].qty += qty;
+            map[c].byMgr[mid].w += w;
+          });
+        });
+        return { aumTot: aumTot, map: map };
+      }
+
+      var a0 = aggSnap(s0), a1 = aggSnap(s1);
+      var allCodes = {};
+      Object.keys(a0.map).forEach(function (k) { allCodes[k] = 1; });
+      Object.keys(a1.map).forEach(function (k) { allCodes[k] = 1; });
+
+      var rows = [];
+      var buyCnt = 0, sellCnt = 0;
+      Object.keys(allCodes).forEach(function (c) {
+        var o0 = a0.map[c] || { qty: 0, w: 0, px: 0, byMgr: {} };
+        var o1 = a1.map[c] || { qty: 0, w: 0, px: 0, byMgr: {} };
+        var dQty = o1.qty - o0.qty;
+        var dW = o1.w - o0.w;
+        if (Math.abs(dW) < 0.0001 && Math.abs(dQty) < 1) return;
+        if (dW > 0 || (Math.abs(dW) < 0.0001 && dQty > 0)) buyCnt++;
+        else sellCnt++;
+
+        var op = o0.qty <= 0 ? '买入' : (o1.qty <= 0 ? '清仓' : (dQty >= 0 ? '增持' : '减持'));
+        var isBuy = (op === '买入' || op === '增持');
+        var pxRet = (o0.px > 0 && o1.px > 0) ? (o1.px / o0.px - 1) : null;
+
+        var mSet = {};
+        Object.keys(o0.byMgr).forEach(function (m) { mSet[m] = 1; });
+        Object.keys(o1.byMgr).forEach(function (m) { mSet[m] = 1; });
+        var mList = Object.keys(mSet).map(function (mid) {
+          var b0 = o0.byMgr[mid] || { qty: 0, w: 0 };
+          var b1 = o1.byMgr[mid] || { qty: 0, w: 0 };
+          var dq = b1.qty - b0.qty;
+          var dw = b1.w - b0.w;
+          if (Math.abs(dq) < 1 && Math.abs(dw) < 0.0002) return null;
+          var mName = (MGR_MAP[mid] && MGR_MAP[mid].name) ? MGR_MAP[mid].name.replace('平安资管', '平安') : mid;
+          return { name: mName, dq: dq, dw: dw };
+        }).filter(Boolean).sort(function (x, y) { return Math.abs(y.dw) - Math.abs(x.dw); });
+
+        rows.push({
+          code: c, name: (o1.name || o0.name || c), op: op, isBuy: isBuy,
+          dQty: dQty, w0: o0.w, w1: o1.w, dW: dW, pxRet: pxRet, mgrs: mList
+        });
+      });
+
+      if (rtState.sort === 'qty_abs') rows.sort(function (a, b) { return Math.abs(b.dQty) - Math.abs(a.dQty); });
+      else rows.sort(function (a, b) { return Math.abs(b.dW) - Math.abs(a.dW); });
+
+      var sumEl = document.getElementById('rtSummaryTxt');
+      if (sumEl) {
+        sumEl.innerHTML = '区间 ' + d0 + ' → ' + d1 + ' · 共 <b>' + rows.length + '</b> 条（<span style="color:#1f8a5f">买/增 ' + buyCnt + '</span> / <span style="color:#c8322b">卖/减 ' + sellCnt + '</span>）· 规模 ' + a0.aumTot.toFixed(2) + '亿 → ' + a1.aumTot.toFixed(2) + '亿';
+      }
+
+      var show = rows.slice(0, rtState.topN);
+      tb.innerHTML = show.map(function (r, idx) {
+        var mgrHtml = r.mgrs.slice(0, 6).map(function (m) {
+          var cls = m.dq >= 0 ? 'color:#1f8a5f' : 'color:#c8322b';
+          return '<span style="' + cls + '">' + esc(m.name) + '(' + fmtQtyWan(m.dq) + ', ' + (m.dw > 0 ? '+' : '') + (m.dw * 100).toFixed(2) + '%)</span>';
+        }).join(' ');
+        if (r.mgrs.length > 6) mgrHtml += ' <span style="color:var(--ink3)">等' + r.mgrs.length + '家</span>';
+        return '<tr>' +
+          '<td>' + (idx + 1) + '</td>' +
+          '<td><span class="rt-op ' + (r.isBuy ? 'buy' : 'sell') + '">' + r.op + '</span></td>' +
+          '<td class="l"><code>' + esc(r.code) + '</code></td>' +
+          '<td class="l"><b>' + esc(r.name) + '</b></td>' +
+          '<td style="color:' + (r.dQty >= 0 ? '#1f8a5f' : '#c8322b') + '">' + fmtQtyWan(r.dQty) + '</td>' +
+          '<td>' + (r.w0 * 100).toFixed(2) + '% → ' + (r.w1 * 100).toFixed(2) + '%</td>' +
+          '<td style="color:' + (r.dW >= 0 ? '#1f8a5f' : '#c8322b') + '"><b>' + (r.dW > 0 ? '+' : '') + (r.dW * 100).toFixed(2) + '%</b></td>' +
+          '<td class="' + (r.pxRet != null ? clsSign(r.pxRet) : '') + '">' + (r.pxRet != null ? fmtPct(r.pxRet, 2, true) : '—') + '</td>' +
+          '<td class="l rt-mgr-cell">' + mgrHtml + '</td>' +
+        '</tr>';
+      }).join('') || '<tr><td colspan="9" style="text-align:center;color:var(--ink3)">该区间无显著持仓变化</td></tr>';
+    });
+  }
+
+  // ==================== NEW FEATURE 2: 风格因子归因 (risk) ====================
+  var sfState = { data: null, account: 'combined', inited: false };
+
+  function initStyleFactor() {
+    if (sfState.inited) return;
+    var panel = document.getElementById('styleFactorPanel');
+    if (!panel) return;
+    sfState.inited = true;
+
+    var tabs = document.getElementById('sfAccountTabs');
+    if (tabs) {
+      var list = [{ id: 'combined', name: '全部合并' }].concat(MGRS.map(function (m) { return { id: m.id, name: m.name }; }));
+      tabs.innerHTML = list.map(function (it) {
+        return '<button type="button" data-acc="' + it.id + '"' + (it.id === sfState.account ? ' class="on"' : '') + '>' + esc(it.name) + '</button>';
+      }).join('');
+      bindTabs('sfAccountTabs', 'acc', function (v) { sfState.account = v; renderStyleFactor(); });
+    }
+
+    fetch('./data/style_factors.json?t=' + Date.now())
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { sfState.data = d; renderStyleFactor(); })
+      .catch(function () {});
+  }
+
+  function renderStyleFactor() {
+    var ch = getChart('chartStyleFactor');
+    var sub = document.getElementById('sfSummarySub');
+    var drvHost = document.getElementById('sfDrivers');
+    if (!ch || !sfState.data || !sfState.data.accounts) return;
+    var acc = sfState.data.accounts[sfState.account] || sfState.data.accounts.combined;
+    if (!acc) return;
+
+    var accName = sfState.account === 'combined' ? '全部合并' : ((MGR_MAP[sfState.account] && MGR_MAP[sfState.account].name) || sfState.account);
+    if (sub) {
+      sub.innerHTML = '<b>' + esc(accName) + '</b> · 区间 ' + esc(acc.window) + ' · 基准权重覆盖 <b>' + acc.bm_cov_pct.toFixed(1) + '%</b> · 因子超额合计 <b class="' + clsSign(acc.total_contrib_pp) + '">' + (acc.total_contrib_pp > 0 ? '+' : '') + acc.total_contrib_pp.toFixed(2) + 'pp</b>';
+    }
+
+    var factors = acc.factors || [];
+    ch.setOption({
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: { type: 'shadow' },
+        formatter: function (ps) {
+          var idx = ps[0].dataIndex;
+          var fx = factors[idx];
+          return '<b>' + esc(fx.name) + '</b><br>' +
+            '超额贡献：<b>' + (fx.contrib_pp > 0 ? '+' : '') + fx.contrib_pp.toFixed(3) + 'pp</b><br>' +
+            '超配程度：<b>' + (fx.exposure > 0 ? '+' : '') + fx.exposure.toFixed(3) + '</b>（组合 ' + fx.port_z.toFixed(2) + ' vs 基准 ' + fx.bm_z.toFixed(2) + '）<br>' +
+            '区间因子收益：<b>' + (fx.factor_ret_pct > 0 ? '+' : '') + fx.factor_ret_pct.toFixed(2) + '%</b>';
+        }
+      },
+      legend: { top: 0, textStyle: { color: gridInk(), fontSize: 11 }, data: ['超额贡献 (pp)', '超配/低配 (z)'] },
+      grid: { left: 52, right: 52, top: 34, bottom: 28 },
+      xAxis: { type: 'category', data: factors.map(function (f) { return f.name; }), axisLabel: { color: gridInk(), fontSize: 11.5 } },
+      yAxis: [
+        { type: 'value', name: '贡献 pp', nameTextStyle: { color: gridInk(), fontSize: 10 }, axisLabel: { color: gridInk(), fontSize: 10.5 }, splitLine: { lineStyle: { color: gridLine() } } },
+        { type: 'value', name: '超配 z', nameTextStyle: { color: gridInk(), fontSize: 10 }, axisLabel: { color: gridInk(), fontSize: 10.5 }, splitLine: { show: false } }
+      ],
+      series: [
+        {
+          name: '超额贡献 (pp)',
+          type: 'bar',
+          barMaxWidth: 42,
+          data: factors.map(function (f) {
+            return {
+              value: f.contrib_pp,
+              itemStyle: { color: f.contrib_pp >= 0 ? '#1f8a5f' : '#c8322b', borderRadius: f.contrib_pp >= 0 ? [3, 3, 0, 0] : [0, 0, 3, 3] },
+              label: { position: f.contrib_pp >= 0 ? 'top' : 'bottom' }
+            };
+          }),
+          label: { show: true, fontSize: 11, color: gridInk(), formatter: function (p) { return (p.value > 0 ? '+' : '') + p.value.toFixed(2); } }
+        },
+        {
+          name: '超配/低配 (z)',
+          type: 'line',
+          yAxisIndex: 1,
+          symbolSize: 6,
+          lineStyle: { width: 2, color: '#2b5f8a' },
+          itemStyle: { color: '#2b5f8a' },
+          data: factors.map(function (f) { return f.exposure; })
+        }
+      ]
+    }, true);
+
+    if (drvHost) {
+      var pos = factors.filter(function (f) { return f.contrib_pp >= 0; }).slice(0, 2);
+      var neg = factors.filter(function (f) { return f.contrib_pp < 0; }).sort(function (a, b) { return a.contrib_pp - b.contrib_pp; }).slice(0, 2);
+      function renderBox(title, isPos, arr) {
+        if (!arr.length) return '';
+        var rows = arr.map(function (f, idx) {
+          var drvs = (f.drivers || []).map(function (d) {
+            var act = d.port_w > 0.0005 ? ('买 ' + (d.port_w * 100).toFixed(1) + '%') : '没买';
+            return '<b>' + esc(d.name) + '</b> ' + act + '（基准 ' + (d.bm_w * 100).toFixed(1) + '%），因子分数' + (d.z >= 0 ? '偏高' : '偏低');
+          }).join('；');
+          return '<div>' + (idx + 1) + '. <b>' + esc(f.name) + '</b> ' + (f.exposure >= 0 ? '超配' : '低配') + '（暴露 ' + (f.exposure > 0 ? '+' : '') + f.exposure.toFixed(2) + '），' + (isPos ? '带来' : '拖累') + ' <b class="' + clsSign(f.contrib_pp) + '">' + (f.contrib_pp > 0 ? '+' : '') + f.contrib_pp.toFixed(2) + 'pp</b>，而' + esc(f.name) + '因子这段 <b class="' + clsSign(f.factor_ret_pct) + '">' + (f.factor_ret_pct >= 0 ? '涨 ' : '跌 ') + Math.abs(f.factor_ret_pct).toFixed(1) + '%</b>。背后主要是：' + drvs + '。</div>';
+        }).join('');
+        return '<div class="sf-drv-box"><div class="sf-drv-title"><span class="sf-drv-dot ' + (isPos ? 'pos' : 'neg') + '"></span>' + title + '</div>' + rows + '</div>';
+      }
+      drvHost.innerHTML = renderBox('正贡献 Top 2', true, pos) + renderBox('负贡献 Top 2', false, neg);
+    }
+  }
+
   function renderPage() {
     renderPartialBanner();
     renderFooter();
     if (PAGE === 'overview') {
-      renderHero(); renderPerfTable(); renderExcessBar(); renderAumPos(); renderRelNav(); renderTimeSeries();
+      renderHero(); renderPerfTable(); renderExcessBar(); renderAumPos(); renderRelNav(); renderTimeSeries(); initRangeTrades(); renderRangeTrades();
     } else if (PAGE === 'risk') {
-      renderRisk();
+      renderRisk(); initStyleFactor(); renderStyleFactor();
     } else if (PAGE === 'holdings') {
       renderIndChart(); renderOverlapMatrix(); renderSectorActive(); renderBrinson(); renderActiveStocks(); renderBmFilters(); renderBmWeights(); renderConsFilters(); renderConsTable(); setTimeout(function () { Object.keys(charts).forEach(function (k) { try { if (charts[k]) charts[k].resize(); } catch (e) {} }); }, 80);
     } else if (PAGE === 'trades') {
