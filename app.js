@@ -1480,7 +1480,8 @@
       if (!rel) return;
       var bt = rel.brinson_totals || {};
       list = (rel.sector_active || []).slice().sort(function (a, b) { return (a.total || 0) - (b.total || 0); });
-      totTxt = snap().date + ' 当日：配置 ' + ((bt.alloc || 0) * 10000).toFixed(1) + 'bp · 选股 ' + ((bt.select || 0) * 10000).toFixed(1) + 'bp · 交互 ' + ((bt.interact || 0) * 10000).toFixed(1) + 'bp · 合计 ' + ((bt.total || 0) * 10000).toFixed(1) + 'bp';
+      var bDtLbl = (rel.brinson_date && rel.brinson_date !== snap().date) ? (snap().date + '（港股休市，沿用 ' + rel.brinson_date + '）当日') : (snap().date + ' 当日');
+      totTxt = bDtLbl + '：配置 ' + ((bt.alloc || 0) * 10000).toFixed(1) + 'bp · 选股 ' + ((bt.select || 0) * 10000).toFixed(1) + 'bp · 交互 ' + ((bt.interact || 0) * 10000).toFixed(1) + 'bp · 合计 ' + ((bt.total || 0) * 10000).toFixed(1) + 'bp';
     }
     if (sub) sub.textContent = totTxt;
     ch.setOption({

@@ -552,10 +552,11 @@ def compute_relative_analytics(payload, bench):
                 continue
             bm_dt = priors[-1]
         w_eod = bench["daily_weights"][bm_dt]
-        w_beg = bench["daily_weights_beg"][bm_dt] if bm_dt == dt else w_eod
-        rm = bench["daily_ret"].get(bm_dt, {}) if bm_dt == dt else {}
+        w_beg = bench["daily_weights_beg"][bm_dt]
+        rm = bench["daily_ret"].get(bm_dt, {})
         sec_bm = bench["daily_sector_weights"].get(bm_dt, {})
-        if dt != bm_dt and bm_dt in compact_weights and dt not in compact_weights:
+        is_holiday_carry = (bm_dt != dt)
+        if is_holiday_carry and bm_dt in compact_weights and dt not in compact_weights:
             compact_weights[dt] = compact_weights[bm_dt]
         is_partial = snap["combined"].get("is_partial", False)
 
@@ -565,9 +566,10 @@ def compute_relative_analytics(payload, bench):
                 snap["consolidated_holdings"], w_eod, w_beg, rm, bm_meta, sec_bm,
                 is_consolidated=True, total_aum_m=(snap["combined"]["aum_end"] or 0.0) * 100.0
             )
+            comb_rel["brinson_date"] = bm_dt
             rel_snap["combined"] = comb_rel
-            # Skip base date for Brinson cum if desired? No, include all valid trading days with member_ret
-            acc_brinson("combined", comb_rel)
+            if not is_holiday_carry:
+                acc_brinson("combined", comb_rel)
 
         for mid in manager_ids:
             if mid not in snap["holdings"]:
@@ -576,8 +578,10 @@ def compute_relative_analytics(payload, bench):
                 snap["holdings"][mid], w_eod, w_beg, rm, bm_meta, sec_bm,
                 is_consolidated=False, total_aum_m=(snap["managers"][mid]["aum_end"] or 0.0) * 100.0
             )
+            m_rel["brinson_date"] = bm_dt
             rel_snap["managers"][mid] = m_rel
-            acc_brinson(mid, m_rel)
+            if not is_holiday_carry:
+                acc_brinson(mid, m_rel)
 
         snap["relative"] = rel_snap
 
