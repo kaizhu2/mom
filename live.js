@@ -941,8 +941,9 @@
       var has0720 = !!(anc && anc.portfolios && anc.portfolios.p1 && anc.portfolios.p2);
       var p1_0720_xl = (has0720 && sp1) ? segSince0720(sp1.ret_itd, anc.portfolios.p1.ret_itd) : null;
       var p2_0720_xl = (has0720 && sp2) ? segSince0720(sp2.ret_itd, anc.portfolios.p2.ret_itd) : null;
-      var bm_0720_xl = (has0720 && sp1) ? segSince0720(sp1.bench_itd, anc.portfolios.p1.bench_itd)
-                     : ((has0720 && sp2) ? segSince0720(sp2.bench_itd, anc.portfolios.p2.bench_itd) : null);
+      var bm_0720_xl = (sc && sc.bench_0720 != null) ? Number(sc.bench_0720)
+                     : ((has0720 && sp1) ? segSince0720(sp1.bench_itd, anc.portfolios.p1.bench_itd)
+                     : ((has0720 && sp2) ? segSince0720(sp2.bench_itd, anc.portfolios.p2.bench_itd) : null));
 
       var c_0720_xl = null;
       if (p1_0720_xl != null && p2_0720_xl != null) {

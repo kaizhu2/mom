@@ -1,1 +1,5 @@
-{"v":"2026-12-25-109-81cbd73d","latest_date":"2026-12-25","date_count":109,"generated_at":"2026-12-29 03:20:27 HKT"}
+{
+  "v": "20261229024910",
+  "latest": "2026-12-25",
+  "note": "Aligned 2026-07-20+ benchmark to official Bloomberg HKCCMCN1 Index (CNY, 95% daily compounded)"
+}
