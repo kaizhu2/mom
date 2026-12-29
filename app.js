@@ -995,8 +995,8 @@
           xAxis: { type: 'category', data: ds, axisLabel: { color: gridInk(), fontSize: 11 } },
           yAxis: { type: 'value', name: '万元', nameTextStyle: { color: gridInk(), fontSize: 10 }, axisLabel: { color: gridInk(), fontSize: 11 }, splitLine: { lineStyle: { color: gridLine() } } },
           series: [
-            { name: '买入额', type: 'bar', stack: 'tr', barWidth: 18, itemStyle: { color: upHex() }, data: ds.map(function (d) { return +(byDate[d].b * 100).toFixed(1); }) },
-            { name: '卖出额', type: 'bar', stack: 'tr', barWidth: 18, itemStyle: { color: dnHex() }, data: ds.map(function (d) { return +(-byDate[d].s * 100).toFixed(1); }) },
+            { name: '买入额', type: 'bar', stack: 'tr', barMaxWidth: 12, itemStyle: { color: upHex() }, data: ds.map(function (d) { return +(byDate[d].b * 100).toFixed(1); }) },
+            { name: '卖出额', type: 'bar', stack: 'tr', barMaxWidth: 12, itemStyle: { color: dnHex() }, data: ds.map(function (d) { return +(-byDate[d].s * 100).toFixed(1); }) },
             { name: '净买入', type: 'line', symbolSize: 7, lineStyle: { width: 2, color: '#2b5f8a' }, itemStyle: { color: '#2b5f8a' }, data: ds.map(function (d) { return +((byDate[d].b - byDate[d].s) * 100).toFixed(1); }) }
           ]
         }, true);
@@ -1044,8 +1044,8 @@
             xAxis: { type: 'category', data: activeMgrs.map(function (m) { return m.name; }), axisLabel: { color: gridInk(), fontSize: 11 } },
             yAxis: { type: 'value', name: '万元', nameTextStyle: { color: gridInk(), fontSize: 10 }, axisLabel: { color: gridInk(), fontSize: 11 }, splitLine: { lineStyle: { color: gridLine() } } },
             series: [
-              { name: '买入额', type: 'bar', stack: 'tr', barWidth: 20, itemStyle: { color: upHex() }, data: buys },
-              { name: '卖出额', type: 'bar', stack: 'tr', barWidth: 20, itemStyle: { color: dnHex() }, data: sells },
+              { name: '买入额', type: 'bar', stack: 'tr', barMaxWidth: 18, itemStyle: { color: upHex() }, data: buys },
+              { name: '卖出额', type: 'bar', stack: 'tr', barMaxWidth: 18, itemStyle: { color: dnHex() }, data: sells },
               { name: '净买入', type: 'line', symbolSize: 7, lineStyle: { width: 2, color: '#2b5f8a' }, itemStyle: { color: '#2b5f8a' }, data: nets }
             ]
           }, true);
