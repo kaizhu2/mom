@@ -1,5 +1,5 @@
 {
-  "v": "20261229035223",
+  "v": "20261229053547",
   "latest": "2026-12-25",
-  "note": "Rename nav tabs, move range trades above benchmark chart, remove benchmark drift table from holdings.html"
+  "note": "Upgrade risk.html 10-factor attribution to TRUE Bloomberg 466-stock fundamentals & analyst consensus + update HKCCMCN1 through 2026-12-28"
 }

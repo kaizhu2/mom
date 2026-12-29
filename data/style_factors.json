@@ -1,7 +1,7 @@
 {
-  "method": "Barra 式横截面 WLS 回归（10 因子代理：基于真实港股日频前复权量价 + HKCCMCN1 基准权重）",
-  "window": "2026-12-01 ~ 2026-12-24",
-  "stock_count": 462,
+  "method": "Bloomberg 官方 466 只全覆盖基本面 + 分析师一致预期 + 量价 10 因子 Barra 式横截面 WLS 回归（缺失值中性 z=0）",
+  "window": "2026-12-01 ~ 2026-12-28",
+  "stock_count": 466,
   "factor_names": [
     "动量",
     "质量",
@@ -17,357 +17,367 @@
   "accounts": {
     "combined": {
       "label": "全部合并",
-      "window": "2026-12-01 ~ 2026-12-24",
-      "bm_cov_pct": 99.8,
-      "total_contrib_pp": -0.09,
+      "window": "2026-12-01 ~ 2026-12-28 (BBG 1M)",
+      "bm_cov_pct": 100.0,
+      "total_contrib_pp": 0.9,
       "factors": [
+        {
+          "key": "mom",
+          "name": "动量",
+          "exposure": 0.122,
+          "port_z": 0.122,
+          "bm_z": -0.0,
+          "factor_ret_pct": 7.41,
+          "contrib_pp": 0.904,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "03308.HK",
+              "name": "中际旭创",
+              "port_w": 0.0107,
+              "bm_w": 0.0015,
+              "z": -3.48,
+              "impact": -0.032
+            },
+            {
+              "code": "02269.HK",
+              "name": "药明生物",
+              "port_w": 0.0341,
+              "bm_w": 0.0233,
+              "z": 1.63,
+              "impact": 0.0175
+            },
+            {
+              "code": "01070.HK",
+              "name": "TCL电子",
+              "port_w": 0.0117,
+              "bm_w": 0.0,
+              "z": 1.42,
+              "impact": 0.0166
+            }
+          ]
+        },
         {
           "key": "low_vol",
           "name": "低波风险",
-          "exposure": -0.094,
-          "port_z": -0.093,
-          "bm_z": 0.002,
-          "factor_ret_pct": -2.45,
-          "contrib_pp": 0.232,
+          "exposure": -0.062,
+          "port_z": -0.061,
+          "bm_z": 0.0,
+          "factor_ret_pct": -3.86,
+          "contrib_pp": 0.238,
+          "cov_pct": 100.0,
           "drivers": [
             {
               "code": "00941.HK",
               "name": "中国移动",
               "port_w": 0.0022,
-              "bm_w": 0.0368,
-              "z": 1.39,
-              "impact": -0.0483
+              "bm_w": 0.0377,
+              "z": 1.48,
+              "impact": -0.0525
+            },
+            {
+              "code": "03988.HK",
+              "name": "中国银行",
+              "port_w": 0.0244,
+              "bm_w": 0.0,
+              "z": 1.17,
+              "impact": 0.0286
             },
             {
               "code": "03308.HK",
               "name": "中际旭创",
               "port_w": 0.0107,
-              "bm_w": 0.002,
-              "z": -3.37,
-              "impact": -0.0293
-            },
-            {
-              "code": "03988.HK",
-              "name": "中国银行",
-              "port_w": 0.0244,
-              "bm_w": 0.0,
-              "z": 1.13,
-              "impact": 0.0275
-            }
-          ]
-        },
-        {
-          "key": "value",
-          "name": "价值",
-          "exposure": -0.051,
-          "port_z": -0.051,
-          "bm_z": 0.0,
-          "factor_ret_pct": -2.26,
-          "contrib_pp": 0.115,
-          "drivers": [
-            {
-              "code": "00941.HK",
-              "name": "中国移动",
-              "port_w": 0.0022,
-              "bm_w": 0.0368,
-              "z": -1.19,
-              "impact": 0.0412
-            },
-            {
-              "code": "03988.HK",
-              "name": "中国银行",
-              "port_w": 0.0244,
-              "bm_w": 0.0,
-              "z": -1.15,
+              "bm_w": 0.0015,
+              "z": -3.06,
               "impact": -0.0281
-            },
-            {
-              "code": "00100.HK",
-              "name": "MINIMAX-W",
-              "port_w": 0.0056,
-              "bm_w": 0.0001,
-              "z": 3.37,
-              "impact": 0.0185
             }
           ]
         },
         {
           "key": "profit",
           "name": "盈利",
-          "exposure": 0.095,
-          "port_z": 0.095,
-          "bm_z": -0.0,
-          "factor_ret_pct": 0.77,
-          "contrib_pp": 0.073,
+          "exposure": 0.133,
+          "port_z": 0.134,
+          "bm_z": 0.001,
+          "factor_ret_pct": 0.59,
+          "contrib_pp": 0.079,
+          "cov_pct": 100.0,
           "drivers": [
             {
-              "code": "00941.HK",
-              "name": "中国移动",
-              "port_w": 0.0022,
-              "bm_w": 0.0368,
-              "z": 0.96,
-              "impact": -0.0332
+              "code": "02359.HK",
+              "name": "药明康德",
+              "port_w": 0.0298,
+              "bm_w": 0.0096,
+              "z": 1.87,
+              "impact": 0.0379
             },
             {
-              "code": "03988.HK",
-              "name": "中国银行",
-              "port_w": 0.0244,
-              "bm_w": 0.0,
-              "z": 0.96,
-              "impact": 0.0233
+              "code": "00100.HK",
+              "name": "MINIMAX-W",
+              "port_w": 0.0056,
+              "bm_w": 0.0003,
+              "z": -3.5,
+              "impact": -0.0187
             },
             {
-              "code": "00700.HK",
-              "name": "腾讯控股",
-              "port_w": 0.0569,
-              "bm_w": 0.0749,
-              "z": -1.17,
-              "impact": 0.0209
-            }
-          ]
-        },
-        {
-          "key": "mom",
-          "name": "动量",
-          "exposure": 0.051,
-          "port_z": 0.051,
-          "bm_z": 0.0,
-          "factor_ret_pct": 1.13,
-          "contrib_pp": 0.058,
-          "drivers": [
-            {
-              "code": "00941.HK",
-              "name": "中国移动",
-              "port_w": 0.0022,
-              "bm_w": 0.0368,
-              "z": 0.68,
-              "impact": -0.0234
-            },
-            {
-              "code": "03988.HK",
-              "name": "中国银行",
-              "port_w": 0.0244,
-              "bm_w": 0.0,
-              "z": 0.79,
-              "impact": 0.0192
-            },
-            {
-              "code": "03308.HK",
-              "name": "中际旭创",
-              "port_w": 0.0107,
-              "bm_w": 0.002,
-              "z": -1.96,
-              "impact": -0.0171
+              "code": "03690.HK",
+              "name": "美团-W",
+              "port_w": 0.0368,
+              "bm_w": 0.0468,
+              "z": -1.68,
+              "impact": 0.0168
             }
           ]
         },
         {
           "key": "tech",
           "name": "技术面",
-          "exposure": -0.042,
-          "port_z": -0.042,
+          "exposure": 0.062,
+          "port_z": 0.062,
           "bm_z": 0.0,
-          "factor_ret_pct": -0.15,
-          "contrib_pp": 0.006,
+          "factor_ret_pct": 1.01,
+          "contrib_pp": 0.062,
+          "cov_pct": 100.0,
           "drivers": [
             {
-              "code": "03308.HK",
-              "name": "中际旭创",
-              "port_w": 0.0107,
+              "code": "02162.HK",
+              "name": "康诺亚-B",
+              "port_w": 0.0081,
               "bm_w": 0.002,
-              "z": -3.41,
-              "impact": -0.0297
+              "z": 2.56,
+              "impact": 0.0157
             },
             {
-              "code": "01810.HK",
-              "name": "小米集团-W",
-              "port_w": 0.0305,
-              "bm_w": 0.0506,
-              "z": 1.17,
-              "impact": -0.0236
+              "code": "00268.HK",
+              "name": "金蝶国际",
+              "port_w": 0.01,
+              "bm_w": 0.0033,
+              "z": 2.03,
+              "impact": 0.0138
             },
             {
               "code": "00100.HK",
               "name": "MINIMAX-W",
               "port_w": 0.0056,
-              "bm_w": 0.0001,
-              "z": -3.5,
-              "impact": -0.0192
-            }
-          ]
-        },
-        {
-          "key": "corp_act",
-          "name": "资本运作",
-          "exposure": -0.005,
-          "port_z": -0.005,
-          "bm_z": 0.0,
-          "factor_ret_pct": 0.17,
-          "contrib_pp": -0.001,
-          "drivers": [
-            {
-              "code": "03988.HK",
-              "name": "中国银行",
-              "port_w": 0.0244,
-              "bm_w": 0.0,
-              "z": 0.94,
-              "impact": 0.0228
-            },
-            {
-              "code": "01088.HK",
-              "name": "中国神华",
-              "port_w": 0.0221,
-              "bm_w": 0.0147,
-              "z": 2.26,
-              "impact": 0.0168
-            },
-            {
-              "code": "03690.HK",
-              "name": "美团-W",
-              "port_w": 0.0368,
-              "bm_w": 0.0445,
-              "z": 1.62,
-              "impact": -0.0126
+              "bm_w": 0.0003,
+              "z": 2.56,
+              "impact": 0.0137
             }
           ]
         },
         {
           "key": "liq",
           "name": "流动性",
-          "exposure": 0.14,
-          "port_z": 0.14,
+          "exposure": 0.143,
+          "port_z": 0.143,
           "bm_z": 0.0,
-          "factor_ret_pct": -0.67,
-          "contrib_pp": -0.093,
+          "factor_ret_pct": 0.26,
+          "contrib_pp": 0.037,
+          "cov_pct": 99.8,
           "drivers": [
-            {
-              "code": "01810.HK",
-              "name": "小米集团-W",
-              "port_w": 0.0305,
-              "bm_w": 0.0506,
-              "z": 1.01,
-              "impact": -0.0204
-            },
-            {
-              "code": "00700.HK",
-              "name": "腾讯控股",
-              "port_w": 0.0569,
-              "bm_w": 0.0749,
-              "z": 1.01,
-              "impact": -0.0182
-            },
             {
               "code": "00941.HK",
               "name": "中国移动",
               "port_w": 0.0022,
-              "bm_w": 0.0368,
-              "z": 0.49,
-              "impact": -0.0171
-            }
-          ]
-        },
-        {
-          "key": "analyst",
-          "name": "分析师",
-          "exposure": 0.076,
-          "port_z": 0.076,
-          "bm_z": 0.0,
-          "factor_ret_pct": -1.59,
-          "contrib_pp": -0.12,
-          "drivers": [
-            {
-              "code": "01810.HK",
-              "name": "小米集团-W",
-              "port_w": 0.0305,
-              "bm_w": 0.0506,
-              "z": -1.69,
-              "impact": 0.034
-            },
-            {
-              "code": "03308.HK",
-              "name": "中际旭创",
-              "port_w": 0.0107,
-              "bm_w": 0.002,
-              "z": 2.73,
-              "impact": 0.0237
-            },
-            {
-              "code": "00700.HK",
-              "name": "腾讯控股",
-              "port_w": 0.0569,
-              "bm_w": 0.0749,
-              "z": -0.67,
-              "impact": 0.0121
-            }
-          ]
-        },
-        {
-          "key": "growth",
-          "name": "成长",
-          "exposure": 0.104,
-          "port_z": 0.104,
-          "bm_z": -0.0,
-          "factor_ret_pct": -1.36,
-          "contrib_pp": -0.141,
-          "drivers": [
-            {
-              "code": "00981.HK",
-              "name": "中芯国际",
-              "port_w": 0.0216,
-              "bm_w": 0.028,
-              "z": 3.1,
-              "impact": -0.0198
-            },
-            {
-              "code": "01810.HK",
-              "name": "小米集团-W",
-              "port_w": 0.0305,
-              "bm_w": 0.0506,
-              "z": -0.94,
-              "impact": 0.0189
-            },
-            {
-              "code": "02359.HK",
-              "name": "药明康德",
-              "port_w": 0.0298,
-              "bm_w": 0.0111,
-              "z": 0.92,
-              "impact": 0.0172
-            }
-          ]
-        },
-        {
-          "key": "quality",
-          "name": "质量",
-          "exposure": 0.131,
-          "port_z": 0.131,
-          "bm_z": -0.0,
-          "factor_ret_pct": -1.64,
-          "contrib_pp": -0.216,
-          "drivers": [
-            {
-              "code": "01211.HK",
-              "name": "比亚迪股份",
-              "port_w": 0.014,
-              "bm_w": 0.0241,
-              "z": -1.78,
-              "impact": 0.0179
+              "bm_w": 0.0377,
+              "z": 0.62,
+              "impact": -0.022
             },
             {
               "code": "03988.HK",
               "name": "中国银行",
               "port_w": 0.0244,
               "bm_w": 0.0,
-              "z": 0.73,
-              "impact": 0.0177
+              "z": 0.78,
+              "impact": 0.019
             },
             {
               "code": "00700.HK",
               "name": "腾讯控股",
               "port_w": 0.0569,
               "bm_w": 0.0749,
-              "z": -0.95,
-              "impact": 0.017
+              "z": 1.02,
+              "impact": -0.0183
+            }
+          ]
+        },
+        {
+          "key": "corp_act",
+          "name": "资本运作",
+          "exposure": 0.033,
+          "port_z": 0.033,
+          "bm_z": -0.0,
+          "factor_ret_pct": -0.18,
+          "contrib_pp": -0.006,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "03988.HK",
+              "name": "中国银行",
+              "port_w": 0.0244,
+              "bm_w": 0.0,
+              "z": 0.9,
+              "impact": 0.0219
+            },
+            {
+              "code": "01768.HK",
+              "name": "鸣鸣很忙",
+              "port_w": 0.0078,
+              "bm_w": 0.0003,
+              "z": -2.41,
+              "impact": -0.0182
+            },
+            {
+              "code": "03690.HK",
+              "name": "美团-W",
+              "port_w": 0.0368,
+              "bm_w": 0.0468,
+              "z": 1.7,
+              "impact": -0.017
+            }
+          ]
+        },
+        {
+          "key": "quality",
+          "name": "质量",
+          "exposure": 0.085,
+          "port_z": 0.085,
+          "bm_z": -0.0,
+          "factor_ret_pct": -0.12,
+          "contrib_pp": -0.01,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "03988.HK",
+              "name": "中国银行",
+              "port_w": 0.0244,
+              "bm_w": 0.0,
+              "z": -1.8,
+              "impact": -0.0438
+            },
+            {
+              "code": "02359.HK",
+              "name": "药明康德",
+              "port_w": 0.0298,
+              "bm_w": 0.0096,
+              "z": 1.8,
+              "impact": 0.0364
+            },
+            {
+              "code": "03308.HK",
+              "name": "中际旭创",
+              "port_w": 0.0107,
+              "bm_w": 0.0015,
+              "z": 2.23,
+              "impact": 0.0205
+            }
+          ]
+        },
+        {
+          "key": "analyst",
+          "name": "分析师",
+          "exposure": 0.12,
+          "port_z": 0.125,
+          "bm_z": 0.005,
+          "factor_ret_pct": -0.15,
+          "contrib_pp": -0.018,
+          "cov_pct": 99.3,
+          "drivers": [
+            {
+              "code": "00941.HK",
+              "name": "中国移动",
+              "port_w": 0.0022,
+              "bm_w": 0.0377,
+              "z": -0.64,
+              "impact": 0.0227
+            },
+            {
+              "code": "03308.HK",
+              "name": "中际旭创",
+              "port_w": 0.0107,
+              "bm_w": 0.0015,
+              "z": 2.26,
+              "impact": 0.0207
+            },
+            {
+              "code": "01810.HK",
+              "name": "小米集团-W",
+              "port_w": 0.0305,
+              "bm_w": 0.0475,
+              "z": -0.73,
+              "impact": 0.0124
+            }
+          ]
+        },
+        {
+          "key": "growth",
+          "name": "成长",
+          "exposure": 0.062,
+          "port_z": 0.061,
+          "bm_z": -0.002,
+          "factor_ret_pct": -1.24,
+          "contrib_pp": -0.077,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "02359.HK",
+              "name": "药明康德",
+              "port_w": 0.0298,
+              "bm_w": 0.0096,
+              "z": 1.56,
+              "impact": 0.0315
+            },
+            {
+              "code": "00941.HK",
+              "name": "中国移动",
+              "port_w": 0.0022,
+              "bm_w": 0.0377,
+              "z": -0.63,
+              "impact": 0.0223
+            },
+            {
+              "code": "03308.HK",
+              "name": "中际旭创",
+              "port_w": 0.0107,
+              "bm_w": 0.0015,
+              "z": 2.35,
+              "impact": 0.0216
+            }
+          ]
+        },
+        {
+          "key": "value",
+          "name": "价值",
+          "exposure": -0.166,
+          "port_z": -0.167,
+          "bm_z": -0.001,
+          "factor_ret_pct": 1.88,
+          "contrib_pp": -0.312,
+          "cov_pct": 99.9,
+          "drivers": [
+            {
+              "code": "03988.HK",
+              "name": "中国银行",
+              "port_w": 0.0244,
+              "bm_w": 0.0,
+              "z": 1.01,
+              "impact": 0.0245
+            },
+            {
+              "code": "02359.HK",
+              "name": "药明康德",
+              "port_w": 0.0298,
+              "bm_w": 0.0096,
+              "z": -1.03,
+              "impact": -0.0208
+            },
+            {
+              "code": "00941.HK",
+              "name": "中国移动",
+              "port_w": 0.0022,
+              "bm_w": 0.0377,
+              "z": 0.43,
+              "impact": -0.0151
             }
           ]
         }
@@ -375,244 +385,215 @@
     },
     "p1_1": {
       "label": "p1_1",
-      "window": "2026-12-01 ~ 2026-12-24",
-      "bm_cov_pct": 99.8,
-      "total_contrib_pp": -0.45,
+      "window": "2026-12-01 ~ 2026-12-28 (BBG 1M)",
+      "bm_cov_pct": 100.0,
+      "total_contrib_pp": -0.25,
       "factors": [
-        {
-          "key": "quality",
-          "name": "质量",
-          "exposure": -0.135,
-          "port_z": -0.135,
-          "bm_z": -0.0,
-          "factor_ret_pct": -1.64,
-          "contrib_pp": 0.223,
-          "drivers": [
-            {
-              "code": "00700.HK",
-              "name": "腾讯控股",
-              "port_w": 0.0362,
-              "bm_w": 0.0749,
-              "z": -0.95,
-              "impact": 0.0367
-            },
-            {
-              "code": "02899.HK",
-              "name": "紫金矿业",
-              "port_w": 0.0438,
-              "bm_w": 0.0167,
-              "z": -1.05,
-              "impact": -0.0284
-            },
-            {
-              "code": "09987.HK",
-              "name": "百胜中国",
-              "port_w": 0.0048,
-              "bm_w": 0.0155,
-              "z": 2.48,
-              "impact": -0.0266
-            }
-          ]
-        },
         {
           "key": "value",
           "name": "价值",
-          "exposure": -0.014,
-          "port_z": -0.014,
-          "bm_z": 0.0,
-          "factor_ret_pct": -2.26,
-          "contrib_pp": 0.031,
+          "exposure": 0.218,
+          "port_z": 0.217,
+          "bm_z": -0.001,
+          "factor_ret_pct": 1.88,
+          "contrib_pp": 0.409,
+          "cov_pct": 99.9,
           "drivers": [
             {
-              "code": "00941.HK",
-              "name": "中国移动",
-              "port_w": 0.0,
-              "bm_w": 0.0368,
-              "z": -1.19,
-              "impact": 0.0438
-            },
-            {
-              "code": "02423.HK",
-              "name": "贝壳-W",
-              "port_w": 0.0298,
-              "bm_w": 0.0111,
-              "z": -1.26,
-              "impact": -0.0235
-            },
-            {
-              "code": "02899.HK",
-              "name": "紫金矿业",
-              "port_w": 0.0438,
-              "bm_w": 0.0167,
-              "z": 0.71,
-              "impact": 0.0193
-            }
-          ]
-        },
-        {
-          "key": "tech",
-          "name": "技术面",
-          "exposure": -0.082,
-          "port_z": -0.082,
-          "bm_z": 0.0,
-          "factor_ret_pct": -0.15,
-          "contrib_pp": 0.012,
-          "drivers": [
-            {
-              "code": "01810.HK",
-              "name": "小米集团-W",
-              "port_w": 0.0181,
-              "bm_w": 0.0506,
-              "z": 1.17,
-              "impact": -0.0381
-            },
-            {
-              "code": "02899.HK",
-              "name": "紫金矿业",
-              "port_w": 0.0438,
-              "bm_w": 0.0167,
-              "z": -1.14,
-              "impact": -0.0308
-            },
-            {
-              "code": "00992.HK",
-              "name": "联想集团",
-              "port_w": 0.0071,
-              "bm_w": 0.0148,
-              "z": -3.29,
-              "impact": 0.0256
-            }
-          ]
-        },
-        {
-          "key": "growth",
-          "name": "成长",
-          "exposure": -0.001,
-          "port_z": -0.001,
-          "bm_z": 0.0,
-          "factor_ret_pct": -1.36,
-          "contrib_pp": 0.001,
-          "drivers": [
-            {
-              "code": "00981.HK",
-              "name": "中芯国际",
-              "port_w": 0.0118,
-              "bm_w": 0.028,
-              "z": 3.1,
-              "impact": -0.05
-            },
-            {
-              "code": "01810.HK",
-              "name": "小米集团-W",
-              "port_w": 0.0181,
-              "bm_w": 0.0506,
-              "z": -0.94,
-              "impact": 0.0306
+              "code": "01378.HK",
+              "name": "中国宏桥",
+              "port_w": 0.0246,
+              "bm_w": 0.007,
+              "z": 2.4,
+              "impact": 0.0422
             },
             {
               "code": "00883.HK",
               "name": "中国海洋石油",
               "port_w": 0.0726,
-              "bm_w": 0.0417,
-              "z": -0.95,
-              "impact": -0.0294
-            }
-          ]
-        },
-        {
-          "key": "corp_act",
-          "name": "资本运作",
-          "exposure": -0.121,
-          "port_z": -0.121,
-          "bm_z": 0.0,
-          "factor_ret_pct": 0.17,
-          "contrib_pp": -0.021,
-          "drivers": [
-            {
-              "code": "01088.HK",
-              "name": "中国神华",
-              "port_w": 0.04,
-              "bm_w": 0.0147,
-              "z": 2.26,
-              "impact": 0.0572
+              "bm_w": 0.0429,
+              "z": 1.27,
+              "impact": 0.0377
             },
             {
-              "code": "00883.HK",
-              "name": "中国海洋石油",
-              "port_w": 0.0726,
-              "bm_w": 0.0417,
-              "z": -1.12,
-              "impact": -0.0346
-            },
-            {
-              "code": "03690.HK",
-              "name": "美团-W",
-              "port_w": 0.029,
-              "bm_w": 0.0445,
-              "z": 1.62,
-              "impact": -0.0251
+              "code": "01336.HK",
+              "name": "新华保险",
+              "port_w": 0.0128,
+              "bm_w": 0.0041,
+              "z": 3.26,
+              "impact": 0.0283
             }
           ]
         },
         {
           "key": "profit",
           "name": "盈利",
-          "exposure": -0.029,
-          "port_z": -0.029,
-          "bm_z": -0.0,
-          "factor_ret_pct": 0.77,
-          "contrib_pp": -0.022,
+          "exposure": 0.256,
+          "port_z": 0.258,
+          "bm_z": 0.001,
+          "factor_ret_pct": 0.59,
+          "contrib_pp": 0.152,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "00883.HK",
+              "name": "中国海洋石油",
+              "port_w": 0.0726,
+              "bm_w": 0.0429,
+              "z": 1.2,
+              "impact": 0.0355
+            },
+            {
+              "code": "00700.HK",
+              "name": "腾讯控股",
+              "port_w": 0.0362,
+              "bm_w": 0.0749,
+              "z": 0.86,
+              "impact": -0.0331
+            },
+            {
+              "code": "02899.HK",
+              "name": "紫金矿业",
+              "port_w": 0.0438,
+              "bm_w": 0.0161,
+              "z": 1.08,
+              "impact": 0.03
+            }
+          ]
+        },
+        {
+          "key": "growth",
+          "name": "成长",
+          "exposure": -0.024,
+          "port_z": -0.026,
+          "bm_z": -0.002,
+          "factor_ret_pct": -1.24,
+          "contrib_pp": 0.03,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "01088.HK",
+              "name": "中国神华",
+              "port_w": 0.04,
+              "bm_w": 0.0156,
+              "z": -1.64,
+              "impact": -0.0398
+            },
+            {
+              "code": "09992.HK",
+              "name": "泡泡玛特",
+              "port_w": 0.0209,
+              "bm_w": 0.0123,
+              "z": 3.5,
+              "impact": 0.0301
+            },
+            {
+              "code": "01530.HK",
+              "name": "三生制药",
+              "port_w": 0.0112,
+              "bm_w": 0.0028,
+              "z": 3.5,
+              "impact": 0.0293
+            }
+          ]
+        },
+        {
+          "key": "liq",
+          "name": "流动性",
+          "exposure": 0.077,
+          "port_z": 0.077,
+          "bm_z": 0.0,
+          "factor_ret_pct": 0.26,
+          "contrib_pp": 0.02,
+          "cov_pct": 99.8,
           "drivers": [
             {
               "code": "00700.HK",
               "name": "腾讯控股",
               "port_w": 0.0362,
               "bm_w": 0.0749,
-              "z": -1.17,
-              "impact": 0.0452
+              "z": 1.02,
+              "impact": -0.0395
+            },
+            {
+              "code": "01810.HK",
+              "name": "小米集团-W",
+              "port_w": 0.0181,
+              "bm_w": 0.0475,
+              "z": 1.02,
+              "impact": -0.0301
             },
             {
               "code": "00941.HK",
               "name": "中国移动",
               "port_w": 0.0,
-              "bm_w": 0.0368,
-              "z": 0.96,
-              "impact": -0.0352
+              "bm_w": 0.0377,
+              "z": 0.62,
+              "impact": -0.0234
+            }
+          ]
+        },
+        {
+          "key": "analyst",
+          "name": "分析师",
+          "exposure": -0.07,
+          "port_z": -0.066,
+          "bm_z": 0.005,
+          "factor_ret_pct": -0.15,
+          "contrib_pp": 0.011,
+          "cov_pct": 99.3,
+          "drivers": [
+            {
+              "code": "01919.HK",
+              "name": "中远海控",
+              "port_w": 0.0209,
+              "bm_w": 0.0056,
+              "z": -3.5,
+              "impact": -0.0538
             },
             {
-              "code": "01735.HK",
-              "name": "中环智算",
-              "port_w": 0.0125,
-              "bm_w": 0.0017,
-              "z": 2.48,
-              "impact": 0.0269
+              "code": "00902.HK",
+              "name": "华能国际电力股份",
+              "port_w": 0.0141,
+              "bm_w": 0.0026,
+              "z": -3.42,
+              "impact": -0.0396
+            },
+            {
+              "code": "02899.HK",
+              "name": "紫金矿业",
+              "port_w": 0.0438,
+              "bm_w": 0.0161,
+              "z": 1.26,
+              "impact": 0.0349
             }
           ]
         },
         {
           "key": "mom",
           "name": "动量",
-          "exposure": -0.035,
-          "port_z": -0.035,
+          "exposure": 0.0,
+          "port_z": 0.0,
           "bm_z": 0.0,
-          "factor_ret_pct": 1.13,
-          "contrib_pp": -0.039,
+          "factor_ret_pct": 7.41,
+          "contrib_pp": 0.001,
+          "cov_pct": 100.0,
           "drivers": [
             {
-              "code": "02899.HK",
-              "name": "紫金矿业",
-              "port_w": 0.0438,
-              "bm_w": 0.0167,
-              "z": -1.22,
-              "impact": -0.0331
+              "code": "00981.HK",
+              "name": "中芯国际",
+              "port_w": 0.0118,
+              "bm_w": 0.0278,
+              "z": -2.36,
+              "impact": 0.0376
             },
             {
-              "code": "00941.HK",
-              "name": "中国移动",
-              "port_w": 0.0,
-              "bm_w": 0.0368,
-              "z": 0.68,
-              "impact": -0.0249
+              "code": "01919.HK",
+              "name": "中远海控",
+              "port_w": 0.0209,
+              "bm_w": 0.0056,
+              "z": 1.57,
+              "impact": 0.0241
             },
             {
               "code": "00700.HK",
@@ -620,112 +601,151 @@
               "port_w": 0.0362,
               "bm_w": 0.0749,
               "z": -0.61,
-              "impact": 0.0236
+              "impact": 0.0237
             }
           ]
         },
         {
-          "key": "liq",
-          "name": "流动性",
-          "exposure": 0.093,
-          "port_z": 0.093,
-          "bm_z": 0.0,
-          "factor_ret_pct": -0.67,
-          "contrib_pp": -0.062,
+          "key": "quality",
+          "name": "质量",
+          "exposure": 0.066,
+          "port_z": 0.066,
+          "bm_z": -0.0,
+          "factor_ret_pct": -0.12,
+          "contrib_pp": -0.008,
+          "cov_pct": 100.0,
           "drivers": [
             {
-              "code": "00700.HK",
-              "name": "腾讯控股",
-              "port_w": 0.0362,
-              "bm_w": 0.0749,
-              "z": 1.01,
-              "impact": -0.0392
+              "code": "09999.HK",
+              "name": "网易",
+              "port_w": 0.0082,
+              "bm_w": 0.0368,
+              "z": 1.16,
+              "impact": -0.0331
             },
             {
-              "code": "01810.HK",
-              "name": "小米集团-W",
-              "port_w": 0.0181,
-              "bm_w": 0.0506,
-              "z": 1.01,
-              "impact": -0.033
+              "code": "03690.HK",
+              "name": "美团-W",
+              "port_w": 0.029,
+              "bm_w": 0.0468,
+              "z": -1.67,
+              "impact": 0.0295
             },
             {
               "code": "00883.HK",
               "name": "中国海洋石油",
               "port_w": 0.0726,
-              "bm_w": 0.0417,
-              "z": 0.75,
-              "impact": 0.0232
+              "bm_w": 0.0429,
+              "z": 0.8,
+              "impact": 0.0237
             }
           ]
         },
         {
-          "key": "analyst",
-          "name": "分析师",
-          "exposure": 0.092,
-          "port_z": 0.092,
+          "key": "corp_act",
+          "name": "资本运作",
+          "exposure": 0.146,
+          "port_z": 0.146,
           "bm_z": -0.0,
-          "factor_ret_pct": -1.59,
-          "contrib_pp": -0.146,
+          "factor_ret_pct": -0.18,
+          "contrib_pp": -0.026,
+          "cov_pct": 100.0,
           "drivers": [
             {
-              "code": "01810.HK",
-              "name": "小米集团-W",
-              "port_w": 0.0181,
-              "bm_w": 0.0506,
-              "z": -1.69,
-              "impact": 0.0551
+              "code": "01088.HK",
+              "name": "中国神华",
+              "port_w": 0.04,
+              "bm_w": 0.0156,
+              "z": 2.17,
+              "impact": 0.0529
             },
+            {
+              "code": "03690.HK",
+              "name": "美团-W",
+              "port_w": 0.029,
+              "bm_w": 0.0468,
+              "z": 1.7,
+              "impact": -0.0302
+            },
+            {
+              "code": "01109.HK",
+              "name": "华润置地",
+              "port_w": 0.0298,
+              "bm_w": 0.0104,
+              "z": -1.54,
+              "impact": -0.0298
+            }
+          ]
+        },
+        {
+          "key": "tech",
+          "name": "技术面",
+          "exposure": -0.124,
+          "port_z": -0.124,
+          "bm_z": -0.0,
+          "factor_ret_pct": 1.01,
+          "contrib_pp": -0.125,
+          "cov_pct": 100.0,
+          "drivers": [
             {
               "code": "09999.HK",
               "name": "网易",
               "port_w": 0.0082,
-              "bm_w": 0.0346,
-              "z": -1.56,
-              "impact": 0.0414
+              "bm_w": 0.0368,
+              "z": -2.21,
+              "impact": 0.0633
             },
             {
-              "code": "00981.HK",
-              "name": "中芯国际",
-              "port_w": 0.0118,
-              "bm_w": 0.028,
-              "z": 1.65,
-              "impact": -0.0267
+              "code": "01735.HK",
+              "name": "中环智算",
+              "port_w": 0.0125,
+              "bm_w": 0.0017,
+              "z": 2.08,
+              "impact": 0.0225
+            },
+            {
+              "code": "01109.HK",
+              "name": "华润置地",
+              "port_w": 0.0298,
+              "bm_w": 0.0104,
+              "z": -1.05,
+              "impact": -0.0203
             }
           ]
         },
         {
           "key": "low_vol",
           "name": "低波风险",
-          "exposure": 0.174,
-          "port_z": 0.176,
-          "bm_z": 0.002,
-          "factor_ret_pct": -2.45,
-          "contrib_pp": -0.427,
+          "exposure": 0.184,
+          "port_z": 0.185,
+          "bm_z": 0.0,
+          "factor_ret_pct": -3.86,
+          "contrib_pp": -0.713,
+          "cov_pct": 100.0,
           "drivers": [
             {
               "code": "00941.HK",
               "name": "中国移动",
               "port_w": 0.0,
-              "bm_w": 0.0368,
-              "z": 1.39,
-              "impact": -0.0513
+              "bm_w": 0.0377,
+              "z": 1.48,
+              "impact": -0.0557
             },
             {
               "code": "00883.HK",
               "name": "中国海洋石油",
               "port_w": 0.0726,
-              "bm_w": 0.0417,
-              "z": 0.93,
-              "impact": 0.0288
+              "bm_w": 0.0429,
+              "z": 1.09,
+              "impact": 0.0324
             },
             {
-              "code": "00992.HK",
-              "name": "联想集团",
-              "port_w": 0.0071,
-              "bm_w": 0.0148,
-              "z": -2.35,
-              "impact": 0.0183
+              "code": "09999.HK",
+              "name": "网易",
+              "port_w": 0.0082,
+              "bm_w": 0.0368,
+              "z": -0.81,
+              "impact": 0.0233
             }
           ]
         }
@@ -733,357 +753,367 @@
     },
     "p1_2": {
       "label": "p1_2",
-      "window": "2026-12-01 ~ 2026-12-24",
-      "bm_cov_pct": 99.8,
-      "total_contrib_pp": 0.14,
+      "window": "2026-12-01 ~ 2026-12-28 (BBG 1M)",
+      "bm_cov_pct": 100.0,
+      "total_contrib_pp": -0.36,
       "factors": [
-        {
-          "key": "value",
-          "name": "价值",
-          "exposure": -0.174,
-          "port_z": -0.174,
-          "bm_z": 0.0,
-          "factor_ret_pct": -2.26,
-          "contrib_pp": 0.393,
-          "drivers": [
-            {
-              "code": "03988.HK",
-              "name": "中国银行",
-              "port_w": 0.0311,
-              "bm_w": 0.0,
-              "z": -1.15,
-              "impact": -0.0358
-            },
-            {
-              "code": "03692.HK",
-              "name": "翰森制药",
-              "port_w": 0.0373,
-              "bm_w": 0.0069,
-              "z": -1.13,
-              "impact": -0.0345
-            },
-            {
-              "code": "02328.HK",
-              "name": "中国财险",
-              "port_w": 0.0128,
-              "bm_w": 0.0,
-              "z": -1.4,
-              "impact": -0.0179
-            }
-          ]
-        },
         {
           "key": "mom",
           "name": "动量",
-          "exposure": 0.114,
-          "port_z": 0.114,
+          "exposure": 0.045,
+          "port_z": 0.045,
           "bm_z": 0.0,
-          "factor_ret_pct": 1.13,
-          "contrib_pp": 0.129,
+          "factor_ret_pct": 7.41,
+          "contrib_pp": 0.332,
+          "cov_pct": 100.0,
           "drivers": [
             {
               "code": "09987.HK",
               "name": "百胜中国",
               "port_w": 0.003,
-              "bm_w": 0.0155,
-              "z": 2.05,
-              "impact": -0.0257
+              "bm_w": 0.0154,
+              "z": 1.33,
+              "impact": -0.0164
+            },
+            {
+              "code": "00425.HK",
+              "name": "敏实集团",
+              "port_w": 0.0186,
+              "bm_w": 0.0023,
+              "z": 0.95,
+              "impact": 0.0156
             },
             {
               "code": "03988.HK",
               "name": "中国银行",
               "port_w": 0.0311,
               "bm_w": 0.0,
-              "z": 0.79,
-              "impact": 0.0245
-            },
-            {
-              "code": "03692.HK",
-              "name": "翰森制药",
-              "port_w": 0.0373,
-              "bm_w": 0.0069,
-              "z": 0.54,
-              "impact": 0.0164
-            }
-          ]
-        },
-        {
-          "key": "analyst",
-          "name": "分析师",
-          "exposure": -0.073,
-          "port_z": -0.073,
-          "bm_z": -0.0,
-          "factor_ret_pct": -1.59,
-          "contrib_pp": 0.116,
-          "drivers": [
-            {
-              "code": "03692.HK",
-              "name": "翰森制药",
-              "port_w": 0.0373,
-              "bm_w": 0.0069,
-              "z": 0.96,
-              "impact": 0.0292
-            },
-            {
-              "code": "09999.HK",
-              "name": "网易",
-              "port_w": 0.0483,
-              "bm_w": 0.0346,
-              "z": -1.56,
-              "impact": -0.0214
-            },
-            {
-              "code": "01810.HK",
-              "name": "小米集团-W",
-              "port_w": 0.0392,
-              "bm_w": 0.0506,
-              "z": -1.69,
-              "impact": 0.0194
+              "z": 0.49,
+              "impact": 0.0153
             }
           ]
         },
         {
           "key": "profit",
           "name": "盈利",
-          "exposure": 0.112,
-          "port_z": 0.112,
-          "bm_z": -0.0,
-          "factor_ret_pct": 0.77,
-          "contrib_pp": 0.087,
-          "drivers": [
-            {
-              "code": "03988.HK",
-              "name": "中国银行",
-              "port_w": 0.0311,
-              "bm_w": 0.0,
-              "z": 0.96,
-              "impact": 0.0297
-            },
-            {
-              "code": "03899.HK",
-              "name": "中集安瑞科",
-              "port_w": 0.0248,
-              "bm_w": 0.0007,
-              "z": 0.96,
-              "impact": 0.0231
-            },
-            {
-              "code": "01038.HK",
-              "name": "长江基建集团",
-              "port_w": 0.0099,
-              "bm_w": 0.0,
-              "z": 2.17,
-              "impact": 0.0215
-            }
-          ]
-        },
-        {
-          "key": "corp_act",
-          "name": "资本运作",
-          "exposure": -0.088,
-          "port_z": -0.088,
-          "bm_z": 0.0,
-          "factor_ret_pct": 0.17,
-          "contrib_pp": -0.015,
-          "drivers": [
-            {
-              "code": "03988.HK",
-              "name": "中国银行",
-              "port_w": 0.0311,
-              "bm_w": 0.0,
-              "z": 0.94,
-              "impact": 0.0291
-            },
-            {
-              "code": "03899.HK",
-              "name": "中集安瑞科",
-              "port_w": 0.0248,
-              "bm_w": 0.0007,
-              "z": -1.17,
-              "impact": -0.0283
-            },
-            {
-              "code": "00425.HK",
-              "name": "敏实集团",
-              "port_w": 0.0186,
-              "bm_w": 0.002,
-              "z": 1.68,
-              "impact": 0.0279
-            }
-          ]
-        },
-        {
-          "key": "tech",
-          "name": "技术面",
-          "exposure": 0.119,
-          "port_z": 0.119,
-          "bm_z": 0.0,
-          "factor_ret_pct": -0.15,
-          "contrib_pp": -0.017,
-          "drivers": [
-            {
-              "code": "00992.HK",
-              "name": "联想集团",
-              "port_w": 0.0086,
-              "bm_w": 0.0148,
-              "z": -3.29,
-              "impact": 0.0205
-            },
-            {
-              "code": "09987.HK",
-              "name": "百胜中国",
-              "port_w": 0.003,
-              "bm_w": 0.0155,
-              "z": 1.63,
-              "impact": -0.0204
-            },
-            {
-              "code": "03988.HK",
-              "name": "中国银行",
-              "port_w": 0.0311,
-              "bm_w": 0.0,
-              "z": 0.65,
-              "impact": 0.0203
-            }
-          ]
-        },
-        {
-          "key": "liq",
-          "name": "流动性",
-          "exposure": 0.043,
-          "port_z": 0.043,
-          "bm_z": 0.0,
-          "factor_ret_pct": -0.67,
-          "contrib_pp": -0.029,
-          "drivers": [
-            {
-              "code": "03899.HK",
-              "name": "中集安瑞科",
-              "port_w": 0.0248,
-              "bm_w": 0.0007,
-              "z": -2.37,
-              "impact": -0.0572
-            },
-            {
-              "code": "00087.HK",
-              "name": "太古股份公司B",
-              "port_w": 0.0161,
-              "bm_w": 0.0014,
-              "z": -2.35,
-              "impact": -0.0345
-            },
-            {
-              "code": "02378.HK",
-              "name": "保诚",
-              "port_w": 0.0106,
-              "bm_w": 0.0,
-              "z": -2.86,
-              "impact": -0.0303
-            }
-          ]
-        },
-        {
-          "key": "growth",
-          "name": "成长",
-          "exposure": 0.025,
-          "port_z": 0.025,
-          "bm_z": 0.0,
-          "factor_ret_pct": -1.36,
-          "contrib_pp": -0.033,
+          "exposure": 0.21,
+          "port_z": 0.211,
+          "bm_z": 0.001,
+          "factor_ret_pct": 0.59,
+          "contrib_pp": 0.125,
+          "cov_pct": 100.0,
           "drivers": [
             {
               "code": "03692.HK",
               "name": "翰森制药",
               "port_w": 0.0373,
-              "bm_w": 0.0069,
-              "z": 0.91,
-              "impact": 0.0278
-            },
-            {
-              "code": "00857.HK",
-              "name": "中国石油股份",
-              "port_w": 0.0226,
-              "bm_w": 0.0,
-              "z": -1.21,
-              "impact": -0.0274
-            },
-            {
-              "code": "01801.HK",
-              "name": "信达生物",
-              "port_w": 0.0061,
-              "bm_w": 0.0167,
-              "z": 1.66,
-              "impact": -0.0176
-            }
-          ]
-        },
-        {
-          "key": "quality",
-          "name": "质量",
-          "exposure": 0.08,
-          "port_z": 0.08,
-          "bm_z": -0.0,
-          "factor_ret_pct": -1.64,
-          "contrib_pp": -0.131,
-          "drivers": [
-            {
-              "code": "09987.HK",
-              "name": "百胜中国",
-              "port_w": 0.003,
-              "bm_w": 0.0155,
-              "z": 2.48,
-              "impact": -0.0311
-            },
-            {
-              "code": "01038.HK",
-              "name": "长江基建集团",
-              "port_w": 0.0099,
-              "bm_w": 0.0,
-              "z": 2.39,
-              "impact": 0.0237
-            },
-            {
-              "code": "03988.HK",
-              "name": "中国银行",
-              "port_w": 0.0311,
-              "bm_w": 0.0,
-              "z": 0.73,
-              "impact": 0.0226
-            }
-          ]
-        },
-        {
-          "key": "low_vol",
-          "name": "低波风险",
-          "exposure": 0.147,
-          "port_z": 0.149,
-          "bm_z": 0.002,
-          "factor_ret_pct": -2.45,
-          "contrib_pp": -0.361,
-          "drivers": [
-            {
-              "code": "03988.HK",
-              "name": "中国银行",
-              "port_w": 0.0311,
-              "bm_w": 0.0,
-              "z": 1.13,
-              "impact": 0.0351
-            },
-            {
-              "code": "09926.HK",
-              "name": "康方生物",
-              "port_w": 0.0,
-              "bm_w": 0.0063,
-              "z": -3.43,
-              "impact": 0.0215
+              "bm_w": 0.0065,
+              "z": 1.04,
+              "impact": 0.0322
             },
             {
               "code": "02259.HK",
               "name": "紫金黄金国际",
               "port_w": 0.0151,
               "bm_w": 0.0,
-              "z": -1.24,
-              "impact": -0.0188
+              "z": 1.87,
+              "impact": 0.0283
+            },
+            {
+              "code": "03690.HK",
+              "name": "美团-W",
+              "port_w": 0.0331,
+              "bm_w": 0.0468,
+              "z": -1.68,
+              "impact": 0.0229
+            }
+          ]
+        },
+        {
+          "key": "growth",
+          "name": "成长",
+          "exposure": -0.032,
+          "port_z": -0.034,
+          "bm_z": -0.002,
+          "factor_ret_pct": -1.24,
+          "contrib_pp": 0.04,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "09992.HK",
+              "name": "泡泡玛特",
+              "port_w": 0.0222,
+              "bm_w": 0.0123,
+              "z": 3.5,
+              "impact": 0.0347
+            },
+            {
+              "code": "02259.HK",
+              "name": "紫金黄金国际",
+              "port_w": 0.0151,
+              "bm_w": 0.0,
+              "z": 2.19,
+              "impact": 0.0331
+            },
+            {
+              "code": "00857.HK",
+              "name": "中国石油股份",
+              "port_w": 0.0226,
+              "bm_w": 0.0,
+              "z": -0.74,
+              "impact": -0.0167
+            }
+          ]
+        },
+        {
+          "key": "liq",
+          "name": "流动性",
+          "exposure": 0.036,
+          "port_z": 0.036,
+          "bm_z": 0.0,
+          "factor_ret_pct": 0.26,
+          "contrib_pp": 0.009,
+          "cov_pct": 99.8,
+          "drivers": [
+            {
+              "code": "03899.HK",
+              "name": "中集安瑞科",
+              "port_w": 0.0248,
+              "bm_w": 0.0007,
+              "z": -2.34,
+              "impact": -0.0566
+            },
+            {
+              "code": "00087.HK",
+              "name": "太古股份公司B",
+              "port_w": 0.0161,
+              "bm_w": 0.0014,
+              "z": -2.79,
+              "impact": -0.0407
+            },
+            {
+              "code": "02378.HK",
+              "name": "保诚",
+              "port_w": 0.0106,
+              "bm_w": 0.0,
+              "z": -3.24,
+              "impact": -0.0344
+            }
+          ]
+        },
+        {
+          "key": "analyst",
+          "name": "分析师",
+          "exposure": 0.046,
+          "port_z": 0.05,
+          "bm_z": 0.005,
+          "factor_ret_pct": -0.15,
+          "contrib_pp": -0.007,
+          "cov_pct": 99.3,
+          "drivers": [
+            {
+              "code": "00087.HK",
+              "name": "太古股份公司B",
+              "port_w": 0.0161,
+              "bm_w": 0.0014,
+              "z": -3.5,
+              "impact": -0.0512
+            },
+            {
+              "code": "03692.HK",
+              "name": "翰森制药",
+              "port_w": 0.0373,
+              "bm_w": 0.0065,
+              "z": 0.78,
+              "impact": 0.0241
+            },
+            {
+              "code": "09992.HK",
+              "name": "泡泡玛特",
+              "port_w": 0.0222,
+              "bm_w": 0.0123,
+              "z": -2.14,
+              "impact": -0.0212
+            }
+          ]
+        },
+        {
+          "key": "corp_act",
+          "name": "资本运作",
+          "exposure": 0.078,
+          "port_z": 0.078,
+          "bm_z": -0.0,
+          "factor_ret_pct": -0.18,
+          "contrib_pp": -0.014,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "03692.HK",
+              "name": "翰森制药",
+              "port_w": 0.0373,
+              "bm_w": 0.0065,
+              "z": -1.38,
+              "impact": -0.0426
+            },
+            {
+              "code": "00857.HK",
+              "name": "中国石油股份",
+              "port_w": 0.0226,
+              "bm_w": 0.0,
+              "z": 1.56,
+              "impact": 0.0352
+            },
+            {
+              "code": "02259.HK",
+              "name": "紫金黄金国际",
+              "port_w": 0.0151,
+              "bm_w": 0.0,
+              "z": -1.96,
+              "impact": -0.0296
+            }
+          ]
+        },
+        {
+          "key": "quality",
+          "name": "质量",
+          "exposure": 0.142,
+          "port_z": 0.142,
+          "bm_z": -0.0,
+          "factor_ret_pct": -0.12,
+          "contrib_pp": -0.017,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "03988.HK",
+              "name": "中国银行",
+              "port_w": 0.0311,
+              "bm_w": 0.0,
+              "z": -1.8,
+              "impact": -0.0558
+            },
+            {
+              "code": "03692.HK",
+              "name": "翰森制药",
+              "port_w": 0.0373,
+              "bm_w": 0.0065,
+              "z": 1.4,
+              "impact": 0.0433
+            },
+            {
+              "code": "02259.HK",
+              "name": "紫金黄金国际",
+              "port_w": 0.0151,
+              "bm_w": 0.0,
+              "z": 2.12,
+              "impact": 0.032
+            }
+          ]
+        },
+        {
+          "key": "value",
+          "name": "价值",
+          "exposure": -0.042,
+          "port_z": -0.043,
+          "bm_z": -0.001,
+          "factor_ret_pct": 1.88,
+          "contrib_pp": -0.079,
+          "cov_pct": 99.9,
+          "drivers": [
+            {
+              "code": "00087.HK",
+              "name": "太古股份公司B",
+              "port_w": 0.0161,
+              "bm_w": 0.0014,
+              "z": 3.5,
+              "impact": 0.0512
+            },
+            {
+              "code": "03988.HK",
+              "name": "中国银行",
+              "port_w": 0.0311,
+              "bm_w": 0.0,
+              "z": 1.01,
+              "impact": 0.0312
+            },
+            {
+              "code": "03692.HK",
+              "name": "翰森制药",
+              "port_w": 0.0373,
+              "bm_w": 0.0065,
+              "z": -0.94,
+              "impact": -0.029
+            }
+          ]
+        },
+        {
+          "key": "tech",
+          "name": "技术面",
+          "exposure": -0.113,
+          "port_z": -0.113,
+          "bm_z": -0.0,
+          "factor_ret_pct": 1.01,
+          "contrib_pp": -0.115,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "03692.HK",
+              "name": "翰森制药",
+              "port_w": 0.0373,
+              "bm_w": 0.0065,
+              "z": 1.62,
+              "impact": 0.0499
+            },
+            {
+              "code": "09999.HK",
+              "name": "网易",
+              "port_w": 0.0483,
+              "bm_w": 0.0368,
+              "z": -2.21,
+              "impact": -0.0254
+            },
+            {
+              "code": "03899.HK",
+              "name": "中集安瑞科",
+              "port_w": 0.0248,
+              "bm_w": 0.0007,
+              "z": 0.88,
+              "impact": 0.0211
+            }
+          ]
+        },
+        {
+          "key": "low_vol",
+          "name": "低波风险",
+          "exposure": 0.165,
+          "port_z": 0.165,
+          "bm_z": 0.0,
+          "factor_ret_pct": -3.86,
+          "contrib_pp": -0.637,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "03988.HK",
+              "name": "中国银行",
+              "port_w": 0.0311,
+              "bm_w": 0.0,
+              "z": 1.17,
+              "impact": 0.0365
+            },
+            {
+              "code": "09926.HK",
+              "name": "康方生物",
+              "port_w": 0.0,
+              "bm_w": 0.0064,
+              "z": -3.2,
+              "impact": 0.0204
+            },
+            {
+              "code": "01548.HK",
+              "name": "金斯瑞生物科技",
+              "port_w": 0.0,
+              "bm_w": 0.0056,
+              "z": -3.33,
+              "impact": 0.0186
             }
           ]
         }
@@ -1091,357 +1121,367 @@
     },
     "p1_3": {
       "label": "p1_3",
-      "window": "2026-12-01 ~ 2026-12-24",
-      "bm_cov_pct": 99.8,
-      "total_contrib_pp": 0.31,
+      "window": "2026-12-01 ~ 2026-12-28 (BBG 1M)",
+      "bm_cov_pct": 100.0,
+      "total_contrib_pp": 5.44,
       "factors": [
-        {
-          "key": "value",
-          "name": "价值",
-          "exposure": -0.326,
-          "port_z": -0.326,
-          "bm_z": 0.0,
-          "factor_ret_pct": -2.26,
-          "contrib_pp": 0.739,
-          "drivers": [
-            {
-              "code": "03986.HK",
-              "name": "兆易创新",
-              "port_w": 0.0299,
-              "bm_w": 0.0006,
-              "z": 3.37,
-              "impact": 0.0986
-            },
-            {
-              "code": "00100.HK",
-              "name": "MINIMAX-W",
-              "port_w": 0.0209,
-              "bm_w": 0.0001,
-              "z": 3.37,
-              "impact": 0.0699
-            },
-            {
-              "code": "09633.HK",
-              "name": "农夫山泉",
-              "port_w": 0.057,
-              "bm_w": 0.0102,
-              "z": -1.36,
-              "impact": -0.0637
-            }
-          ]
-        },
         {
           "key": "mom",
           "name": "动量",
-          "exposure": 0.538,
-          "port_z": 0.538,
-          "bm_z": 0.0,
-          "factor_ret_pct": 1.13,
-          "contrib_pp": 0.608,
+          "exposure": 0.715,
+          "port_z": 0.715,
+          "bm_z": -0.0,
+          "factor_ret_pct": 7.41,
+          "contrib_pp": 5.295,
+          "cov_pct": 100.0,
           "drivers": [
             {
-              "code": "02319.HK",
-              "name": "蒙牛乳业",
-              "port_w": 0.0506,
-              "bm_w": 0.0075,
-              "z": 2.22,
-              "impact": 0.0959
-            },
-            {
-              "code": "00291.HK",
-              "name": "华润啤酒",
-              "port_w": 0.051,
-              "bm_w": 0.0037,
-              "z": 1.49,
-              "impact": 0.0703
-            },
-            {
-              "code": "09987.HK",
-              "name": "百胜中国",
-              "port_w": 0.0493,
-              "bm_w": 0.0155,
-              "z": 2.05,
-              "impact": 0.0692
-            }
-          ]
-        },
-        {
-          "key": "low_vol",
-          "name": "低波风险",
-          "exposure": -0.131,
-          "port_z": -0.129,
-          "bm_z": 0.002,
-          "factor_ret_pct": -2.45,
-          "contrib_pp": 0.321,
-          "drivers": [
-            {
-              "code": "01548.HK",
-              "name": "金斯瑞生物科技",
-              "port_w": 0.046,
-              "bm_w": 0.0051,
-              "z": -3.5,
-              "impact": -0.143
+              "code": "00268.HK",
+              "name": "金蝶国际",
+              "port_w": 0.0606,
+              "bm_w": 0.0033,
+              "z": 1.39,
+              "impact": 0.0798
             },
             {
               "code": "03986.HK",
               "name": "兆易创新",
               "port_w": 0.0299,
-              "bm_w": 0.0006,
-              "z": -2.64,
-              "impact": -0.0774
-            },
-            {
-              "code": "00100.HK",
-              "name": "MINIMAX-W",
-              "port_w": 0.0209,
-              "bm_w": 0.0001,
-              "z": -3.5,
-              "impact": -0.0727
-            }
-          ]
-        },
-        {
-          "key": "profit",
-          "name": "盈利",
-          "exposure": 0.237,
-          "port_z": 0.237,
-          "bm_z": -0.0,
-          "factor_ret_pct": 0.77,
-          "contrib_pp": 0.184,
-          "drivers": [
-            {
-              "code": "00700.HK",
-              "name": "腾讯控股",
-              "port_w": 0.0,
-              "bm_w": 0.0749,
-              "z": -1.17,
-              "impact": 0.0875
-            },
-            {
-              "code": "02162.HK",
-              "name": "康诺亚-B",
-              "port_w": 0.0593,
-              "bm_w": 0.0018,
-              "z": -1.17,
-              "impact": -0.0672
+              "bm_w": 0.0005,
+              "z": -2.69,
+              "impact": -0.0792
             },
             {
               "code": "01548.HK",
               "name": "金斯瑞生物科技",
               "port_w": 0.046,
-              "bm_w": 0.0051,
-              "z": 1.57,
-              "impact": 0.0639
-            }
-          ]
-        },
-        {
-          "key": "liq",
-          "name": "流动性",
-          "exposure": -0.119,
-          "port_z": -0.119,
-          "bm_z": 0.0,
-          "factor_ret_pct": -0.67,
-          "contrib_pp": 0.08,
-          "drivers": [
-            {
-              "code": "00700.HK",
-              "name": "腾讯控股",
-              "port_w": 0.0,
-              "bm_w": 0.0749,
-              "z": 1.01,
-              "impact": -0.0759
-            },
-            {
-              "code": "02162.HK",
-              "name": "康诺亚-B",
-              "port_w": 0.0593,
-              "bm_w": 0.0018,
-              "z": -0.93,
-              "impact": -0.0532
-            },
-            {
-              "code": "01810.HK",
-              "name": "小米集团-W",
-              "port_w": 0.0,
-              "bm_w": 0.0506,
-              "z": 1.01,
-              "impact": -0.0513
+              "bm_w": 0.0056,
+              "z": 1.89,
+              "impact": 0.0765
             }
           ]
         },
         {
           "key": "tech",
           "name": "技术面",
-          "exposure": 0.304,
-          "port_z": 0.304,
-          "bm_z": 0.0,
-          "factor_ret_pct": -0.15,
-          "contrib_pp": -0.044,
+          "exposure": 0.753,
+          "port_z": 0.753,
+          "bm_z": -0.0,
+          "factor_ret_pct": 1.01,
+          "contrib_pp": 0.763,
+          "cov_pct": 100.0,
           "drivers": [
+            {
+              "code": "02162.HK",
+              "name": "康诺亚-B",
+              "port_w": 0.0593,
+              "bm_w": 0.002,
+              "z": 2.56,
+              "impact": 0.1464
+            },
+            {
+              "code": "00268.HK",
+              "name": "金蝶国际",
+              "port_w": 0.0606,
+              "bm_w": 0.0033,
+              "z": 2.03,
+              "impact": 0.1165
+            },
+            {
+              "code": "01548.HK",
+              "name": "金斯瑞生物科技",
+              "port_w": 0.046,
+              "bm_w": 0.0056,
+              "z": 2.56,
+              "impact": 0.1032
+            }
+          ]
+        },
+        {
+          "key": "low_vol",
+          "name": "低波风险",
+          "exposure": -0.049,
+          "port_z": -0.049,
+          "bm_z": 0.0,
+          "factor_ret_pct": -3.86,
+          "contrib_pp": 0.189,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "01548.HK",
+              "name": "金斯瑞生物科技",
+              "port_w": 0.046,
+              "bm_w": 0.0056,
+              "z": -3.33,
+              "impact": -0.1344
+            },
             {
               "code": "03986.HK",
               "name": "兆易创新",
               "port_w": 0.0299,
-              "bm_w": 0.0006,
-              "z": -2.66,
-              "impact": -0.0778
+              "bm_w": 0.0005,
+              "z": -2.61,
+              "impact": -0.0766
             },
             {
               "code": "00100.HK",
               "name": "MINIMAX-W",
               "port_w": 0.0209,
-              "bm_w": 0.0001,
+              "bm_w": 0.0003,
               "z": -3.5,
-              "impact": -0.0727
-            },
-            {
-              "code": "02319.HK",
-              "name": "蒙牛乳业",
-              "port_w": 0.0506,
-              "bm_w": 0.0075,
-              "z": 1.63,
-              "impact": 0.0704
+              "impact": -0.0722
             }
           ]
         },
         {
           "key": "corp_act",
           "name": "资本运作",
-          "exposure": -0.349,
-          "port_z": -0.349,
-          "bm_z": 0.0,
-          "factor_ret_pct": 0.17,
-          "contrib_pp": -0.059,
+          "exposure": -0.001,
+          "port_z": -0.001,
+          "bm_z": -0.0,
+          "factor_ret_pct": -0.18,
+          "contrib_pp": 0.0,
+          "cov_pct": 100.0,
           "drivers": [
             {
-              "code": "00268.HK",
-              "name": "金蝶国际",
-              "port_w": 0.0606,
-              "bm_w": 0.003,
-              "z": -1.77,
-              "impact": -0.102
+              "code": "02319.HK",
+              "name": "蒙牛乳业",
+              "port_w": 0.0506,
+              "bm_w": 0.0074,
+              "z": 2.32,
+              "impact": 0.1006
             },
             {
               "code": "03690.HK",
               "name": "美团-W",
               "port_w": 0.0034,
-              "bm_w": 0.0445,
-              "z": 1.62,
-              "impact": -0.0666
+              "bm_w": 0.0468,
+              "z": 1.7,
+              "impact": -0.0738
             },
             {
-              "code": "01548.HK",
-              "name": "金斯瑞生物科技",
-              "port_w": 0.046,
-              "bm_w": 0.0051,
-              "z": -1.42,
-              "impact": -0.0578
-            }
-          ]
-        },
-        {
-          "key": "growth",
-          "name": "成长",
-          "exposure": 0.112,
-          "port_z": 0.112,
-          "bm_z": 0.0,
-          "factor_ret_pct": -1.36,
-          "contrib_pp": -0.152,
-          "drivers": [
-            {
-              "code": "00981.HK",
-              "name": "中芯国际",
-              "port_w": 0.0,
-              "bm_w": 0.028,
-              "z": 3.1,
-              "impact": -0.0866
-            },
-            {
-              "code": "02162.HK",
-              "name": "康诺亚-B",
-              "port_w": 0.0593,
-              "bm_w": 0.0018,
-              "z": 1.48,
-              "impact": 0.0852
-            },
-            {
-              "code": "06160.HK",
-              "name": "百济神州",
-              "port_w": 0.0629,
-              "bm_w": 0.0325,
-              "z": 1.85,
-              "impact": 0.0561
+              "code": "03808.HK",
+              "name": "中国重汽",
+              "port_w": 0.036,
+              "bm_w": 0.0035,
+              "z": -2.11,
+              "impact": -0.0684
             }
           ]
         },
         {
           "key": "analyst",
           "name": "分析师",
-          "exposure": 0.157,
-          "port_z": 0.157,
-          "bm_z": -0.0,
-          "factor_ret_pct": -1.59,
-          "contrib_pp": -0.251,
+          "exposure": 0.117,
+          "port_z": 0.122,
+          "bm_z": 0.005,
+          "factor_ret_pct": -0.15,
+          "contrib_pp": -0.018,
+          "cov_pct": 99.3,
           "drivers": [
-            {
-              "code": "01810.HK",
-              "name": "小米集团-W",
-              "port_w": 0.0,
-              "bm_w": 0.0506,
-              "z": -1.69,
-              "impact": 0.0857
-            },
             {
               "code": "00700.HK",
               "name": "腾讯控股",
               "port_w": 0.0,
               "bm_w": 0.0749,
-              "z": -0.67,
-              "impact": 0.0504
+              "z": 0.59,
+              "impact": -0.0444
             },
             {
               "code": "02162.HK",
               "name": "康诺亚-B",
               "port_w": 0.0593,
-              "bm_w": 0.0018,
-              "z": 0.85,
-              "impact": 0.0489
+              "bm_w": 0.002,
+              "z": 0.64,
+              "impact": 0.0368
+            },
+            {
+              "code": "01810.HK",
+              "name": "小米集团-W",
+              "port_w": 0.0,
+              "bm_w": 0.0475,
+              "z": -0.73,
+              "impact": 0.0346
+            }
+          ]
+        },
+        {
+          "key": "liq",
+          "name": "流动性",
+          "exposure": -0.104,
+          "port_z": -0.104,
+          "bm_z": 0.0,
+          "factor_ret_pct": 0.26,
+          "contrib_pp": -0.027,
+          "cov_pct": 99.8,
+          "drivers": [
+            {
+              "code": "00700.HK",
+              "name": "腾讯控股",
+              "port_w": 0.0,
+              "bm_w": 0.0749,
+              "z": 1.02,
+              "impact": -0.0765
+            },
+            {
+              "code": "02883.HK",
+              "name": "中海油田服务",
+              "port_w": 0.0321,
+              "bm_w": 0.0015,
+              "z": -1.62,
+              "impact": -0.0496
+            },
+            {
+              "code": "01810.HK",
+              "name": "小米集团-W",
+              "port_w": 0.0,
+              "bm_w": 0.0475,
+              "z": 1.02,
+              "impact": -0.0485
             }
           ]
         },
         {
           "key": "quality",
           "name": "质量",
-          "exposure": 0.679,
-          "port_z": 0.679,
+          "exposure": 0.28,
+          "port_z": 0.28,
           "bm_z": -0.0,
-          "factor_ret_pct": -1.64,
-          "contrib_pp": -1.116,
+          "factor_ret_pct": -0.12,
+          "contrib_pp": -0.034,
+          "cov_pct": 100.0,
           "drivers": [
+            {
+              "code": "09633.HK",
+              "name": "农夫山泉",
+              "port_w": 0.057,
+              "bm_w": 0.0107,
+              "z": 2.23,
+              "impact": 0.1032
+            },
+            {
+              "code": "03690.HK",
+              "name": "美团-W",
+              "port_w": 0.0034,
+              "bm_w": 0.0468,
+              "z": -1.67,
+              "impact": 0.0722
+            },
+            {
+              "code": "01548.HK",
+              "name": "金斯瑞生物科技",
+              "port_w": 0.046,
+              "bm_w": 0.0056,
+              "z": -1.42,
+              "impact": -0.0575
+            }
+          ]
+        },
+        {
+          "key": "growth",
+          "name": "成长",
+          "exposure": 0.038,
+          "port_z": 0.036,
+          "bm_z": -0.002,
+          "factor_ret_pct": -1.24,
+          "contrib_pp": -0.047,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "00268.HK",
+              "name": "金蝶国际",
+              "port_w": 0.0606,
+              "bm_w": 0.0033,
+              "z": 0.94,
+              "impact": 0.054
+            },
             {
               "code": "02319.HK",
               "name": "蒙牛乳业",
               "port_w": 0.0506,
-              "bm_w": 0.0075,
-              "z": 2.48,
-              "impact": 0.107
+              "bm_w": 0.0074,
+              "z": 1.14,
+              "impact": 0.0493
             },
             {
               "code": "00291.HK",
               "name": "华润啤酒",
               "port_w": 0.051,
-              "bm_w": 0.0037,
-              "z": 1.83,
-              "impact": 0.0864
+              "bm_w": 0.0042,
+              "z": -0.98,
+              "impact": -0.0461
+            }
+          ]
+        },
+        {
+          "key": "profit",
+          "name": "盈利",
+          "exposure": -0.148,
+          "port_z": -0.147,
+          "bm_z": 0.001,
+          "factor_ret_pct": 0.59,
+          "contrib_pp": -0.088,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "02162.HK",
+              "name": "康诺亚-B",
+              "port_w": 0.0593,
+              "bm_w": 0.002,
+              "z": -2.45,
+              "impact": -0.1406
             },
             {
-              "code": "09987.HK",
-              "name": "百胜中国",
-              "port_w": 0.0493,
-              "bm_w": 0.0155,
-              "z": 2.48,
-              "impact": 0.0838
+              "code": "01548.HK",
+              "name": "金斯瑞生物科技",
+              "port_w": 0.046,
+              "bm_w": 0.0056,
+              "z": -2.24,
+              "impact": -0.0904
+            },
+            {
+              "code": "09633.HK",
+              "name": "农夫山泉",
+              "port_w": 0.057,
+              "bm_w": 0.0107,
+              "z": 1.87,
+              "impact": 0.0868
+            }
+          ]
+        },
+        {
+          "key": "value",
+          "name": "价值",
+          "exposure": -0.317,
+          "port_z": -0.318,
+          "bm_z": -0.001,
+          "factor_ret_pct": 1.88,
+          "contrib_pp": -0.596,
+          "cov_pct": 99.9,
+          "drivers": [
+            {
+              "code": "00268.HK",
+              "name": "金蝶国际",
+              "port_w": 0.0606,
+              "bm_w": 0.0033,
+              "z": -1.1,
+              "impact": -0.0632
+            },
+            {
+              "code": "02162.HK",
+              "name": "康诺亚-B",
+              "port_w": 0.0593,
+              "bm_w": 0.002,
+              "z": -1.01,
+              "impact": -0.0577
+            },
+            {
+              "code": "00883.HK",
+              "name": "中国海洋石油",
+              "port_w": 0.0767,
+              "bm_w": 0.0429,
+              "z": 1.27,
+              "impact": 0.043
             }
           ]
         }
@@ -1449,357 +1489,367 @@
     },
     "p1_4": {
       "label": "p1_4",
-      "window": "2026-12-01 ~ 2026-12-24",
-      "bm_cov_pct": 99.8,
-      "total_contrib_pp": 0.18,
+      "window": "2026-12-01 ~ 2026-12-28 (BBG 1M)",
+      "bm_cov_pct": 100.0,
+      "total_contrib_pp": 1.24,
       "factors": [
-        {
-          "key": "value",
-          "name": "价值",
-          "exposure": -0.139,
-          "port_z": -0.139,
-          "bm_z": 0.0,
-          "factor_ret_pct": -2.26,
-          "contrib_pp": 0.314,
-          "drivers": [
-            {
-              "code": "00941.HK",
-              "name": "中国移动",
-              "port_w": 0.0,
-              "bm_w": 0.0368,
-              "z": -1.19,
-              "impact": 0.0438
-            },
-            {
-              "code": "00177.HK",
-              "name": "江苏宁沪高速公路",
-              "port_w": 0.0331,
-              "bm_w": 0.0014,
-              "z": -0.99,
-              "impact": -0.0314
-            },
-            {
-              "code": "02513.HK",
-              "name": "智谱",
-              "port_w": 0.0088,
-              "bm_w": 0.0006,
-              "z": 3.37,
-              "impact": 0.0273
-            }
-          ]
-        },
         {
           "key": "mom",
           "name": "动量",
-          "exposure": 0.14,
-          "port_z": 0.14,
+          "exposure": 0.227,
+          "port_z": 0.227,
           "bm_z": 0.0,
-          "factor_ret_pct": 1.13,
-          "contrib_pp": 0.158,
+          "factor_ret_pct": 7.41,
+          "contrib_pp": 1.679,
+          "cov_pct": 100.0,
           "drivers": [
             {
               "code": "00177.HK",
               "name": "江苏宁沪高速公路",
               "port_w": 0.0331,
-              "bm_w": 0.0014,
-              "z": 1.38,
-              "impact": 0.0437
-            },
-            {
-              "code": "09987.HK",
-              "name": "百胜中国",
-              "port_w": 0.0001,
-              "bm_w": 0.0155,
-              "z": 2.05,
-              "impact": -0.0316
-            },
-            {
-              "code": "06160.HK",
-              "name": "百济神州",
-              "port_w": 0.0466,
-              "bm_w": 0.0325,
-              "z": 1.99,
-              "impact": 0.0279
-            }
-          ]
-        },
-        {
-          "key": "profit",
-          "name": "盈利",
-          "exposure": 0.135,
-          "port_z": 0.135,
-          "bm_z": -0.0,
-          "factor_ret_pct": 0.77,
-          "contrib_pp": 0.104,
-          "drivers": [
-            {
-              "code": "00177.HK",
-              "name": "江苏宁沪高速公路",
-              "port_w": 0.0331,
-              "bm_w": 0.0014,
-              "z": 1.87,
-              "impact": 0.0592
-            },
-            {
-              "code": "00006.HK",
-              "name": "电能实业",
-              "port_w": 0.0161,
-              "bm_w": 0.0,
-              "z": 2.48,
-              "impact": 0.04
-            },
-            {
-              "code": "00941.HK",
-              "name": "中国移动",
-              "port_w": 0.0,
-              "bm_w": 0.0368,
-              "z": 0.96,
-              "impact": -0.0352
-            }
-          ]
-        },
-        {
-          "key": "analyst",
-          "name": "分析师",
-          "exposure": -0.034,
-          "port_z": -0.034,
-          "bm_z": -0.0,
-          "factor_ret_pct": -1.59,
-          "contrib_pp": 0.054,
-          "drivers": [
-            {
-              "code": "06618.HK",
-              "name": "京东健康",
-              "port_w": 0.0222,
-              "bm_w": 0.0049,
-              "z": -1.79,
-              "impact": -0.0309
-            },
-            {
-              "code": "09999.HK",
-              "name": "网易",
-              "port_w": 0.0529,
-              "bm_w": 0.0346,
-              "z": -1.56,
-              "impact": -0.0286
-            },
-            {
-              "code": "06160.HK",
-              "name": "百济神州",
-              "port_w": 0.0466,
-              "bm_w": 0.0325,
-              "z": 1.25,
-              "impact": 0.0175
-            }
-          ]
-        },
-        {
-          "key": "corp_act",
-          "name": "资本运作",
-          "exposure": 0.191,
-          "port_z": 0.191,
-          "bm_z": 0.0,
-          "factor_ret_pct": 0.17,
-          "contrib_pp": 0.033,
-          "drivers": [
-            {
-              "code": "03898.HK",
-              "name": "时代电气",
-              "port_w": 0.0182,
-              "bm_w": 0.0015,
-              "z": 2.78,
-              "impact": 0.0467
-            },
-            {
-              "code": "01088.HK",
-              "name": "中国神华",
-              "port_w": 0.03,
-              "bm_w": 0.0147,
-              "z": 2.26,
-              "impact": 0.0345
-            },
-            {
-              "code": "09992.HK",
-              "name": "泡泡玛特",
-              "port_w": 0.0,
-              "bm_w": 0.0121,
-              "z": -1.61,
-              "impact": 0.0196
-            }
-          ]
-        },
-        {
-          "key": "low_vol",
-          "name": "低波风险",
-          "exposure": -0.007,
-          "port_z": -0.005,
-          "bm_z": 0.002,
-          "factor_ret_pct": -2.45,
-          "contrib_pp": 0.017,
-          "drivers": [
-            {
-              "code": "00941.HK",
-              "name": "中国移动",
-              "port_w": 0.0,
-              "bm_w": 0.0368,
-              "z": 1.39,
-              "impact": -0.0513
-            },
-            {
-              "code": "00177.HK",
-              "name": "江苏宁沪高速公路",
-              "port_w": 0.0331,
-              "bm_w": 0.0014,
-              "z": 1.23,
-              "impact": 0.0391
-            },
-            {
-              "code": "02513.HK",
-              "name": "智谱",
-              "port_w": 0.0088,
-              "bm_w": 0.0006,
-              "z": -3.5,
-              "impact": -0.0284
-            }
-          ]
-        },
-        {
-          "key": "tech",
-          "name": "技术面",
-          "exposure": 0.1,
-          "port_z": 0.1,
-          "bm_z": 0.0,
-          "factor_ret_pct": -0.15,
-          "contrib_pp": -0.015,
-          "drivers": [
-            {
-              "code": "02513.HK",
-              "name": "智谱",
-              "port_w": 0.0088,
-              "bm_w": 0.0006,
-              "z": -3.21,
-              "impact": -0.0261
-            },
-            {
-              "code": "09987.HK",
-              "name": "百胜中国",
-              "port_w": 0.0001,
-              "bm_w": 0.0155,
-              "z": 1.63,
-              "impact": -0.0252
-            },
-            {
-              "code": "00177.HK",
-              "name": "江苏宁沪高速公路",
-              "port_w": 0.0331,
-              "bm_w": 0.0014,
-              "z": 0.67,
-              "impact": 0.0214
-            }
-          ]
-        },
-        {
-          "key": "growth",
-          "name": "成长",
-          "exposure": 0.026,
-          "port_z": 0.026,
-          "bm_z": 0.0,
-          "factor_ret_pct": -1.36,
-          "contrib_pp": -0.035,
-          "drivers": [
-            {
-              "code": "00177.HK",
-              "name": "江苏宁沪高速公路",
-              "port_w": 0.0331,
-              "bm_w": 0.0014,
-              "z": -1.11,
-              "impact": -0.0352
-            },
-            {
-              "code": "06160.HK",
-              "name": "百济神州",
-              "port_w": 0.0466,
-              "bm_w": 0.0325,
-              "z": 1.85,
-              "impact": 0.026
-            },
-            {
-              "code": "06618.HK",
-              "name": "京东健康",
-              "port_w": 0.0222,
-              "bm_w": 0.0049,
-              "z": -1.37,
-              "impact": -0.0237
-            }
-          ]
-        },
-        {
-          "key": "liq",
-          "name": "流动性",
-          "exposure": 0.193,
-          "port_z": 0.193,
-          "bm_z": 0.0,
-          "factor_ret_pct": -0.67,
-          "contrib_pp": -0.129,
-          "drivers": [
-            {
-              "code": "00177.HK",
-              "name": "江苏宁沪高速公路",
-              "port_w": 0.0331,
-              "bm_w": 0.0014,
-              "z": -2.0,
-              "impact": -0.0633
+              "bm_w": 0.0016,
+              "z": 1.31,
+              "impact": 0.0412
             },
             {
               "code": "01070.HK",
               "name": "TCL电子",
               "port_w": 0.0274,
               "bm_w": 0.0,
-              "z": -0.91,
-              "impact": -0.025
+              "z": 1.42,
+              "impact": 0.0388
             },
             {
-              "code": "02232.HK",
-              "name": "晶苑国际",
-              "port_w": 0.0117,
-              "bm_w": 0.0,
-              "z": -1.94,
-              "impact": -0.0226
+              "code": "06160.HK",
+              "name": "百济神州",
+              "port_w": 0.0466,
+              "bm_w": 0.0299,
+              "z": 1.86,
+              "impact": 0.031
             }
           ]
         },
         {
-          "key": "quality",
-          "name": "质量",
-          "exposure": 0.193,
-          "port_z": 0.193,
-          "bm_z": -0.0,
-          "factor_ret_pct": -1.64,
-          "contrib_pp": -0.318,
+          "key": "liq",
+          "name": "流动性",
+          "exposure": 0.22,
+          "port_z": 0.22,
+          "bm_z": 0.0,
+          "factor_ret_pct": 0.26,
+          "contrib_pp": 0.057,
+          "cov_pct": 99.8,
           "drivers": [
             {
               "code": "00177.HK",
               "name": "江苏宁沪高速公路",
               "port_w": 0.0331,
-              "bm_w": 0.0014,
-              "z": 2.0,
-              "impact": 0.0633
+              "bm_w": 0.0016,
+              "z": -1.15,
+              "impact": -0.0361
+            },
+            {
+              "code": "01070.HK",
+              "name": "TCL电子",
+              "port_w": 0.0274,
+              "bm_w": 0.0,
+              "z": -0.88,
+              "impact": -0.0241
+            },
+            {
+              "code": "00941.HK",
+              "name": "中国移动",
+              "port_w": 0.0,
+              "bm_w": 0.0377,
+              "z": 0.62,
+              "impact": -0.0234
+            }
+          ]
+        },
+        {
+          "key": "low_vol",
+          "name": "低波风险",
+          "exposure": -0.012,
+          "port_z": -0.011,
+          "bm_z": 0.0,
+          "factor_ret_pct": -3.86,
+          "contrib_pp": 0.045,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "00941.HK",
+              "name": "中国移动",
+              "port_w": 0.0,
+              "bm_w": 0.0377,
+              "z": 1.48,
+              "impact": -0.0557
+            },
+            {
+              "code": "00177.HK",
+              "name": "江苏宁沪高速公路",
+              "port_w": 0.0331,
+              "bm_w": 0.0016,
+              "z": 1.18,
+              "impact": 0.0371
+            },
+            {
+              "code": "02513.HK",
+              "name": "智谱",
+              "port_w": 0.0088,
+              "bm_w": 0.0007,
+              "z": -3.5,
+              "impact": -0.0282
+            }
+          ]
+        },
+        {
+          "key": "profit",
+          "name": "盈利",
+          "exposure": 0.075,
+          "port_z": 0.076,
+          "bm_z": 0.001,
+          "factor_ret_pct": 0.59,
+          "contrib_pp": 0.045,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "02359.HK",
+              "name": "药明康德",
+              "port_w": 0.0314,
+              "bm_w": 0.0096,
+              "z": 1.87,
+              "impact": 0.0409
+            },
+            {
+              "code": "02513.HK",
+              "name": "智谱",
+              "port_w": 0.0088,
+              "bm_w": 0.0007,
+              "z": -3.5,
+              "impact": -0.0282
             },
             {
               "code": "00006.HK",
               "name": "电能实业",
               "port_w": 0.0161,
               "bm_w": 0.0,
-              "z": 2.44,
-              "impact": 0.0395
+              "z": 1.7,
+              "impact": 0.0274
+            }
+          ]
+        },
+        {
+          "key": "growth",
+          "name": "成长",
+          "exposure": -0.029,
+          "port_z": -0.031,
+          "bm_z": -0.002,
+          "factor_ret_pct": -1.24,
+          "contrib_pp": 0.036,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "09992.HK",
+              "name": "泡泡玛特",
+              "port_w": 0.0,
+              "bm_w": 0.0123,
+              "z": 3.5,
+              "impact": -0.0431
             },
             {
-              "code": "09987.HK",
-              "name": "百胜中国",
-              "port_w": 0.0001,
-              "bm_w": 0.0155,
-              "z": 2.48,
-              "impact": -0.0383
+              "code": "02359.HK",
+              "name": "药明康德",
+              "port_w": 0.0314,
+              "bm_w": 0.0096,
+              "z": 1.56,
+              "impact": 0.0341
+            },
+            {
+              "code": "00177.HK",
+              "name": "江苏宁沪高速公路",
+              "port_w": 0.0331,
+              "bm_w": 0.0016,
+              "z": -0.85,
+              "impact": -0.0268
+            }
+          ]
+        },
+        {
+          "key": "corp_act",
+          "name": "资本运作",
+          "exposure": 0.021,
+          "port_z": 0.021,
+          "bm_z": -0.0,
+          "factor_ret_pct": -0.18,
+          "contrib_pp": -0.004,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "01972.HK",
+              "name": "太古地产",
+              "port_w": 0.0144,
+              "bm_w": 0.0,
+              "z": -2.93,
+              "impact": -0.0422
+            },
+            {
+              "code": "06618.HK",
+              "name": "京东健康",
+              "port_w": 0.0222,
+              "bm_w": 0.0051,
+              "z": -2.31,
+              "impact": -0.0394
+            },
+            {
+              "code": "01088.HK",
+              "name": "中国神华",
+              "port_w": 0.03,
+              "bm_w": 0.0156,
+              "z": 2.17,
+              "impact": 0.0311
+            }
+          ]
+        },
+        {
+          "key": "analyst",
+          "name": "分析师",
+          "exposure": 0.052,
+          "port_z": 0.057,
+          "bm_z": 0.005,
+          "factor_ret_pct": -0.15,
+          "contrib_pp": -0.008,
+          "cov_pct": 99.3,
+          "drivers": [
+            {
+              "code": "00177.HK",
+              "name": "江苏宁沪高速公路",
+              "port_w": 0.0331,
+              "bm_w": 0.0016,
+              "z": -1.71,
+              "impact": -0.0539
+            },
+            {
+              "code": "09992.HK",
+              "name": "泡泡玛特",
+              "port_w": 0.0,
+              "bm_w": 0.0123,
+              "z": -2.14,
+              "impact": 0.0263
+            },
+            {
+              "code": "00941.HK",
+              "name": "中国移动",
+              "port_w": 0.0,
+              "bm_w": 0.0377,
+              "z": -0.64,
+              "impact": 0.0241
+            }
+          ]
+        },
+        {
+          "key": "quality",
+          "name": "质量",
+          "exposure": 0.105,
+          "port_z": 0.105,
+          "bm_z": -0.0,
+          "factor_ret_pct": -0.12,
+          "contrib_pp": -0.013,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "02359.HK",
+              "name": "药明康德",
+              "port_w": 0.0314,
+              "bm_w": 0.0096,
+              "z": 1.8,
+              "impact": 0.0394
+            },
+            {
+              "code": "09992.HK",
+              "name": "泡泡玛特",
+              "port_w": 0.0,
+              "bm_w": 0.0123,
+              "z": 2.23,
+              "impact": -0.0274
+            },
+            {
+              "code": "09633.HK",
+              "name": "农夫山泉",
+              "port_w": 0.0,
+              "bm_w": 0.0107,
+              "z": 2.23,
+              "impact": -0.0238
+            }
+          ]
+        },
+        {
+          "key": "tech",
+          "name": "技术面",
+          "exposure": -0.183,
+          "port_z": -0.183,
+          "bm_z": -0.0,
+          "factor_ret_pct": 1.01,
+          "contrib_pp": -0.186,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "06618.HK",
+              "name": "京东健康",
+              "port_w": 0.0222,
+              "bm_w": 0.0051,
+              "z": -2.42,
+              "impact": -0.0413
+            },
+            {
+              "code": "09999.HK",
+              "name": "网易",
+              "port_w": 0.0529,
+              "bm_w": 0.0368,
+              "z": -2.21,
+              "impact": -0.0355
+            },
+            {
+              "code": "00177.HK",
+              "name": "江苏宁沪高速公路",
+              "port_w": 0.0331,
+              "bm_w": 0.0016,
+              "z": -1.12,
+              "impact": -0.0351
+            }
+          ]
+        },
+        {
+          "key": "value",
+          "name": "价值",
+          "exposure": -0.22,
+          "port_z": -0.221,
+          "bm_z": -0.001,
+          "factor_ret_pct": 1.88,
+          "contrib_pp": -0.413,
+          "cov_pct": 99.9,
+          "drivers": [
+            {
+              "code": "02359.HK",
+              "name": "药明康德",
+              "port_w": 0.0314,
+              "bm_w": 0.0096,
+              "z": -1.03,
+              "impact": -0.0225
+            },
+            {
+              "code": "06160.HK",
+              "name": "百济神州",
+              "port_w": 0.0466,
+              "bm_w": 0.0299,
+              "z": -1.18,
+              "impact": -0.0197
+            },
+            {
+              "code": "00941.HK",
+              "name": "中国移动",
+              "port_w": 0.0,
+              "bm_w": 0.0377,
+              "z": 0.43,
+              "impact": -0.0161
             }
           ]
         }
@@ -1807,357 +1857,367 @@
     },
     "p2_1": {
       "label": "p2_1",
-      "window": "2026-12-01 ~ 2026-12-24",
-      "bm_cov_pct": 99.8,
-      "total_contrib_pp": -0.13,
+      "window": "2026-12-01 ~ 2026-12-28 (BBG 1M)",
+      "bm_cov_pct": 100.0,
+      "total_contrib_pp": -0.91,
       "factors": [
         {
           "key": "low_vol",
           "name": "低波风险",
-          "exposure": -0.216,
-          "port_z": -0.214,
-          "bm_z": 0.002,
-          "factor_ret_pct": -2.45,
-          "contrib_pp": 0.529,
+          "exposure": -0.168,
+          "port_z": -0.168,
+          "bm_z": 0.0,
+          "factor_ret_pct": -3.86,
+          "contrib_pp": 0.649,
+          "cov_pct": 100.0,
           "drivers": [
             {
               "code": "09903.HK",
               "name": "天数智芯",
               "port_w": 0.0295,
-              "bm_w": 0.0003,
+              "bm_w": 0.0002,
               "z": -3.5,
-              "impact": -0.1024
+              "impact": -0.1026
             },
             {
               "code": "03988.HK",
               "name": "中国银行",
               "port_w": 0.0723,
               "bm_w": 0.0,
-              "z": 1.13,
-              "impact": 0.0817
-            },
-            {
-              "code": "00992.HK",
-              "name": "联想集团",
-              "port_w": 0.0385,
-              "bm_w": 0.0148,
-              "z": -2.35,
-              "impact": -0.0557
-            }
-          ]
-        },
-        {
-          "key": "profit",
-          "name": "盈利",
-          "exposure": 0.17,
-          "port_z": 0.17,
-          "bm_z": -0.0,
-          "factor_ret_pct": 0.77,
-          "contrib_pp": 0.131,
-          "drivers": [
-            {
-              "code": "03988.HK",
-              "name": "中国银行",
-              "port_w": 0.0723,
-              "bm_w": 0.0,
-              "z": 0.96,
-              "impact": 0.0693
-            },
-            {
-              "code": "01211.HK",
-              "name": "比亚迪股份",
-              "port_w": 0.0,
-              "bm_w": 0.0241,
-              "z": -1.78,
-              "impact": 0.0428
-            },
-            {
-              "code": "00006.HK",
-              "name": "电能实业",
-              "port_w": 0.0153,
-              "bm_w": 0.0,
-              "z": 2.48,
-              "impact": 0.0379
-            }
-          ]
-        },
-        {
-          "key": "corp_act",
-          "name": "资本运作",
-          "exposure": 0.286,
-          "port_z": 0.286,
-          "bm_z": 0.0,
-          "factor_ret_pct": 0.17,
-          "contrib_pp": 0.049,
-          "drivers": [
-            {
-              "code": "03988.HK",
-              "name": "中国银行",
-              "port_w": 0.0723,
-              "bm_w": 0.0,
-              "z": 0.94,
-              "impact": 0.0677
-            },
-            {
-              "code": "03690.HK",
-              "name": "美团-W",
-              "port_w": 0.072,
-              "bm_w": 0.0445,
-              "z": 1.62,
-              "impact": 0.0445
-            },
-            {
-              "code": "09903.HK",
-              "name": "天数智芯",
-              "port_w": 0.0295,
-              "bm_w": 0.0003,
-              "z": 1.52,
-              "impact": 0.0444
-            }
-          ]
-        },
-        {
-          "key": "tech",
-          "name": "技术面",
-          "exposure": -0.239,
-          "port_z": -0.239,
-          "bm_z": 0.0,
-          "factor_ret_pct": -0.15,
-          "contrib_pp": 0.035,
-          "drivers": [
-            {
-              "code": "09903.HK",
-              "name": "天数智芯",
-              "port_w": 0.0295,
-              "bm_w": 0.0003,
-              "z": -2.9,
-              "impact": -0.0848
-            },
-            {
-              "code": "00992.HK",
-              "name": "联想集团",
-              "port_w": 0.0385,
-              "bm_w": 0.0148,
-              "z": -3.29,
-              "impact": -0.078
-            },
-            {
-              "code": "06166.HK",
-              "name": "剑桥科技",
-              "port_w": 0.0157,
-              "bm_w": 0.0005,
-              "z": -3.35,
-              "impact": -0.051
-            }
-          ]
-        },
-        {
-          "key": "analyst",
-          "name": "分析师",
-          "exposure": -0.009,
-          "port_z": -0.009,
-          "bm_z": -0.0,
-          "factor_ret_pct": -1.59,
-          "contrib_pp": 0.015,
-          "drivers": [
-            {
-              "code": "01768.HK",
-              "name": "鸣鸣很忙",
-              "port_w": 0.0558,
-              "bm_w": 0.0003,
-              "z": 1.08,
-              "impact": 0.0601
-            },
-            {
-              "code": "00992.HK",
-              "name": "联想集团",
-              "port_w": 0.0385,
-              "bm_w": 0.0148,
-              "z": 2.46,
-              "impact": 0.0583
-            },
-            {
-              "code": "09903.HK",
-              "name": "天数智芯",
-              "port_w": 0.0295,
-              "bm_w": 0.0003,
-              "z": -1.79,
-              "impact": -0.0522
-            }
-          ]
-        },
-        {
-          "key": "quality",
-          "name": "质量",
-          "exposure": 0.041,
-          "port_z": 0.041,
-          "bm_z": -0.0,
-          "factor_ret_pct": -1.64,
-          "contrib_pp": -0.067,
-          "drivers": [
-            {
-              "code": "03988.HK",
-              "name": "中国银行",
-              "port_w": 0.0723,
-              "bm_w": 0.0,
-              "z": 0.73,
-              "impact": 0.0526
-            },
-            {
-              "code": "01211.HK",
-              "name": "比亚迪股份",
-              "port_w": 0.0,
-              "bm_w": 0.0241,
-              "z": -1.78,
-              "impact": 0.0427
-            },
-            {
-              "code": "01768.HK",
-              "name": "鸣鸣很忙",
-              "port_w": 0.0558,
-              "bm_w": 0.0003,
-              "z": -0.7,
-              "impact": -0.039
-            }
-          ]
-        },
-        {
-          "key": "mom",
-          "name": "动量",
-          "exposure": -0.166,
-          "port_z": -0.166,
-          "bm_z": 0.0,
-          "factor_ret_pct": 1.13,
-          "contrib_pp": -0.188,
-          "drivers": [
-            {
-              "code": "09903.HK",
-              "name": "天数智芯",
-              "port_w": 0.0295,
-              "bm_w": 0.0003,
-              "z": -3.0,
-              "impact": -0.0877
-            },
-            {
-              "code": "03988.HK",
-              "name": "中国银行",
-              "port_w": 0.0723,
-              "bm_w": 0.0,
-              "z": 0.79,
-              "impact": 0.0571
-            },
-            {
-              "code": "01768.HK",
-              "name": "鸣鸣很忙",
-              "port_w": 0.0558,
-              "bm_w": 0.0003,
-              "z": -1.0,
-              "impact": -0.0557
-            }
-          ]
-        },
-        {
-          "key": "growth",
-          "name": "成长",
-          "exposure": 0.141,
-          "port_z": 0.141,
-          "bm_z": 0.0,
-          "factor_ret_pct": -1.36,
-          "contrib_pp": -0.192,
-          "drivers": [
-            {
-              "code": "09903.HK",
-              "name": "天数智芯",
-              "port_w": 0.0295,
-              "bm_w": 0.0003,
-              "z": 1.64,
-              "impact": 0.0481
-            },
-            {
-              "code": "00981.HK",
-              "name": "中芯国际",
-              "port_w": 0.0172,
-              "bm_w": 0.028,
-              "z": 3.1,
-              "impact": -0.0333
-            },
-            {
-              "code": "06166.HK",
-              "name": "剑桥科技",
-              "port_w": 0.0157,
-              "bm_w": 0.0005,
-              "z": 1.85,
-              "impact": 0.0281
-            }
-          ]
-        },
-        {
-          "key": "value",
-          "name": "价值",
-          "exposure": 0.097,
-          "port_z": 0.097,
-          "bm_z": 0.0,
-          "factor_ret_pct": -2.26,
-          "contrib_pp": -0.219,
-          "drivers": [
-            {
-              "code": "09903.HK",
-              "name": "天数智芯",
-              "port_w": 0.0295,
-              "bm_w": 0.0003,
-              "z": 3.37,
-              "impact": 0.0985
-            },
-            {
-              "code": "03988.HK",
-              "name": "中国银行",
-              "port_w": 0.0723,
-              "bm_w": 0.0,
-              "z": -1.15,
-              "impact": -0.0835
+              "z": 1.17,
+              "impact": 0.0849
             },
             {
               "code": "00941.HK",
               "name": "中国移动",
               "port_w": 0.0,
-              "bm_w": 0.0368,
-              "z": -1.19,
-              "impact": 0.0438
+              "bm_w": 0.0377,
+              "z": 1.48,
+              "impact": -0.0557
             }
           ]
         },
         {
           "key": "liq",
           "name": "流动性",
-          "exposure": 0.34,
-          "port_z": 0.34,
+          "exposure": 0.321,
+          "port_z": 0.321,
           "bm_z": 0.0,
-          "factor_ret_pct": -0.67,
-          "contrib_pp": -0.227,
+          "factor_ret_pct": 0.26,
+          "contrib_pp": 0.083,
+          "cov_pct": 99.8,
           "drivers": [
             {
               "code": "01768.HK",
               "name": "鸣鸣很忙",
               "port_w": 0.0558,
               "bm_w": 0.0003,
-              "z": -1.22,
-              "impact": -0.068
+              "z": -1.53,
+              "impact": -0.0849
             },
             {
               "code": "03988.HK",
               "name": "中国银行",
               "port_w": 0.0723,
               "bm_w": 0.0,
-              "z": 0.59,
-              "impact": 0.043
+              "z": 0.78,
+              "impact": 0.0563
             },
             {
               "code": "09988.HK",
               "name": "阿里巴巴-W",
               "port_w": 0.0291,
               "bm_w": 0.0,
+              "z": 1.02,
+              "impact": 0.0297
+            }
+          ]
+        },
+        {
+          "key": "profit",
+          "name": "盈利",
+          "exposure": 0.11,
+          "port_z": 0.111,
+          "bm_z": 0.001,
+          "factor_ret_pct": 0.59,
+          "contrib_pp": 0.065,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "09903.HK",
+              "name": "天数智芯",
+              "port_w": 0.0295,
+              "bm_w": 0.0002,
+              "z": -3.3,
+              "impact": -0.0969
+            },
+            {
+              "code": "02359.HK",
+              "name": "药明康德",
+              "port_w": 0.038,
+              "bm_w": 0.0096,
+              "z": 1.87,
+              "impact": 0.0531
+            },
+            {
+              "code": "03988.HK",
+              "name": "中国银行",
+              "port_w": 0.0723,
+              "bm_w": 0.0,
+              "z": 0.68,
+              "impact": 0.0495
+            }
+          ]
+        },
+        {
+          "key": "quality",
+          "name": "质量",
+          "exposure": -0.081,
+          "port_z": -0.081,
+          "bm_z": -0.0,
+          "factor_ret_pct": -0.12,
+          "contrib_pp": 0.01,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "03988.HK",
+              "name": "中国银行",
+              "port_w": 0.0723,
+              "bm_w": 0.0,
+              "z": -1.8,
+              "impact": -0.1299
+            },
+            {
+              "code": "01768.HK",
+              "name": "鸣鸣很忙",
+              "port_w": 0.0558,
+              "bm_w": 0.0003,
+              "z": 1.35,
+              "impact": 0.0748
+            },
+            {
+              "code": "02888.HK",
+              "name": "渣打集团",
+              "port_w": 0.0355,
+              "bm_w": 0.0,
+              "z": -1.72,
+              "impact": -0.0609
+            }
+          ]
+        },
+        {
+          "key": "analyst",
+          "name": "分析师",
+          "exposure": 0.209,
+          "port_z": 0.213,
+          "bm_z": 0.005,
+          "factor_ret_pct": -0.15,
+          "contrib_pp": -0.031,
+          "cov_pct": 99.3,
+          "drivers": [
+            {
+              "code": "09903.HK",
+              "name": "天数智芯",
+              "port_w": 0.0295,
+              "bm_w": 0.0002,
+              "z": 2.23,
+              "impact": 0.0655
+            },
+            {
+              "code": "01768.HK",
+              "name": "鸣鸣很忙",
+              "port_w": 0.0558,
+              "bm_w": 0.0003,
+              "z": 0.92,
+              "impact": 0.0511
+            },
+            {
+              "code": "02888.HK",
+              "name": "渣打集团",
+              "port_w": 0.0355,
+              "bm_w": 0.0,
+              "z": -0.85,
+              "impact": -0.0302
+            }
+          ]
+        },
+        {
+          "key": "corp_act",
+          "name": "资本运作",
+          "exposure": 0.217,
+          "port_z": 0.217,
+          "bm_z": -0.0,
+          "factor_ret_pct": -0.18,
+          "contrib_pp": -0.039,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "01768.HK",
+              "name": "鸣鸣很忙",
+              "port_w": 0.0558,
+              "bm_w": 0.0003,
+              "z": -2.41,
+              "impact": -0.1339
+            },
+            {
+              "code": "03988.HK",
+              "name": "中国银行",
+              "port_w": 0.0723,
+              "bm_w": 0.0,
+              "z": 0.9,
+              "impact": 0.065
+            },
+            {
+              "code": "03690.HK",
+              "name": "美团-W",
+              "port_w": 0.072,
+              "bm_w": 0.0468,
+              "z": 1.7,
+              "impact": 0.043
+            }
+          ]
+        },
+        {
+          "key": "tech",
+          "name": "技术面",
+          "exposure": -0.101,
+          "port_z": -0.101,
+          "bm_z": -0.0,
+          "factor_ret_pct": 1.01,
+          "contrib_pp": -0.103,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "01768.HK",
+              "name": "鸣鸣很忙",
+              "port_w": 0.0558,
+              "bm_w": 0.0003,
+              "z": 0.89,
+              "impact": 0.0494
+            },
+            {
+              "code": "09999.HK",
+              "name": "网易",
+              "port_w": 0.053,
+              "bm_w": 0.0368,
+              "z": -2.21,
+              "impact": -0.0357
+            },
+            {
+              "code": "01211.HK",
+              "name": "比亚迪股份",
+              "port_w": 0.0,
+              "bm_w": 0.0225,
+              "z": -1.35,
+              "impact": 0.0304
+            }
+          ]
+        },
+        {
+          "key": "growth",
+          "name": "成长",
+          "exposure": 0.09,
+          "port_z": 0.089,
+          "bm_z": -0.002,
+          "factor_ret_pct": -1.24,
+          "contrib_pp": -0.112,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "01768.HK",
+              "name": "鸣鸣很忙",
+              "port_w": 0.0558,
+              "bm_w": 0.0003,
+              "z": 2.13,
+              "impact": 0.1181
+            },
+            {
+              "code": "02359.HK",
+              "name": "药明康德",
+              "port_w": 0.038,
+              "bm_w": 0.0096,
+              "z": 1.56,
+              "impact": 0.0443
+            },
+            {
+              "code": "09992.HK",
+              "name": "泡泡玛特",
+              "port_w": 0.0,
+              "bm_w": 0.0123,
+              "z": 3.5,
+              "impact": -0.0431
+            }
+          ]
+        },
+        {
+          "key": "value",
+          "name": "价值",
+          "exposure": -0.223,
+          "port_z": -0.224,
+          "bm_z": -0.001,
+          "factor_ret_pct": 1.88,
+          "contrib_pp": -0.419,
+          "cov_pct": 99.9,
+          "drivers": [
+            {
+              "code": "03988.HK",
+              "name": "中国银行",
+              "port_w": 0.0723,
+              "bm_w": 0.0,
               "z": 1.01,
-              "impact": 0.0295
+              "impact": 0.0727
+            },
+            {
+              "code": "01768.HK",
+              "name": "鸣鸣很忙",
+              "port_w": 0.0558,
+              "bm_w": 0.0003,
+              "z": -0.85,
+              "impact": -0.0474
+            },
+            {
+              "code": "09903.HK",
+              "name": "天数智芯",
+              "port_w": 0.0295,
+              "bm_w": 0.0002,
+              "z": -1.39,
+              "impact": -0.0408
+            }
+          ]
+        },
+        {
+          "key": "mom",
+          "name": "动量",
+          "exposure": -0.137,
+          "port_z": -0.137,
+          "bm_z": 0.0,
+          "factor_ret_pct": 7.41,
+          "contrib_pp": -1.018,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "09903.HK",
+              "name": "天数智芯",
+              "port_w": 0.0295,
+              "bm_w": 0.0002,
+              "z": -3.48,
+              "impact": -0.1021
+            },
+            {
+              "code": "06166.HK",
+              "name": "剑桥科技",
+              "port_w": 0.0157,
+              "bm_w": 0.0004,
+              "z": -3.2,
+              "impact": -0.049
+            },
+            {
+              "code": "02269.HK",
+              "name": "药明生物",
+              "port_w": 0.0508,
+              "bm_w": 0.0233,
+              "z": 1.63,
+              "impact": 0.0447
             }
           ]
         }
@@ -2165,357 +2225,367 @@
     },
     "p2_2": {
       "label": "p2_2",
-      "window": "2026-12-01 ~ 2026-12-24",
-      "bm_cov_pct": 99.8,
-      "total_contrib_pp": -0.25,
+      "window": "2026-12-01 ~ 2026-12-28 (BBG 1M)",
+      "bm_cov_pct": 100.0,
+      "total_contrib_pp": 1.86,
       "factors": [
         {
           "key": "low_vol",
           "name": "低波风险",
-          "exposure": -0.642,
-          "port_z": -0.641,
-          "bm_z": 0.002,
-          "factor_ret_pct": -2.45,
-          "contrib_pp": 1.575,
+          "exposure": -0.621,
+          "port_z": -0.621,
+          "bm_z": 0.0,
+          "factor_ret_pct": -3.86,
+          "contrib_pp": 2.399,
+          "cov_pct": 100.0,
           "drivers": [
             {
               "code": "00100.HK",
               "name": "MINIMAX-W",
               "port_w": 0.024,
-              "bm_w": 0.0001,
+              "bm_w": 0.0003,
               "z": -3.5,
-              "impact": -0.0836
+              "impact": -0.0831
             },
             {
               "code": "02513.HK",
               "name": "智谱",
               "port_w": 0.0204,
-              "bm_w": 0.0006,
+              "bm_w": 0.0007,
               "z": -3.5,
-              "impact": -0.0693
-            },
-            {
-              "code": "03308.HK",
-              "name": "中际旭创",
-              "port_w": 0.0189,
-              "bm_w": 0.002,
-              "z": -3.37,
-              "impact": -0.0568
-            }
-          ]
-        },
-        {
-          "key": "tech",
-          "name": "技术面",
-          "exposure": -0.36,
-          "port_z": -0.36,
-          "bm_z": 0.0,
-          "factor_ret_pct": -0.15,
-          "contrib_pp": 0.053,
-          "drivers": [
-            {
-              "code": "00100.HK",
-              "name": "MINIMAX-W",
-              "port_w": 0.024,
-              "bm_w": 0.0001,
-              "z": -3.5,
-              "impact": -0.0836
-            },
-            {
-              "code": "02513.HK",
-              "name": "智谱",
-              "port_w": 0.0204,
-              "bm_w": 0.0006,
-              "z": -3.21,
-              "impact": -0.0636
-            },
-            {
-              "code": "03308.HK",
-              "name": "中际旭创",
-              "port_w": 0.0189,
-              "bm_w": 0.002,
-              "z": -3.41,
-              "impact": -0.0575
-            }
-          ]
-        },
-        {
-          "key": "quality",
-          "name": "质量",
-          "exposure": -0.012,
-          "port_z": -0.012,
-          "bm_z": -0.0,
-          "factor_ret_pct": -1.64,
-          "contrib_pp": 0.02,
-          "drivers": [
-            {
-              "code": "03759.HK",
-              "name": "康龙化成",
-              "port_w": 0.0615,
-              "bm_w": 0.0011,
-              "z": 0.69,
-              "impact": 0.0419
-            },
-            {
-              "code": "02359.HK",
-              "name": "药明康德",
-              "port_w": 0.0638,
-              "bm_w": 0.0111,
-              "z": 0.79,
-              "impact": 0.0418
-            },
-            {
-              "code": "06160.HK",
-              "name": "百济神州",
-              "port_w": 0.0169,
-              "bm_w": 0.0325,
-              "z": 1.88,
-              "impact": -0.0294
-            }
-          ]
-        },
-        {
-          "key": "corp_act",
-          "name": "资本运作",
-          "exposure": -0.083,
-          "port_z": -0.083,
-          "bm_z": 0.0,
-          "factor_ret_pct": 0.17,
-          "contrib_pp": -0.014,
-          "drivers": [
-            {
-              "code": "01138.HK",
-              "name": "中远海能",
-              "port_w": 0.0343,
-              "bm_w": 0.0022,
-              "z": -2.24,
-              "impact": -0.072
-            },
-            {
-              "code": "09626.HK",
-              "name": "哔哩哔哩-W",
-              "port_w": 0.0327,
-              "bm_w": 0.0033,
-              "z": 1.84,
-              "impact": 0.054
-            },
-            {
-              "code": "03759.HK",
-              "name": "康龙化成",
-              "port_w": 0.0615,
-              "bm_w": 0.0011,
-              "z": -0.79,
-              "impact": -0.0477
-            }
-          ]
-        },
-        {
-          "key": "profit",
-          "name": "盈利",
-          "exposure": -0.031,
-          "port_z": -0.031,
-          "bm_z": -0.0,
-          "factor_ret_pct": 0.77,
-          "contrib_pp": -0.024,
-          "drivers": [
-            {
-              "code": "01138.HK",
-              "name": "中远海能",
-              "port_w": 0.0343,
-              "bm_w": 0.0022,
-              "z": 1.57,
-              "impact": 0.0503
-            },
-            {
-              "code": "03759.HK",
-              "name": "康龙化成",
-              "port_w": 0.0615,
-              "bm_w": 0.0011,
-              "z": 0.65,
-              "impact": 0.0395
+              "impact": -0.0691
             },
             {
               "code": "00941.HK",
               "name": "中国移动",
               "port_w": 0.0,
-              "bm_w": 0.0368,
-              "z": 0.96,
-              "impact": -0.0352
-            }
-          ]
-        },
-        {
-          "key": "liq",
-          "name": "流动性",
-          "exposure": 0.22,
-          "port_z": 0.22,
-          "bm_z": 0.0,
-          "factor_ret_pct": -0.67,
-          "contrib_pp": -0.147,
-          "drivers": [
-            {
-              "code": "03759.HK",
-              "name": "康龙化成",
-              "port_w": 0.0615,
-              "bm_w": 0.0011,
-              "z": -0.8,
-              "impact": -0.0482
-            },
-            {
-              "code": "00340.HK",
-              "name": "潼关黄金",
-              "port_w": 0.0267,
-              "bm_w": 0.0007,
-              "z": -1.72,
-              "impact": -0.0449
-            },
-            {
-              "code": "02269.HK",
-              "name": "药明生物",
-              "port_w": 0.0714,
-              "bm_w": 0.0204,
-              "z": 0.64,
-              "impact": 0.0325
+              "bm_w": 0.0377,
+              "z": 1.48,
+              "impact": -0.0557
             }
           ]
         },
         {
           "key": "mom",
           "name": "动量",
-          "exposure": -0.219,
-          "port_z": -0.219,
+          "exposure": 0.074,
+          "port_z": 0.074,
           "bm_z": 0.0,
-          "factor_ret_pct": 1.13,
-          "contrib_pp": -0.248,
-          "drivers": [
-            {
-              "code": "00100.HK",
-              "name": "MINIMAX-W",
-              "port_w": 0.024,
-              "bm_w": 0.0001,
-              "z": -3.0,
-              "impact": -0.0716
-            },
-            {
-              "code": "02513.HK",
-              "name": "智谱",
-              "port_w": 0.0204,
-              "bm_w": 0.0006,
-              "z": -3.0,
-              "impact": -0.0594
-            },
-            {
-              "code": "03759.HK",
-              "name": "康龙化成",
-              "port_w": 0.0615,
-              "bm_w": 0.0011,
-              "z": 0.77,
-              "impact": 0.0466
-            }
-          ]
-        },
-        {
-          "key": "analyst",
-          "name": "分析师",
-          "exposure": 0.233,
-          "port_z": 0.233,
-          "bm_z": -0.0,
-          "factor_ret_pct": -1.59,
-          "contrib_pp": -0.371,
+          "factor_ret_pct": 7.41,
+          "contrib_pp": 0.551,
+          "cov_pct": 100.0,
           "drivers": [
             {
               "code": "03759.HK",
               "name": "康龙化成",
               "port_w": 0.0615,
-              "bm_w": 0.0011,
-              "z": 1.02,
-              "impact": 0.0614
+              "bm_w": 0.0014,
+              "z": 1.89,
+              "impact": 0.1137
             },
             {
-              "code": "01138.HK",
-              "name": "中远海能",
-              "port_w": 0.0343,
-              "bm_w": 0.0022,
-              "z": 1.52,
-              "impact": 0.0488
+              "code": "02269.HK",
+              "name": "药明生物",
+              "port_w": 0.0714,
+              "bm_w": 0.0233,
+              "z": 1.63,
+              "impact": 0.0784
             },
             {
               "code": "03308.HK",
               "name": "中际旭创",
               "port_w": 0.0189,
-              "bm_w": 0.002,
-              "z": 2.73,
-              "impact": 0.046
+              "bm_w": 0.0015,
+              "z": -3.48,
+              "impact": -0.0604
             }
           ]
         },
         {
-          "key": "growth",
-          "name": "成长",
-          "exposure": 0.306,
-          "port_z": 0.306,
-          "bm_z": 0.0,
-          "factor_ret_pct": -1.36,
-          "contrib_pp": -0.414,
+          "key": "tech",
+          "name": "技术面",
+          "exposure": 0.298,
+          "port_z": 0.298,
+          "bm_z": -0.0,
+          "factor_ret_pct": 1.01,
+          "contrib_pp": 0.302,
+          "cov_pct": 100.0,
           "drivers": [
             {
               "code": "03759.HK",
               "name": "康龙化成",
               "port_w": 0.0615,
-              "bm_w": 0.0011,
-              "z": 1.11,
-              "impact": 0.0669
+              "bm_w": 0.0014,
+              "z": 1.98,
+              "impact": 0.1188
             },
             {
-              "code": "02359.HK",
-              "name": "药明康德",
-              "port_w": 0.0638,
-              "bm_w": 0.0111,
-              "z": 0.92,
-              "impact": 0.0485
+              "code": "00100.HK",
+              "name": "MINIMAX-W",
+              "port_w": 0.024,
+              "bm_w": 0.0003,
+              "z": 2.56,
+              "impact": 0.0607
+            },
+            {
+              "code": "02513.HK",
+              "name": "智谱",
+              "port_w": 0.0204,
+              "bm_w": 0.0007,
+              "z": 2.56,
+              "impact": 0.0504
+            }
+          ]
+        },
+        {
+          "key": "liq",
+          "name": "流动性",
+          "exposure": 0.233,
+          "port_z": 0.233,
+          "bm_z": 0.0,
+          "factor_ret_pct": 0.26,
+          "contrib_pp": 0.06,
+          "cov_pct": 99.8,
+          "drivers": [
+            {
+              "code": "02269.HK",
+              "name": "药明生物",
+              "port_w": 0.0714,
+              "bm_w": 0.0233,
+              "z": 1.0,
+              "impact": 0.0483
             },
             {
               "code": "00340.HK",
               "name": "潼关黄金",
               "port_w": 0.0267,
               "bm_w": 0.0007,
-              "z": 1.59,
-              "impact": 0.0413
+              "z": -1.79,
+              "impact": -0.0465
+            },
+            {
+              "code": "02359.HK",
+              "name": "药明康德",
+              "port_w": 0.0638,
+              "bm_w": 0.0096,
+              "z": 0.71,
+              "impact": 0.0387
+            }
+          ]
+        },
+        {
+          "key": "corp_act",
+          "name": "资本运作",
+          "exposure": 0.02,
+          "port_z": 0.02,
+          "bm_z": -0.0,
+          "factor_ret_pct": -0.18,
+          "contrib_pp": -0.004,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "00100.HK",
+              "name": "MINIMAX-W",
+              "port_w": 0.024,
+              "bm_w": 0.0003,
+              "z": -2.33,
+              "impact": -0.0553
+            },
+            {
+              "code": "03759.HK",
+              "name": "康龙化成",
+              "port_w": 0.0615,
+              "bm_w": 0.0014,
+              "z": 0.85,
+              "impact": 0.0508
+            },
+            {
+              "code": "01138.HK",
+              "name": "中远海能",
+              "port_w": 0.0343,
+              "bm_w": 0.0023,
+              "z": 1.32,
+              "impact": 0.0424
+            }
+          ]
+        },
+        {
+          "key": "quality",
+          "name": "质量",
+          "exposure": 0.042,
+          "port_z": 0.042,
+          "bm_z": -0.0,
+          "factor_ret_pct": -0.12,
+          "contrib_pp": -0.005,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "02359.HK",
+              "name": "药明康德",
+              "port_w": 0.0638,
+              "bm_w": 0.0096,
+              "z": 1.8,
+              "impact": 0.0976
+            },
+            {
+              "code": "00100.HK",
+              "name": "MINIMAX-W",
+              "port_w": 0.024,
+              "bm_w": 0.0003,
+              "z": -2.71,
+              "impact": -0.0643
+            },
+            {
+              "code": "02513.HK",
+              "name": "智谱",
+              "port_w": 0.0204,
+              "bm_w": 0.0007,
+              "z": -2.71,
+              "impact": -0.0535
+            }
+          ]
+        },
+        {
+          "key": "profit",
+          "name": "盈利",
+          "exposure": -0.014,
+          "port_z": -0.013,
+          "bm_z": 0.001,
+          "factor_ret_pct": 0.59,
+          "contrib_pp": -0.008,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "02359.HK",
+              "name": "药明康德",
+              "port_w": 0.0638,
+              "bm_w": 0.0096,
+              "z": 1.87,
+              "impact": 0.1014
+            },
+            {
+              "code": "00100.HK",
+              "name": "MINIMAX-W",
+              "port_w": 0.024,
+              "bm_w": 0.0003,
+              "z": -3.5,
+              "impact": -0.0831
+            },
+            {
+              "code": "02513.HK",
+              "name": "智谱",
+              "port_w": 0.0204,
+              "bm_w": 0.0007,
+              "z": -3.5,
+              "impact": -0.0691
+            }
+          ]
+        },
+        {
+          "key": "analyst",
+          "name": "分析师",
+          "exposure": 0.39,
+          "port_z": 0.394,
+          "bm_z": 0.005,
+          "factor_ret_pct": -0.15,
+          "contrib_pp": -0.059,
+          "cov_pct": 99.3,
+          "drivers": [
+            {
+              "code": "03308.HK",
+              "name": "中际旭创",
+              "port_w": 0.0189,
+              "bm_w": 0.0015,
+              "z": 2.26,
+              "impact": 0.0391
+            },
+            {
+              "code": "01919.HK",
+              "name": "中远海控",
+              "port_w": 0.0157,
+              "bm_w": 0.0056,
+              "z": -3.5,
+              "impact": -0.0356
+            },
+            {
+              "code": "00340.HK",
+              "name": "潼关黄金",
+              "port_w": 0.0267,
+              "bm_w": 0.0007,
+              "z": 1.25,
+              "impact": 0.0323
+            }
+          ]
+        },
+        {
+          "key": "growth",
+          "name": "成长",
+          "exposure": 0.298,
+          "port_z": 0.296,
+          "bm_z": -0.002,
+          "factor_ret_pct": -1.24,
+          "contrib_pp": -0.37,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "02359.HK",
+              "name": "药明康德",
+              "port_w": 0.0638,
+              "bm_w": 0.0096,
+              "z": 1.56,
+              "impact": 0.0845
+            },
+            {
+              "code": "00340.HK",
+              "name": "潼关黄金",
+              "port_w": 0.0267,
+              "bm_w": 0.0007,
+              "z": 2.85,
+              "impact": 0.0741
+            },
+            {
+              "code": "09626.HK",
+              "name": "哔哩哔哩-W",
+              "port_w": 0.0327,
+              "bm_w": 0.0029,
+              "z": 1.51,
+              "impact": 0.0451
             }
           ]
         },
         {
           "key": "value",
           "name": "价值",
-          "exposure": 0.302,
-          "port_z": 0.302,
-          "bm_z": 0.0,
-          "factor_ret_pct": -2.26,
-          "contrib_pp": -0.683,
+          "exposure": -0.534,
+          "port_z": -0.535,
+          "bm_z": -0.001,
+          "factor_ret_pct": 1.88,
+          "contrib_pp": -1.004,
+          "cov_pct": 99.9,
           "drivers": [
             {
-              "code": "00100.HK",
-              "name": "MINIMAX-W",
-              "port_w": 0.024,
-              "bm_w": 0.0001,
-              "z": 3.37,
-              "impact": 0.0804
+              "code": "03759.HK",
+              "name": "康龙化成",
+              "port_w": 0.0615,
+              "bm_w": 0.0014,
+              "z": -1.23,
+              "impact": -0.0737
             },
             {
-              "code": "02513.HK",
-              "name": "智谱",
-              "port_w": 0.0204,
-              "bm_w": 0.0006,
-              "z": 3.37,
-              "impact": 0.0667
+              "code": "02359.HK",
+              "name": "药明康德",
+              "port_w": 0.0638,
+              "bm_w": 0.0096,
+              "z": -1.03,
+              "impact": -0.0558
             },
             {
-              "code": "00941.HK",
-              "name": "中国移动",
-              "port_w": 0.0,
-              "bm_w": 0.0368,
-              "z": -1.19,
-              "impact": 0.0438
+              "code": "00883.HK",
+              "name": "中国海洋石油",
+              "port_w": 0.0051,
+              "bm_w": 0.0429,
+              "z": 1.27,
+              "impact": -0.0481
             }
           ]
         }
@@ -2523,357 +2593,367 @@
     },
     "p2_3": {
       "label": "p2_3",
-      "window": "2026-12-01 ~ 2026-12-24",
-      "bm_cov_pct": 99.8,
-      "total_contrib_pp": 0.18,
+      "window": "2026-12-01 ~ 2026-12-28 (BBG 1M)",
+      "bm_cov_pct": 100.0,
+      "total_contrib_pp": -0.09,
       "factors": [
-        {
-          "key": "value",
-          "name": "价值",
-          "exposure": -0.48,
-          "port_z": -0.48,
-          "bm_z": 0.0,
-          "factor_ret_pct": -2.26,
-          "contrib_pp": 1.086,
-          "drivers": [
-            {
-              "code": "03988.HK",
-              "name": "中国银行",
-              "port_w": 0.1252,
-              "bm_w": 0.0,
-              "z": -1.15,
-              "impact": -0.1445
-            },
-            {
-              "code": "09987.HK",
-              "name": "百胜中国",
-              "port_w": 0.0516,
-              "bm_w": 0.0155,
-              "z": -1.42,
-              "impact": -0.0513
-            },
-            {
-              "code": "03328.HK",
-              "name": "交通银行",
-              "port_w": 0.0394,
-              "bm_w": 0.0,
-              "z": -1.21,
-              "impact": -0.0476
-            }
-          ]
-        },
         {
           "key": "mom",
           "name": "动量",
-          "exposure": 0.32,
-          "port_z": 0.32,
-          "bm_z": 0.0,
-          "factor_ret_pct": 1.13,
-          "contrib_pp": 0.361,
+          "exposure": 0.193,
+          "port_z": 0.193,
+          "bm_z": -0.0,
+          "factor_ret_pct": 7.41,
+          "contrib_pp": 1.431,
+          "cov_pct": 100.0,
           "drivers": [
             {
               "code": "03988.HK",
               "name": "中国银行",
               "port_w": 0.1252,
               "bm_w": 0.0,
-              "z": 0.79,
-              "impact": 0.0988
-            },
-            {
-              "code": "09987.HK",
-              "name": "百胜中国",
-              "port_w": 0.0516,
-              "bm_w": 0.0155,
-              "z": 2.05,
-              "impact": 0.074
+              "z": 0.49,
+              "impact": 0.0617
             },
             {
               "code": "06160.HK",
               "name": "百济神州",
               "port_w": 0.0,
-              "bm_w": 0.0325,
-              "z": 1.99,
-              "impact": -0.0646
+              "bm_w": 0.0299,
+              "z": 1.86,
+              "impact": -0.0557
+            },
+            {
+              "code": "00981.HK",
+              "name": "中芯国际",
+              "port_w": 0.0065,
+              "bm_w": 0.0278,
+              "z": -2.36,
+              "impact": 0.0502
             }
           ]
         },
         {
           "key": "profit",
           "name": "盈利",
-          "exposure": 0.214,
-          "port_z": 0.214,
-          "bm_z": -0.0,
-          "factor_ret_pct": 0.77,
-          "contrib_pp": 0.165,
+          "exposure": 0.381,
+          "port_z": 0.382,
+          "bm_z": 0.001,
+          "factor_ret_pct": 0.59,
+          "contrib_pp": 0.226,
+          "cov_pct": 100.0,
           "drivers": [
             {
               "code": "03988.HK",
               "name": "中国银行",
               "port_w": 0.1252,
               "bm_w": 0.0,
-              "z": 0.96,
-              "impact": 0.1199
-            },
-            {
-              "code": "03328.HK",
-              "name": "交通银行",
-              "port_w": 0.0394,
-              "bm_w": 0.0,
-              "z": 1.87,
-              "impact": 0.0737
-            },
-            {
-              "code": "06160.HK",
-              "name": "百济神州",
-              "port_w": 0.0,
-              "bm_w": 0.0325,
-              "z": 1.87,
-              "impact": -0.0608
-            }
-          ]
-        },
-        {
-          "key": "analyst",
-          "name": "分析师",
-          "exposure": -0.08,
-          "port_z": -0.08,
-          "bm_z": -0.0,
-          "factor_ret_pct": -1.59,
-          "contrib_pp": 0.127,
-          "drivers": [
-            {
-              "code": "06160.HK",
-              "name": "百济神州",
-              "port_w": 0.0,
-              "bm_w": 0.0325,
-              "z": 1.25,
-              "impact": -0.0405
-            },
-            {
-              "code": "00992.HK",
-              "name": "联想集团",
-              "port_w": 0.0,
-              "bm_w": 0.0148,
-              "z": 2.46,
-              "impact": -0.0365
-            },
-            {
-              "code": "00981.HK",
-              "name": "中芯国际",
-              "port_w": 0.0065,
-              "bm_w": 0.028,
-              "z": 1.65,
-              "impact": -0.0356
-            }
-          ]
-        },
-        {
-          "key": "growth",
-          "name": "成长",
-          "exposure": -0.071,
-          "port_z": -0.071,
-          "bm_z": 0.0,
-          "factor_ret_pct": -1.36,
-          "contrib_pp": 0.096,
-          "drivers": [
-            {
-              "code": "00981.HK",
-              "name": "中芯国际",
-              "port_w": 0.0065,
-              "bm_w": 0.028,
-              "z": 3.1,
-              "impact": -0.0666
-            },
-            {
-              "code": "06160.HK",
-              "name": "百济神州",
-              "port_w": 0.0,
-              "bm_w": 0.0325,
-              "z": 1.85,
-              "impact": -0.0601
-            },
-            {
-              "code": "03988.HK",
-              "name": "中国银行",
-              "port_w": 0.1252,
-              "bm_w": 0.0,
-              "z": 0.27,
-              "impact": 0.0338
-            }
-          ]
-        },
-        {
-          "key": "corp_act",
-          "name": "资本运作",
-          "exposure": -0.008,
-          "port_z": -0.008,
-          "bm_z": 0.0,
-          "factor_ret_pct": 0.17,
-          "contrib_pp": -0.001,
-          "drivers": [
-            {
-              "code": "03988.HK",
-              "name": "中国银行",
-              "port_w": 0.1252,
-              "bm_w": 0.0,
-              "z": 0.94,
-              "impact": 0.1171
-            },
-            {
-              "code": "01364.HK",
-              "name": "古茗",
-              "port_w": 0.0344,
-              "bm_w": 0.0004,
-              "z": -2.36,
-              "impact": -0.08
-            },
-            {
-              "code": "03690.HK",
-              "name": "美团-W",
-              "port_w": 0.0196,
-              "bm_w": 0.0445,
-              "z": 1.62,
-              "impact": -0.0404
-            }
-          ]
-        },
-        {
-          "key": "liq",
-          "name": "流动性",
-          "exposure": 0.006,
-          "port_z": 0.006,
-          "bm_z": 0.0,
-          "factor_ret_pct": -0.67,
-          "contrib_pp": -0.004,
-          "drivers": [
-            {
-              "code": "03988.HK",
-              "name": "中国银行",
-              "port_w": 0.1252,
-              "bm_w": 0.0,
-              "z": 0.59,
-              "impact": 0.0744
-            },
-            {
-              "code": "01364.HK",
-              "name": "古茗",
-              "port_w": 0.0344,
-              "bm_w": 0.0004,
-              "z": -1.58,
-              "impact": -0.0537
-            },
-            {
-              "code": "03668.HK",
-              "name": "兖煤澳大利亚",
-              "port_w": 0.0167,
-              "bm_w": 0.0,
-              "z": -2.28,
-              "impact": -0.0381
-            }
-          ]
-        },
-        {
-          "key": "tech",
-          "name": "技术面",
-          "exposure": 0.363,
-          "port_z": 0.363,
-          "bm_z": 0.0,
-          "factor_ret_pct": -0.15,
-          "contrib_pp": -0.053,
-          "drivers": [
-            {
-              "code": "03988.HK",
-              "name": "中国银行",
-              "port_w": 0.1252,
-              "bm_w": 0.0,
-              "z": 0.65,
-              "impact": 0.0818
-            },
-            {
-              "code": "09987.HK",
-              "name": "百胜中国",
-              "port_w": 0.0516,
-              "bm_w": 0.0155,
-              "z": 1.63,
-              "impact": 0.0589
-            },
-            {
-              "code": "06160.HK",
-              "name": "百济神州",
-              "port_w": 0.0,
-              "bm_w": 0.0325,
-              "z": 1.51,
-              "impact": -0.0493
-            }
-          ]
-        },
-        {
-          "key": "quality",
-          "name": "质量",
-          "exposure": 0.31,
-          "port_z": 0.31,
-          "bm_z": -0.0,
-          "factor_ret_pct": -1.64,
-          "contrib_pp": -0.51,
-          "drivers": [
-            {
-              "code": "03988.HK",
-              "name": "中国银行",
-              "port_w": 0.1252,
-              "bm_w": 0.0,
-              "z": 0.73,
-              "impact": 0.091
-            },
-            {
-              "code": "09987.HK",
-              "name": "百胜中国",
-              "port_w": 0.0516,
-              "bm_w": 0.0155,
-              "z": 2.48,
-              "impact": 0.0896
-            },
-            {
-              "code": "03328.HK",
-              "name": "交通银行",
-              "port_w": 0.0394,
-              "bm_w": 0.0,
-              "z": 2.13,
-              "impact": 0.0841
-            }
-          ]
-        },
-        {
-          "key": "low_vol",
-          "name": "低波风险",
-          "exposure": 0.444,
-          "port_z": 0.445,
-          "bm_z": 0.002,
-          "factor_ret_pct": -2.45,
-          "contrib_pp": -1.088,
-          "drivers": [
-            {
-              "code": "03988.HK",
-              "name": "中国银行",
-              "port_w": 0.1252,
-              "bm_w": 0.0,
-              "z": 1.13,
-              "impact": 0.1414
-            },
-            {
-              "code": "00941.HK",
-              "name": "中国移动",
-              "port_w": 0.0,
-              "bm_w": 0.0368,
-              "z": 1.39,
-              "impact": -0.0513
+              "z": 0.68,
+              "impact": 0.0857
             },
             {
               "code": "00388.HK",
               "name": "香港交易所",
               "port_w": 0.0394,
               "bm_w": 0.0,
+              "z": 1.87,
+              "impact": 0.0738
+            },
+            {
+              "code": "03690.HK",
+              "name": "美团-W",
+              "port_w": 0.0196,
+              "bm_w": 0.0468,
+              "z": -1.68,
+              "impact": 0.0455
+            }
+          ]
+        },
+        {
+          "key": "growth",
+          "name": "成长",
+          "exposure": -0.143,
+          "port_z": -0.144,
+          "bm_z": -0.002,
+          "factor_ret_pct": -1.24,
+          "contrib_pp": 0.178,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "03988.HK",
+              "name": "中国银行",
+              "port_w": 0.1252,
+              "bm_w": 0.0,
+              "z": -0.52,
+              "impact": -0.0655
+            },
+            {
+              "code": "09992.HK",
+              "name": "泡泡玛特",
+              "port_w": 0.0,
+              "bm_w": 0.0123,
+              "z": 3.5,
+              "impact": -0.0431
+            },
+            {
+              "code": "01364.HK",
+              "name": "古茗",
+              "port_w": 0.0344,
+              "bm_w": 0.0018,
+              "z": 1.16,
+              "impact": 0.0376
+            }
+          ]
+        },
+        {
+          "key": "value",
+          "name": "价值",
+          "exposure": 0.017,
+          "port_z": 0.016,
+          "bm_z": -0.001,
+          "factor_ret_pct": 1.88,
+          "contrib_pp": 0.031,
+          "cov_pct": 99.9,
+          "drivers": [
+            {
+              "code": "03988.HK",
+              "name": "中国银行",
+              "port_w": 0.1252,
+              "bm_w": 0.0,
+              "z": 1.01,
+              "impact": 0.1258
+            },
+            {
+              "code": "03328.HK",
+              "name": "交通银行",
+              "port_w": 0.0394,
+              "bm_w": 0.0,
+              "z": 1.04,
+              "impact": 0.041
+            },
+            {
+              "code": "06160.HK",
+              "name": "百济神州",
+              "port_w": 0.0,
+              "bm_w": 0.0299,
+              "z": -1.18,
+              "impact": 0.0354
+            }
+          ]
+        },
+        {
+          "key": "quality",
+          "name": "质量",
+          "exposure": -0.156,
+          "port_z": -0.156,
+          "bm_z": -0.0,
+          "factor_ret_pct": -0.12,
+          "contrib_pp": 0.019,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "03988.HK",
+              "name": "中国银行",
+              "port_w": 0.1252,
+              "bm_w": 0.0,
+              "z": -1.8,
+              "impact": -0.2249
+            },
+            {
+              "code": "03328.HK",
+              "name": "交通银行",
+              "port_w": 0.0394,
+              "bm_w": 0.0,
+              "z": -1.82,
+              "impact": -0.0717
+            },
+            {
+              "code": "00388.HK",
+              "name": "香港交易所",
+              "port_w": 0.0394,
+              "bm_w": 0.0,
+              "z": 1.55,
+              "impact": 0.0611
+            }
+          ]
+        },
+        {
+          "key": "analyst",
+          "name": "分析师",
+          "exposure": -0.089,
+          "port_z": -0.084,
+          "bm_z": 0.005,
+          "factor_ret_pct": -0.15,
+          "contrib_pp": 0.013,
+          "cov_pct": 99.3,
+          "drivers": [
+            {
+              "code": "03328.HK",
+              "name": "交通银行",
+              "port_w": 0.0394,
+              "bm_w": 0.0,
+              "z": -2.86,
+              "impact": -0.1128
+            },
+            {
+              "code": "02388.HK",
+              "name": "中银香港",
+              "port_w": 0.0411,
+              "bm_w": 0.0,
+              "z": -1.05,
+              "impact": -0.0433
+            },
+            {
+              "code": "01171.HK",
+              "name": "兖矿能源",
+              "port_w": 0.0258,
+              "bm_w": 0.0042,
+              "z": -1.22,
+              "impact": -0.0263
+            }
+          ]
+        },
+        {
+          "key": "liq",
+          "name": "流动性",
+          "exposure": 0.037,
+          "port_z": 0.037,
+          "bm_z": 0.0,
+          "factor_ret_pct": 0.26,
+          "contrib_pp": 0.009,
+          "cov_pct": 99.8,
+          "drivers": [
+            {
+              "code": "03988.HK",
+              "name": "中国银行",
+              "port_w": 0.1252,
+              "bm_w": 0.0,
+              "z": 0.78,
+              "impact": 0.0975
+            },
+            {
+              "code": "01364.HK",
+              "name": "古茗",
+              "port_w": 0.0344,
+              "bm_w": 0.0018,
+              "z": -1.1,
+              "impact": -0.0359
+            },
+            {
+              "code": "03668.HK",
+              "name": "兖煤澳大利亚",
+              "port_w": 0.0167,
+              "bm_w": 0.0,
+              "z": -1.7,
+              "impact": -0.0284
+            }
+          ]
+        },
+        {
+          "key": "corp_act",
+          "name": "资本运作",
+          "exposure": 0.085,
+          "port_z": 0.085,
+          "bm_z": -0.0,
+          "factor_ret_pct": -0.18,
+          "contrib_pp": -0.015,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "03988.HK",
+              "name": "中国银行",
+              "port_w": 0.1252,
+              "bm_w": 0.0,
+              "z": 0.9,
+              "impact": 0.1125
+            },
+            {
+              "code": "00388.HK",
+              "name": "香港交易所",
+              "port_w": 0.0394,
+              "bm_w": 0.0,
+              "z": 2.19,
+              "impact": 0.0866
+            },
+            {
+              "code": "03328.HK",
+              "name": "交通银行",
+              "port_w": 0.0394,
+              "bm_w": 0.0,
+              "z": -1.66,
+              "impact": -0.0655
+            }
+          ]
+        },
+        {
+          "key": "tech",
+          "name": "技术面",
+          "exposure": -0.064,
+          "port_z": -0.064,
+          "bm_z": -0.0,
+          "factor_ret_pct": 1.01,
+          "contrib_pp": -0.064,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "03328.HK",
+              "name": "交通银行",
+              "port_w": 0.0394,
+              "bm_w": 0.0,
+              "z": -1.99,
+              "impact": -0.0784
+            },
+            {
+              "code": "00388.HK",
+              "name": "香港交易所",
+              "port_w": 0.0394,
+              "bm_w": 0.0,
+              "z": -1.27,
+              "impact": -0.0499
+            },
+            {
+              "code": "06160.HK",
+              "name": "百济神州",
+              "port_w": 0.0,
+              "bm_w": 0.0299,
+              "z": 1.57,
+              "impact": -0.047
+            }
+          ]
+        },
+        {
+          "key": "low_vol",
+          "name": "低波风险",
+          "exposure": 0.496,
+          "port_z": 0.497,
+          "bm_z": 0.0,
+          "factor_ret_pct": -3.86,
+          "contrib_pp": -1.918,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "03988.HK",
+              "name": "中国银行",
+              "port_w": 0.1252,
+              "bm_w": 0.0,
               "z": 1.17,
-              "impact": 0.0463
+              "impact": 0.1471
+            },
+            {
+              "code": "00941.HK",
+              "name": "中国移动",
+              "port_w": 0.0,
+              "bm_w": 0.0377,
+              "z": 1.48,
+              "impact": -0.0557
+            },
+            {
+              "code": "00388.HK",
+              "name": "香港交易所",
+              "port_w": 0.0394,
+              "bm_w": 0.0,
+              "z": 1.19,
+              "impact": 0.0468
             }
           ]
         }
@@ -2881,357 +2961,367 @@
     },
     "p2_4": {
       "label": "p2_4",
-      "window": "2026-12-01 ~ 2026-12-24",
-      "bm_cov_pct": 99.8,
-      "total_contrib_pp": -0.47,
+      "window": "2026-12-01 ~ 2026-12-28 (BBG 1M)",
+      "bm_cov_pct": 100.0,
+      "total_contrib_pp": 0.43,
       "factors": [
         {
           "key": "low_vol",
           "name": "低波风险",
-          "exposure": -0.562,
-          "port_z": -0.561,
-          "bm_z": 0.002,
-          "factor_ret_pct": -2.45,
-          "contrib_pp": 1.379,
+          "exposure": -0.501,
+          "port_z": -0.501,
+          "bm_z": 0.0,
+          "factor_ret_pct": -3.86,
+          "contrib_pp": 1.937,
+          "cov_pct": 100.0,
           "drivers": [
             {
               "code": "03308.HK",
               "name": "中际旭创",
               "port_w": 0.0645,
-              "bm_w": 0.002,
-              "z": -3.37,
-              "impact": -0.2102
+              "bm_w": 0.0015,
+              "z": -3.06,
+              "impact": -0.1925
             },
             {
               "code": "00992.HK",
               "name": "联想集团",
               "port_w": 0.055,
-              "bm_w": 0.0148,
-              "z": -2.35,
-              "impact": -0.0945
+              "bm_w": 0.0158,
+              "z": -2.18,
+              "impact": -0.0854
             },
             {
               "code": "01729.HK",
               "name": "汇聚科技",
               "port_w": 0.0322,
-              "bm_w": 0.0009,
-              "z": -2.49,
-              "impact": -0.0778
-            }
-          ]
-        },
-        {
-          "key": "tech",
-          "name": "技术面",
-          "exposure": -0.495,
-          "port_z": -0.495,
-          "bm_z": 0.0,
-          "factor_ret_pct": -0.15,
-          "contrib_pp": 0.072,
-          "drivers": [
-            {
-              "code": "03308.HK",
-              "name": "中际旭创",
-              "port_w": 0.0645,
-              "bm_w": 0.002,
-              "z": -3.41,
-              "impact": -0.2129
-            },
-            {
-              "code": "00992.HK",
-              "name": "联想集团",
-              "port_w": 0.055,
-              "bm_w": 0.0148,
-              "z": -3.29,
-              "impact": -0.1322
-            },
-            {
-              "code": "01729.HK",
-              "name": "汇聚科技",
-              "port_w": 0.0322,
-              "bm_w": 0.0009,
-              "z": -2.75,
-              "impact": -0.0857
-            }
-          ]
-        },
-        {
-          "key": "quality",
-          "name": "质量",
-          "exposure": -0.043,
-          "port_z": -0.043,
-          "bm_z": -0.0,
-          "factor_ret_pct": -1.64,
-          "contrib_pp": 0.07,
-          "drivers": [
-            {
-              "code": "01211.HK",
-              "name": "比亚迪股份",
-              "port_w": 0.0,
-              "bm_w": 0.0241,
-              "z": -1.78,
-              "impact": 0.0427
-            },
-            {
-              "code": "02359.HK",
-              "name": "药明康德",
-              "port_w": 0.0615,
-              "bm_w": 0.0111,
-              "z": 0.79,
-              "impact": 0.04
-            },
-            {
-              "code": "03988.HK",
-              "name": "中国银行",
-              "port_w": 0.043,
-              "bm_w": 0.0,
-              "z": 0.73,
-              "impact": 0.0313
-            }
-          ]
-        },
-        {
-          "key": "corp_act",
-          "name": "资本运作",
-          "exposure": 0.022,
-          "port_z": 0.022,
-          "bm_z": 0.0,
-          "factor_ret_pct": 0.17,
-          "contrib_pp": 0.004,
-          "drivers": [
-            {
-              "code": "03308.HK",
-              "name": "中际旭创",
-              "port_w": 0.0645,
-              "bm_w": 0.002,
-              "z": 1.35,
-              "impact": 0.0846
-            },
-            {
-              "code": "03690.HK",
-              "name": "美团-W",
-              "port_w": 0.0105,
-              "bm_w": 0.0445,
-              "z": 1.62,
-              "impact": -0.0552
-            },
-            {
-              "code": "01519.HK",
-              "name": "极兔速递-W",
-              "port_w": 0.036,
-              "bm_w": 0.0076,
-              "z": -1.73,
-              "impact": -0.0491
+              "bm_w": 0.001,
+              "z": -2.52,
+              "impact": -0.0786
             }
           ]
         },
         {
           "key": "profit",
           "name": "盈利",
-          "exposure": -0.021,
-          "port_z": -0.021,
-          "bm_z": -0.0,
-          "factor_ret_pct": 0.77,
-          "contrib_pp": -0.016,
+          "exposure": 0.317,
+          "port_z": 0.318,
+          "bm_z": 0.001,
+          "factor_ret_pct": 0.59,
+          "contrib_pp": 0.188,
+          "cov_pct": 100.0,
           "drivers": [
             {
-              "code": "01211.HK",
-              "name": "比亚迪股份",
-              "port_w": 0.0,
-              "bm_w": 0.0241,
-              "z": -1.78,
-              "impact": 0.0428
+              "code": "03308.HK",
+              "name": "中际旭创",
+              "port_w": 0.0645,
+              "bm_w": 0.0015,
+              "z": 1.72,
+              "impact": 0.1082
             },
             {
-              "code": "03988.HK",
-              "name": "中国银行",
-              "port_w": 0.043,
-              "bm_w": 0.0,
-              "z": 0.96,
-              "impact": 0.0412
+              "code": "02359.HK",
+              "name": "药明康德",
+              "port_w": 0.0615,
+              "bm_w": 0.0096,
+              "z": 1.87,
+              "impact": 0.0972
             },
             {
-              "code": "00941.HK",
-              "name": "中国移动",
-              "port_w": 0.0,
-              "bm_w": 0.0368,
-              "z": 0.96,
-              "impact": -0.0352
+              "code": "03690.HK",
+              "name": "美团-W",
+              "port_w": 0.0105,
+              "bm_w": 0.0468,
+              "z": -1.68,
+              "impact": 0.0608
+            }
+          ]
+        },
+        {
+          "key": "tech",
+          "name": "技术面",
+          "exposure": 0.139,
+          "port_z": 0.139,
+          "bm_z": -0.0,
+          "factor_ret_pct": 1.01,
+          "contrib_pp": 0.141,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "06990.HK",
+              "name": "科伦博泰生物",
+              "port_w": 0.044,
+              "bm_w": 0.0033,
+              "z": 1.33,
+              "impact": 0.0541
+            },
+            {
+              "code": "06809.HK",
+              "name": "澜起科技",
+              "port_w": 0.0219,
+              "bm_w": 0.0008,
+              "z": 1.93,
+              "impact": 0.0407
+            },
+            {
+              "code": "01548.HK",
+              "name": "金斯瑞生物科技",
+              "port_w": 0.0208,
+              "bm_w": 0.0056,
+              "z": 2.56,
+              "impact": 0.039
+            }
+          ]
+        },
+        {
+          "key": "corp_act",
+          "name": "资本运作",
+          "exposure": -0.425,
+          "port_z": -0.425,
+          "bm_z": -0.0,
+          "factor_ret_pct": -0.18,
+          "contrib_pp": 0.075,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "06990.HK",
+              "name": "科伦博泰生物",
+              "port_w": 0.044,
+              "bm_w": 0.0033,
+              "z": -1.91,
+              "impact": -0.0777
+            },
+            {
+              "code": "03808.HK",
+              "name": "中国重汽",
+              "port_w": 0.0401,
+              "bm_w": 0.0035,
+              "z": -2.11,
+              "impact": -0.0769
+            },
+            {
+              "code": "03690.HK",
+              "name": "美团-W",
+              "port_w": 0.0105,
+              "bm_w": 0.0468,
+              "z": 1.7,
+              "impact": -0.0618
             }
           ]
         },
         {
           "key": "liq",
           "name": "流动性",
-          "exposure": 0.229,
-          "port_z": 0.229,
+          "exposure": 0.233,
+          "port_z": 0.233,
           "bm_z": 0.0,
-          "factor_ret_pct": -0.67,
-          "contrib_pp": -0.153,
+          "factor_ret_pct": 0.26,
+          "contrib_pp": 0.06,
+          "cov_pct": 99.8,
           "drivers": [
             {
               "code": "03308.HK",
               "name": "中际旭创",
               "port_w": 0.0645,
-              "bm_w": 0.002,
-              "z": 0.99,
-              "impact": 0.0619
-            },
-            {
-              "code": "00992.HK",
-              "name": "联想集团",
-              "port_w": 0.055,
-              "bm_w": 0.0148,
-              "z": 1.01,
-              "impact": 0.0407
+              "bm_w": 0.0015,
+              "z": 1.02,
+              "impact": 0.0643
             },
             {
               "code": "00008.HK",
               "name": "电讯盈科",
               "port_w": 0.0189,
               "bm_w": 0.0,
-              "z": -2.15,
-              "impact": -0.0406
-            }
-          ]
-        },
-        {
-          "key": "mom",
-          "name": "动量",
-          "exposure": -0.255,
-          "port_z": -0.255,
-          "bm_z": 0.0,
-          "factor_ret_pct": 1.13,
-          "contrib_pp": -0.288,
-          "drivers": [
-            {
-              "code": "03308.HK",
-              "name": "中际旭创",
-              "port_w": 0.0645,
-              "bm_w": 0.002,
-              "z": -1.96,
-              "impact": -0.1227
+              "z": -2.13,
+              "impact": -0.0402
             },
             {
               "code": "00992.HK",
               "name": "联想集团",
               "port_w": 0.055,
-              "bm_w": 0.0148,
-              "z": -2.03,
-              "impact": -0.0816
-            },
-            {
-              "code": "01729.HK",
-              "name": "汇聚科技",
-              "port_w": 0.0322,
-              "bm_w": 0.0009,
-              "z": -1.98,
-              "impact": -0.0616
+              "bm_w": 0.0158,
+              "z": 1.02,
+              "impact": 0.04
             }
           ]
         },
         {
-          "key": "growth",
-          "name": "成长",
-          "exposure": 0.351,
-          "port_z": 0.351,
-          "bm_z": 0.0,
-          "factor_ret_pct": -1.36,
-          "contrib_pp": -0.475,
+          "key": "quality",
+          "name": "质量",
+          "exposure": 0.232,
+          "port_z": 0.232,
+          "bm_z": -0.0,
+          "factor_ret_pct": -0.12,
+          "contrib_pp": -0.028,
+          "cov_pct": 100.0,
           "drivers": [
             {
               "code": "03308.HK",
               "name": "中际旭创",
               "port_w": 0.0645,
-              "bm_w": 0.002,
-              "z": 0.81,
-              "impact": 0.0505
+              "bm_w": 0.0015,
+              "z": 2.23,
+              "impact": 0.1401
             },
             {
               "code": "02359.HK",
               "name": "药明康德",
               "port_w": 0.0615,
-              "bm_w": 0.0111,
-              "z": 0.92,
-              "impact": 0.0464
+              "bm_w": 0.0096,
+              "z": 1.8,
+              "impact": 0.0936
             },
             {
-              "code": "06990.HK",
-              "name": "科伦博泰生物",
-              "port_w": 0.044,
-              "bm_w": 0.0032,
-              "z": 0.99,
-              "impact": 0.0405
-            }
-          ]
-        },
-        {
-          "key": "value",
-          "name": "价值",
-          "exposure": 0.22,
-          "port_z": 0.22,
-          "bm_z": 0.0,
-          "factor_ret_pct": -2.26,
-          "contrib_pp": -0.499,
-          "drivers": [
-            {
-              "code": "03308.HK",
-              "name": "中际旭创",
-              "port_w": 0.0645,
-              "bm_w": 0.002,
-              "z": 1.99,
-              "impact": 0.1241
-            },
-            {
-              "code": "00992.HK",
-              "name": "联想集团",
-              "port_w": 0.055,
-              "bm_w": 0.0148,
-              "z": 1.78,
-              "impact": 0.0717
-            },
-            {
-              "code": "01729.HK",
-              "name": "汇聚科技",
-              "port_w": 0.0322,
-              "bm_w": 0.0009,
-              "z": 1.95,
-              "impact": 0.0608
+              "code": "03988.HK",
+              "name": "中国银行",
+              "port_w": 0.043,
+              "bm_w": 0.0,
+              "z": -1.8,
+              "impact": -0.0773
             }
           ]
         },
         {
           "key": "analyst",
           "name": "分析师",
-          "exposure": 0.357,
-          "port_z": 0.357,
-          "bm_z": -0.0,
-          "factor_ret_pct": -1.59,
-          "contrib_pp": -0.568,
+          "exposure": 0.486,
+          "port_z": 0.491,
+          "bm_z": 0.005,
+          "factor_ret_pct": -0.15,
+          "contrib_pp": -0.073,
+          "cov_pct": 99.3,
           "drivers": [
             {
               "code": "03308.HK",
               "name": "中际旭创",
               "port_w": 0.0645,
-              "bm_w": 0.002,
-              "z": 2.73,
-              "impact": 0.1702
+              "bm_w": 0.0015,
+              "z": 2.26,
+              "impact": 0.142
             },
             {
-              "code": "00992.HK",
-              "name": "联想集团",
-              "port_w": 0.055,
-              "bm_w": 0.0148,
-              "z": 2.46,
-              "impact": 0.0989
+              "code": "00008.HK",
+              "name": "电讯盈科",
+              "port_w": 0.0189,
+              "bm_w": 0.0,
+              "z": -3.5,
+              "impact": -0.066
+            },
+            {
+              "code": "01729.HK",
+              "name": "汇聚科技",
+              "port_w": 0.0322,
+              "bm_w": 0.001,
+              "z": 1.58,
+              "impact": 0.0494
+            }
+          ]
+        },
+        {
+          "key": "growth",
+          "name": "成长",
+          "exposure": 0.346,
+          "port_z": 0.344,
+          "bm_z": -0.002,
+          "factor_ret_pct": -1.24,
+          "contrib_pp": -0.43,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "03308.HK",
+              "name": "中际旭创",
+              "port_w": 0.0645,
+              "bm_w": 0.0015,
+              "z": 2.35,
+              "impact": 0.1481
+            },
+            {
+              "code": "02359.HK",
+              "name": "药明康德",
+              "port_w": 0.0615,
+              "bm_w": 0.0096,
+              "z": 1.56,
+              "impact": 0.081
+            },
+            {
+              "code": "06990.HK",
+              "name": "科伦博泰生物",
+              "port_w": 0.044,
+              "bm_w": 0.0033,
+              "z": -1.38,
+              "impact": -0.056
+            }
+          ]
+        },
+        {
+          "key": "value",
+          "name": "价值",
+          "exposure": -0.268,
+          "port_z": -0.269,
+          "bm_z": -0.001,
+          "factor_ret_pct": 1.88,
+          "contrib_pp": -0.503,
+          "cov_pct": 99.9,
+          "drivers": [
+            {
+              "code": "03308.HK",
+              "name": "中际旭创",
+              "port_w": 0.0645,
+              "bm_w": 0.0015,
+              "z": -1.13,
+              "impact": -0.071
+            },
+            {
+              "code": "02359.HK",
+              "name": "药明康德",
+              "port_w": 0.0615,
+              "bm_w": 0.0096,
+              "z": -1.03,
+              "impact": -0.0535
+            },
+            {
+              "code": "06990.HK",
+              "name": "科伦博泰生物",
+              "port_w": 0.044,
+              "bm_w": 0.0033,
+              "z": -1.18,
+              "impact": -0.0481
+            }
+          ]
+        },
+        {
+          "key": "mom",
+          "name": "动量",
+          "exposure": -0.127,
+          "port_z": -0.127,
+          "bm_z": -0.0,
+          "factor_ret_pct": 7.41,
+          "contrib_pp": -0.94,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "03308.HK",
+              "name": "中际旭创",
+              "port_w": 0.0645,
+              "bm_w": 0.0015,
+              "z": -3.48,
+              "impact": -0.2192
+            },
+            {
+              "code": "01070.HK",
+              "name": "TCL电子",
+              "port_w": 0.0329,
+              "bm_w": 0.0,
+              "z": 1.42,
+              "impact": 0.0466
             },
             {
               "code": "06809.HK",
               "name": "澜起科技",
               "port_w": 0.0219,
-              "bm_w": 0.0009,
-              "z": 2.53,
-              "impact": 0.0531
+              "bm_w": 0.0008,
+              "z": -2.1,
+              "impact": -0.0443
             }
           ]
         }
@@ -3239,357 +3329,367 @@
     },
     "p2_5": {
       "label": "p2_5",
-      "window": "2026-12-01 ~ 2026-12-24",
-      "bm_cov_pct": 99.8,
-      "total_contrib_pp": -0.2,
+      "window": "2026-12-01 ~ 2026-12-28 (BBG 1M)",
+      "bm_cov_pct": 100.0,
+      "total_contrib_pp": -0.9,
       "factors": [
-        {
-          "key": "value",
-          "name": "价值",
-          "exposure": -0.037,
-          "port_z": -0.037,
-          "bm_z": 0.0,
-          "factor_ret_pct": -2.26,
-          "contrib_pp": 0.084,
-          "drivers": [
-            {
-              "code": "00941.HK",
-              "name": "中国移动",
-              "port_w": 0.0,
-              "bm_w": 0.0368,
-              "z": -1.19,
-              "impact": 0.0438
-            },
-            {
-              "code": "01038.HK",
-              "name": "长江基建集团",
-              "port_w": 0.0204,
-              "bm_w": 0.0,
-              "z": -1.31,
-              "impact": -0.0268
-            },
-            {
-              "code": "09987.HK",
-              "name": "百胜中国",
-              "port_w": 0.0,
-              "bm_w": 0.0155,
-              "z": -1.42,
-              "impact": 0.0221
-            }
-          ]
-        },
         {
           "key": "profit",
           "name": "盈利",
-          "exposure": 0.081,
-          "port_z": 0.081,
-          "bm_z": -0.0,
-          "factor_ret_pct": 0.77,
-          "contrib_pp": 0.062,
+          "exposure": 0.211,
+          "port_z": 0.213,
+          "bm_z": 0.001,
+          "factor_ret_pct": 0.59,
+          "contrib_pp": 0.125,
+          "cov_pct": 100.0,
           "drivers": [
-            {
-              "code": "01038.HK",
-              "name": "长江基建集团",
-              "port_w": 0.0204,
-              "bm_w": 0.0,
-              "z": 2.17,
-              "impact": 0.0444
-            },
-            {
-              "code": "00941.HK",
-              "name": "中国移动",
-              "port_w": 0.0,
-              "bm_w": 0.0368,
-              "z": 0.96,
-              "impact": -0.0352
-            },
-            {
-              "code": "02268.HK",
-              "name": "药明合联",
-              "port_w": 0.0236,
-              "bm_w": 0.0033,
-              "z": -1.17,
-              "impact": -0.0237
-            }
-          ]
-        },
-        {
-          "key": "analyst",
-          "name": "分析师",
-          "exposure": -0.016,
-          "port_z": -0.016,
-          "bm_z": 0.0,
-          "factor_ret_pct": -1.59,
-          "contrib_pp": 0.025,
-          "drivers": [
-            {
-              "code": "02888.HK",
-              "name": "渣打集团",
-              "port_w": 0.0202,
-              "bm_w": 0.0,
-              "z": -1.19,
-              "impact": -0.024
-            },
-            {
-              "code": "02268.HK",
-              "name": "药明合联",
-              "port_w": 0.0236,
-              "bm_w": 0.0033,
-              "z": -1.16,
-              "impact": -0.0235
-            },
-            {
-              "code": "00992.HK",
-              "name": "联想集团",
-              "port_w": 0.0243,
-              "bm_w": 0.0148,
-              "z": 2.46,
-              "impact": 0.0232
-            }
-          ]
-        },
-        {
-          "key": "mom",
-          "name": "动量",
-          "exposure": 0.016,
-          "port_z": 0.016,
-          "bm_z": 0.0,
-          "factor_ret_pct": 1.13,
-          "contrib_pp": 0.018,
-          "drivers": [
-            {
-              "code": "01038.HK",
-              "name": "长江基建集团",
-              "port_w": 0.0204,
-              "bm_w": 0.0,
-              "z": 1.57,
-              "impact": 0.0321
-            },
-            {
-              "code": "09987.HK",
-              "name": "百胜中国",
-              "port_w": 0.0,
-              "bm_w": 0.0155,
-              "z": 2.05,
-              "impact": -0.0319
-            },
-            {
-              "code": "00941.HK",
-              "name": "中国移动",
-              "port_w": 0.0,
-              "bm_w": 0.0368,
-              "z": 0.68,
-              "impact": -0.0249
-            }
-          ]
-        },
-        {
-          "key": "corp_act",
-          "name": "资本运作",
-          "exposure": 0.098,
-          "port_z": 0.098,
-          "bm_z": 0.0,
-          "factor_ret_pct": 0.17,
-          "contrib_pp": 0.017,
-          "drivers": [
-            {
-              "code": "01038.HK",
-              "name": "长江基建集团",
-              "port_w": 0.0204,
-              "bm_w": 0.0,
-              "z": 1.64,
-              "impact": 0.0336
-            },
-            {
-              "code": "03360.HK",
-              "name": "远东宏信",
-              "port_w": 0.0093,
-              "bm_w": 0.0,
-              "z": 3.02,
-              "impact": 0.028
-            },
-            {
-              "code": "00008.HK",
-              "name": "电讯盈科",
-              "port_w": 0.0139,
-              "bm_w": 0.0,
-              "z": -1.49,
-              "impact": -0.0207
-            }
-          ]
-        },
-        {
-          "key": "tech",
-          "name": "技术面",
-          "exposure": -0.037,
-          "port_z": -0.037,
-          "bm_z": 0.0,
-          "factor_ret_pct": -0.15,
-          "contrib_pp": 0.005,
-          "drivers": [
-            {
-              "code": "00992.HK",
-              "name": "联想集团",
-              "port_w": 0.0243,
-              "bm_w": 0.0148,
-              "z": -3.29,
-              "impact": -0.031
-            },
-            {
-              "code": "09987.HK",
-              "name": "百胜中国",
-              "port_w": 0.0,
-              "bm_w": 0.0155,
-              "z": 1.63,
-              "impact": -0.0254
-            },
-            {
-              "code": "06809.HK",
-              "name": "澜起科技",
-              "port_w": 0.0093,
-              "bm_w": 0.0009,
-              "z": -2.63,
-              "impact": -0.0222
-            }
-          ]
-        },
-        {
-          "key": "low_vol",
-          "name": "低波风险",
-          "exposure": 0.011,
-          "port_z": 0.013,
-          "bm_z": 0.002,
-          "factor_ret_pct": -2.45,
-          "contrib_pp": -0.027,
-          "drivers": [
-            {
-              "code": "00941.HK",
-              "name": "中国移动",
-              "port_w": 0.0,
-              "bm_w": 0.0368,
-              "z": 1.39,
-              "impact": -0.0513
-            },
-            {
-              "code": "01038.HK",
-              "name": "长江基建集团",
-              "port_w": 0.0204,
-              "bm_w": 0.0,
-              "z": 1.22,
-              "impact": 0.025
-            },
-            {
-              "code": "06809.HK",
-              "name": "澜起科技",
-              "port_w": 0.0093,
-              "bm_w": 0.0009,
-              "z": -2.75,
-              "impact": -0.0233
-            }
-          ]
-        },
-        {
-          "key": "growth",
-          "name": "成长",
-          "exposure": 0.081,
-          "port_z": 0.081,
-          "bm_z": 0.0,
-          "factor_ret_pct": -1.36,
-          "contrib_pp": -0.11,
-          "drivers": [
-            {
-              "code": "01347.HK",
-              "name": "华虹宏力",
-              "port_w": 0.0139,
-              "bm_w": 0.0066,
-              "z": 3.1,
-              "impact": 0.0228
-            },
-            {
-              "code": "06160.HK",
-              "name": "百济神州",
-              "port_w": 0.0448,
-              "bm_w": 0.0325,
-              "z": 1.85,
-              "impact": 0.0226
-            },
             {
               "code": "02359.HK",
               "name": "药明康德",
               "port_w": 0.0354,
-              "bm_w": 0.0111,
-              "z": 0.92,
-              "impact": 0.0224
-            }
-          ]
-        },
-        {
-          "key": "quality",
-          "name": "质量",
-          "exposure": 0.073,
-          "port_z": 0.073,
-          "bm_z": -0.0,
-          "factor_ret_pct": -1.64,
-          "contrib_pp": -0.12,
-          "drivers": [
+              "bm_w": 0.0096,
+              "z": 1.87,
+              "impact": 0.0483
+            },
             {
-              "code": "01038.HK",
-              "name": "长江基建集团",
-              "port_w": 0.0204,
+              "code": "00388.HK",
+              "name": "香港交易所",
+              "port_w": 0.0094,
               "bm_w": 0.0,
-              "z": 2.39,
-              "impact": 0.0489
+              "z": 1.87,
+              "impact": 0.0176
             },
             {
-              "code": "09987.HK",
-              "name": "百胜中国",
-              "port_w": 0.0,
-              "bm_w": 0.0155,
-              "z": 2.48,
-              "impact": -0.0386
-            },
-            {
-              "code": "06160.HK",
-              "name": "百济神州",
-              "port_w": 0.0448,
-              "bm_w": 0.0325,
-              "z": 1.88,
-              "impact": 0.023
+              "code": "09633.HK",
+              "name": "农夫山泉",
+              "port_w": 0.0199,
+              "bm_w": 0.0107,
+              "z": 1.87,
+              "impact": 0.0172
             }
           ]
         },
         {
           "key": "liq",
           "name": "流动性",
-          "exposure": 0.225,
-          "port_z": 0.225,
+          "exposure": 0.214,
+          "port_z": 0.214,
           "bm_z": 0.0,
-          "factor_ret_pct": -0.67,
-          "contrib_pp": -0.15,
+          "factor_ret_pct": 0.26,
+          "contrib_pp": 0.055,
+          "cov_pct": 99.8,
           "drivers": [
             {
               "code": "00008.HK",
               "name": "电讯盈科",
               "port_w": 0.0139,
               "bm_w": 0.0,
-              "z": -2.15,
-              "impact": -0.0299
+              "z": -2.13,
+              "impact": -0.0296
             },
             {
               "code": "00941.HK",
               "name": "中国移动",
               "port_w": 0.0,
-              "bm_w": 0.0368,
-              "z": 0.49,
-              "impact": -0.0182
+              "bm_w": 0.0377,
+              "z": 0.62,
+              "impact": -0.0234
             },
             {
               "code": "01972.HK",
               "name": "太古地产",
               "port_w": 0.0154,
               "bm_w": 0.0,
-              "z": -1.18,
-              "impact": -0.0181
+              "z": -1.32,
+              "impact": -0.0203
+            }
+          ]
+        },
+        {
+          "key": "corp_act",
+          "name": "资本运作",
+          "exposure": -0.004,
+          "port_z": -0.004,
+          "bm_z": -0.0,
+          "factor_ret_pct": -0.18,
+          "contrib_pp": 0.001,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "01972.HK",
+              "name": "太古地产",
+              "port_w": 0.0154,
+              "bm_w": 0.0,
+              "z": -2.93,
+              "impact": -0.045
+            },
+            {
+              "code": "02268.HK",
+              "name": "药明合联",
+              "port_w": 0.0236,
+              "bm_w": 0.0037,
+              "z": -2.14,
+              "impact": -0.0426
+            },
+            {
+              "code": "02888.HK",
+              "name": "渣打集团",
+              "port_w": 0.0202,
+              "bm_w": 0.0,
+              "z": 1.03,
+              "impact": 0.0209
+            }
+          ]
+        },
+        {
+          "key": "analyst",
+          "name": "分析师",
+          "exposure": -0.009,
+          "port_z": -0.005,
+          "bm_z": 0.005,
+          "factor_ret_pct": -0.15,
+          "contrib_pp": 0.001,
+          "cov_pct": 99.3,
+          "drivers": [
+            {
+              "code": "00008.HK",
+              "name": "电讯盈科",
+              "port_w": 0.0139,
+              "bm_w": 0.0,
+              "z": -3.5,
+              "impact": -0.0486
+            },
+            {
+              "code": "00002.HK",
+              "name": "中电控股",
+              "port_w": 0.011,
+              "bm_w": 0.0,
+              "z": -2.96,
+              "impact": -0.0324
+            },
+            {
+              "code": "00941.HK",
+              "name": "中国移动",
+              "port_w": 0.0,
+              "bm_w": 0.0377,
+              "z": -0.64,
+              "impact": 0.0241
+            }
+          ]
+        },
+        {
+          "key": "quality",
+          "name": "质量",
+          "exposure": 0.091,
+          "port_z": 0.091,
+          "bm_z": -0.0,
+          "factor_ret_pct": -0.12,
+          "contrib_pp": -0.011,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "02359.HK",
+              "name": "药明康德",
+              "port_w": 0.0354,
+              "bm_w": 0.0096,
+              "z": 1.8,
+              "impact": 0.0465
+            },
+            {
+              "code": "02888.HK",
+              "name": "渣打集团",
+              "port_w": 0.0202,
+              "bm_w": 0.0,
+              "z": -1.72,
+              "impact": -0.0347
+            },
+            {
+              "code": "00008.HK",
+              "name": "电讯盈科",
+              "port_w": 0.0139,
+              "bm_w": 0.0,
+              "z": -1.55,
+              "impact": -0.0216
+            }
+          ]
+        },
+        {
+          "key": "growth",
+          "name": "成长",
+          "exposure": 0.047,
+          "port_z": 0.045,
+          "bm_z": -0.002,
+          "factor_ret_pct": -1.24,
+          "contrib_pp": -0.058,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "02359.HK",
+              "name": "药明康德",
+              "port_w": 0.0354,
+              "bm_w": 0.0096,
+              "z": 1.56,
+              "impact": 0.0403
+            },
+            {
+              "code": "01038.HK",
+              "name": "长江基建集团",
+              "port_w": 0.0204,
+              "bm_w": 0.0,
+              "z": -1.16,
+              "impact": -0.0237
+            },
+            {
+              "code": "00941.HK",
+              "name": "中国移动",
+              "port_w": 0.0,
+              "bm_w": 0.0377,
+              "z": -0.63,
+              "impact": 0.0237
+            }
+          ]
+        },
+        {
+          "key": "low_vol",
+          "name": "低波风险",
+          "exposure": 0.031,
+          "port_z": 0.031,
+          "bm_z": 0.0,
+          "factor_ret_pct": -3.86,
+          "contrib_pp": -0.12,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "00941.HK",
+              "name": "中国移动",
+              "port_w": 0.0,
+              "bm_w": 0.0377,
+              "z": 1.48,
+              "impact": -0.0557
+            },
+            {
+              "code": "01038.HK",
+              "name": "长江基建集团",
+              "port_w": 0.0204,
+              "bm_w": 0.0,
+              "z": 1.18,
+              "impact": 0.0242
+            },
+            {
+              "code": "01347.HK",
+              "name": "华虹宏力",
+              "port_w": 0.0139,
+              "bm_w": 0.0058,
+              "z": -2.93,
+              "impact": -0.0239
+            }
+          ]
+        },
+        {
+          "key": "tech",
+          "name": "技术面",
+          "exposure": -0.124,
+          "port_z": -0.124,
+          "bm_z": -0.0,
+          "factor_ret_pct": 1.01,
+          "contrib_pp": -0.126,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "01038.HK",
+              "name": "长江基建集团",
+              "port_w": 0.0204,
+              "bm_w": 0.0,
+              "z": -1.34,
+              "impact": -0.0273
+            },
+            {
+              "code": "01972.HK",
+              "name": "太古地产",
+              "port_w": 0.0154,
+              "bm_w": 0.0,
+              "z": -1.71,
+              "impact": -0.0263
+            },
+            {
+              "code": "06160.HK",
+              "name": "百济神州",
+              "port_w": 0.0448,
+              "bm_w": 0.0299,
+              "z": 1.57,
+              "impact": 0.0234
+            }
+          ]
+        },
+        {
+          "key": "mom",
+          "name": "动量",
+          "exposure": -0.049,
+          "port_z": -0.049,
+          "bm_z": 0.0,
+          "factor_ret_pct": 7.41,
+          "contrib_pp": -0.364,
+          "cov_pct": 100.0,
+          "drivers": [
+            {
+              "code": "02269.HK",
+              "name": "药明生物",
+              "port_w": 0.0424,
+              "bm_w": 0.0233,
+              "z": 1.63,
+              "impact": 0.0311
+            },
+            {
+              "code": "06160.HK",
+              "name": "百济神州",
+              "port_w": 0.0448,
+              "bm_w": 0.0299,
+              "z": 1.86,
+              "impact": 0.0276
+            },
+            {
+              "code": "09987.HK",
+              "name": "百胜中国",
+              "port_w": 0.0,
+              "bm_w": 0.0154,
+              "z": 1.33,
+              "impact": -0.0204
+            }
+          ]
+        },
+        {
+          "key": "value",
+          "name": "价值",
+          "exposure": -0.216,
+          "port_z": -0.217,
+          "bm_z": -0.001,
+          "factor_ret_pct": 1.88,
+          "contrib_pp": -0.407,
+          "cov_pct": 99.9,
+          "drivers": [
+            {
+              "code": "02359.HK",
+              "name": "药明康德",
+              "port_w": 0.0354,
+              "bm_w": 0.0096,
+              "z": -1.03,
+              "impact": -0.0266
+            },
+            {
+              "code": "02268.HK",
+              "name": "药明合联",
+              "port_w": 0.0236,
+              "bm_w": 0.0037,
+              "z": -1.12,
+              "impact": -0.0224
+            },
+            {
+              "code": "02269.HK",
+              "name": "药明生物",
+              "port_w": 0.0424,
+              "bm_w": 0.0233,
+              "z": -1.0,
+              "impact": -0.0191
             }
           ]
         }

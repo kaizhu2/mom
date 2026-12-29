@@ -1924,7 +1924,7 @@
           return '<b>' + esc(fx.name) + '</b><br>' +
             '超额贡献：<b>' + (fx.contrib_pp > 0 ? '+' : '') + fx.contrib_pp.toFixed(3) + 'pp</b><br>' +
             '超配程度：<b>' + (fx.exposure > 0 ? '+' : '') + fx.exposure.toFixed(3) + '</b>（组合 ' + fx.port_z.toFixed(2) + ' vs 基准 ' + fx.bm_z.toFixed(2) + '）<br>' +
-            '区间因子收益：<b>' + (fx.factor_ret_pct > 0 ? '+' : '') + fx.factor_ret_pct.toFixed(2) + '%</b>';
+            '区间因子收益：<b>' + (fx.factor_ret_pct > 0 ? '+' : '') + fx.factor_ret_pct.toFixed(2) + '%</b>' + (fx.cov_pct != null ? ('<br>BBG 权重覆盖率：<b>' + fx.cov_pct.toFixed(1) + '%</b>') : '');
         }
       },
       legend: { top: 0, textStyle: { color: gridInk(), fontSize: 11 }, data: ['超额贡献 (pp)', '超配/低配 (z)'] },
