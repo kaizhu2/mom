@@ -1605,7 +1605,7 @@
 
 
   // ==================== NEW FEATURE 1: 区间交易记录与仓位变化 (overview) ====================
-  var rtState = { dates: [], sIdx: 0, eIdx: 0, sort: 'w_abs', topN: 20, inited: false, bbgPx: null, seq: 0 };
+  var rtState = { dates: [], sIdx: 0, eIdx: 0, sort: 'w_abs', mode: 'buy_25', inited: false, bbgPx: null, seq: 0 };
 
   function fmtQtyWan(q) {
     var a = Math.abs(q);
@@ -1715,7 +1715,7 @@
     }
     bindTabs('rtQuickTabs', 'q', function (v) { applyRtQuick(v); });
     bindTabs('rtSortTabs', 's', function (v) { rtState.sort = v; renderRangeTrades(); });
-    bindTabs('rtTopTabs', 'n', function (v) { rtState.topN = Number(v) || 20; renderRangeTrades(); });
+    bindTabs('rtTopTabs', 'n', function (v) { rtState.mode = v || 'buy_25'; renderRangeTrades(); });
 
     fetch('./data/bm_bbg_hkccmcn1.json?t=' + Date.now())
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -1850,7 +1850,11 @@
         sumEl.innerHTML = '区间 ' + d0 + ' → ' + d1 + ' · 共 <b>' + rows.length + '</b> 条（<span style="color:#1f8a5f">买/增 ' + buyCnt + '</span> / <span style="color:#c8322b">卖/减 ' + sellCnt + '</span>）· 规模 ' + a0.aumTot.toFixed(2) + '亿 → ' + a1.aumTot.toFixed(2) + '亿';
       }
 
-      var show = rows.slice(0, rtState.topN);
+      var parts = String(rtState.mode || 'buy_25').split('_');
+      var isBuyMode = (parts[0] !== 'sell');
+      var limitN = Number(parts[1]) || 25;
+      var filtered = rows.filter(function (r) { return isBuyMode ? r.isBuy : !r.isBuy; });
+      var show = filtered.slice(0, limitN);
       tb.innerHTML = show.map(function (r, idx) {
         var mgrHtml = r.mgrs.slice(0, 6).map(function (m) {
           var cls = m.dq >= 0 ? 'color:#1f8a5f' : 'color:#c8322b';
@@ -1925,7 +1929,7 @@
       },
       legend: { top: 0, textStyle: { color: gridInk(), fontSize: 11 }, data: ['超额贡献 (pp)', '超配/低配 (z)'] },
       grid: { left: 52, right: 52, top: 34, bottom: 28 },
-      xAxis: { type: 'category', data: factors.map(function (f) { return f.name; }), axisLabel: { color: gridInk(), fontSize: 11.5 } },
+      xAxis: { type: 'category', data: factors.map(function (f) { return f.name; }), axisLabel: { color: gridInk(), fontSize: 11, interval: 0 } },
       yAxis: [
         { type: 'value', name: '贡献 pp', nameTextStyle: { color: gridInk(), fontSize: 10 }, axisLabel: { color: gridInk(), fontSize: 10.5 }, splitLine: { lineStyle: { color: gridLine() } } },
         { type: 'value', name: '超配 z', nameTextStyle: { color: gridInk(), fontSize: 10 }, axisLabel: { color: gridInk(), fontSize: 10.5 }, splitLine: { show: false } }
@@ -1934,7 +1938,7 @@
         {
           name: '超额贡献 (pp)',
           type: 'bar',
-          barMaxWidth: 42,
+          barMaxWidth: 28,
           data: factors.map(function (f) {
             return {
               value: f.contrib_pp,

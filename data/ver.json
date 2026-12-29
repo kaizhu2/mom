@@ -1,5 +1,5 @@
 {
-  "v": "20261229034012",
+  "v": "20261229034600",
   "latest": "2026-12-25",
-  "note": "Add range trades slider Top 20 to index.html and Barra-style factor attribution to risk.html"
+  "note": "Align style factors to exact 10 factors and range trades tabs to buy/sell Top 10/25"
 }
