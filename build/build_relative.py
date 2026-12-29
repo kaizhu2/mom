@@ -424,6 +424,14 @@ def compute_relative_analytics(payload, bench):
             if cb_cur.get("bench_day") is not None:
                 excel_bm_100[d_cur] = r6(cb_cur["bench_day"] / 0.95)
 
+    bbg_daily_100 = {}
+    bbg_last_dt = ""
+    bbg_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "bm_bbg_hkccmcn1.json")
+    if os.path.exists(bbg_path):
+        _bbg_obj = json.load(open(bbg_path, encoding="utf-8")) or {}
+        bbg_daily_100 = _bbg_obj.get("daily_ret_100") or {}
+        bbg_last_dt = str(_bbg_obj.get("last_date") or "")
+
     early_recon = {}
     early_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "bm_early_recon.json")
     if os.path.exists(early_path):
@@ -432,6 +440,10 @@ def compute_relative_analytics(payload, bench):
     def _bm_ret_for_dt(dt):
         if dt <= "2026-07-20":
             return None
+        if bbg_last_dt and dt <= bbg_last_dt:
+            return bbg_daily_100.get(dt, 0.0)
+        if dt in bbg_daily_100:
+            return bbg_daily_100[dt]
         if dt in early_recon:
             return early_recon[dt]
         row = idx_map.get(dt) or {}

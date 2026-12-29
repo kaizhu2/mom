@@ -1,5 +1,5 @@
 {
-  "v": "20261229030612",
+  "v": "20261229031341",
   "latest": "2026-12-25",
-  "note": "Fix holdings.html benchmark holiday carry-forward (2026-12-25 -> 2026-12-24), sector union, and chart resize"
+  "note": "Persist official Bloomberg HKCCMCN1 Index in build_data.py and build_relative.py so CI auto-rebuild never reverts to buggy Excel benchmark"
 }

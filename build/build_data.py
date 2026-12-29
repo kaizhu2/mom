@@ -933,8 +933,24 @@ def main():
         "snapshots": snapshots,
     }
 
-    # 注入自 2026-07-20 切换相对基准以来的精确相对收益（从 0 起算，剔除 7/20 前年化 7% 绝对收益基准）
+    # 注入自 2026-07-20 切换相对基准以来的精确相对收益（优先采用 Bloomberg 官方 HKCCMCN1 Index CNY 95% 日收益复利口径）
     anc_path = os.path.join(os.path.dirname(OUT_JSON), "data", "anchor_20260720.json")
+    bbg_path = os.path.join(os.path.dirname(OUT_JSON), "data", "bm_bbg_hkccmcn1.json")
+    bbg_cum95 = {}
+    bbg_keys = []
+    if os.path.exists(bbg_path):
+        _bbg_obj = json.load(open(bbg_path, encoding="utf-8")) or {}
+        bbg_cum95 = _bbg_obj.get("cum_95_comp") or {}
+        bbg_keys = sorted(bbg_cum95.keys())
+    def _bbg_b95(dt_s):
+        if not bbg_keys or dt_s < "2026-07-20":
+            return None
+        if dt_s in bbg_cum95:
+            return round(float(bbg_cum95[dt_s]), 6)
+        ks = [k for k in bbg_keys if k <= dt_s]
+        if ks:
+            return round(float(bbg_cum95[ks[-1]]), 6)
+        return None
     if os.path.exists(anc_path):
         anc = json.load(open(anc_path, encoding="utf-8"))
         ap = anc.get("portfolios") or {}
@@ -943,17 +959,18 @@ def main():
             if re_v is None or r0_v is None: return None
             return round((1.0 + re_v) / (1.0 + r0_v) - 1.0, 6)
         for dt, sn in snapshots.items():
+            b95_ov = _bbg_b95(dt)
             p1s = sn["portfolios"].get("p1")
             p2s = sn["portfolios"].get("p2")
             p1_r = _seg(p1s["ret_itd"], ap["p1"]["ret_itd"]) if (p1s and "p1" in ap) else None
-            p1_b = _seg(p1s["bench_itd"], ap["p1"]["bench_itd"]) if (p1s and "p1" in ap) else None
+            p1_b = b95_ov if b95_ov is not None else (_seg(p1s["bench_itd"], ap["p1"]["bench_itd"]) if (p1s and "p1" in ap) else None)
             if p1s and p1_r is not None and p1_b is not None:
                 p1s["ret_0720"] = p1_r
                 p1s["bench_0720"] = p1_b
                 p1s["excess_0720"] = round(p1_r - p1_b, 6)
                 p1s["pnl_0720_m"] = round(p1s["pnl_itd_m"] - ap["p1"]["pnl_itd_m"], 4) if p1s.get("pnl_itd_m") is not None else None
             p2_r = _seg(p2s["ret_itd"], ap["p2"]["ret_itd"]) if (p2s and "p2" in ap) else None
-            p2_b = _seg(p2s["bench_itd"], ap["p2"]["bench_itd"]) if (p2s and "p2" in ap) else None
+            p2_b = b95_ov if b95_ov is not None else (_seg(p2s["bench_itd"], ap["p2"]["bench_itd"]) if (p2s and "p2" in ap) else None)
             if p2s and p2_r is not None and p2_b is not None:
                 p2s["ret_0720"] = p2_r
                 p2s["bench_0720"] = p2_b
@@ -964,7 +981,7 @@ def main():
             if p1_r is not None and p2_r is not None:
                 a1, a2 = ap["p1"]["aum"], ap["p2"]["aum"]
                 cr = round((a1 * p1_r + a2 * p2_r) / (a1 + a2), 6)
-                c_bm = p1_b
+                c_bm = b95_ov if b95_ov is not None else p1_b
                 cb["ret_0720"] = cr
                 cb["bench_0720"] = c_bm
                 cb["excess_0720"] = round(cr - c_bm, 6)
@@ -977,7 +994,7 @@ def main():
             for mid, mo in sn["managers"].items():
                 if mid in am:
                     mr = _seg(mo.get("ret_itd"), am[mid].get("ret_itd"))
-                    mb = _seg(mo.get("bench_itd"), am[mid].get("bench_itd"))
+                    mb = b95_ov if b95_ov is not None else _seg(mo.get("bench_itd"), am[mid].get("bench_itd"))
                     if mr is not None and mb is not None:
                         mo["ret_0720"] = mr
                         mo["bench_0720"] = mb
