@@ -1,5 +1,5 @@
 {
-  "v": "20261229060720",
+  "v": "20261229063711",
   "latest": "2026-12-25",
-  "note": "Polish copy accuracy across holdings, trades, BBG reconciliation note, and live KPI labels"
+  "note": "Fix trades.html single-day lookup on sharded stub dates using DATA.all_trades fallback"
 }

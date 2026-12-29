@@ -904,6 +904,41 @@
     });
   }
 
+  function getDayTradeBundle(dt) {
+    var s = DATA.snapshots && DATA.snapshots[dt];
+    if (s && !s._stub && s.trade_summary && s.trades) {
+      return { trades: s.trades, summary: s.trade_summary };
+    }
+    if (!dt || (DATES && DATES.length && dt === DATES[0])) {
+      return { trades: {}, summary: null };
+    }
+    var list = (DATA.all_trades || []).filter(function (t) { return t.date === dt; });
+    var byMgr = {};
+    var byCode = {};
+    list.forEach(function (t) {
+      if (!byMgr[t.manager_id]) byMgr[t.manager_id] = [];
+      byMgr[t.manager_id].push(t);
+      if (!t.is_mmf) {
+        if (!byCode[t.code]) byCode[t.code] = { code: t.code, name: t.name, buys: [], sells: [] };
+        var item = { manager_id: t.manager_id, manager_name: t.manager_name, action: t.action, amt_m: t.est_amt_m };
+        if (t.side === 'buy') byCode[t.code].buys.push(item);
+        else byCode[t.code].sells.push(item);
+      }
+    });
+    var crossings = [], consensus = [];
+    Object.keys(byCode).forEach(function (c) {
+      var g = byCode[c];
+      if (g.buys.length > 0 && g.sells.length > 0) {
+        crossings.push({ code: g.code, name: g.name, buys: g.buys, sells: g.sells });
+      } else if (g.buys.length >= 2) {
+        consensus.push({ code: g.code, name: g.name, side: 'buy', actions: g.buys });
+      } else if (g.sells.length >= 2) {
+        consensus.push({ code: g.code, name: g.name, side: 'sell', actions: g.sells });
+      }
+    });
+    return { trades: byMgr, summary: { crossings: crossings, consensus: consensus } };
+  }
+
   function getFilteredTrades() {
     var baseList = [];
     if (state.trMode === 'manager') {
@@ -918,10 +953,10 @@
         return true;
       });
     } else {
-      var s = DATA.snapshots[state.trDate];
-      if (s && s.trades) {
+      var dayB = getDayTradeBundle(state.trDate);
+      if (dayB && dayB.trades) {
         var mids = isAllMgrsSelected() ? MGRS.map(function (m) { return m.id; }) : state.trMgrs;
-        mids.forEach(function (mid) { (s.trades[mid] || []).forEach(function (t) { baseList.push(t); }); });
+        mids.forEach(function (mid) { (dayB.trades[mid] || []).forEach(function (t) { baseList.push(t); }); });
       }
     }
 
@@ -1002,8 +1037,9 @@
         }, true);
       }
     } else {
-      var s = DATA.snapshots[state.trDate];
-      var ts = s ? s.trade_summary : null;
+      var dayB2 = getDayTradeBundle(state.trDate);
+      var s = { trades: dayB2.trades };
+      var ts = dayB2.summary;
       if (!ts) {
         insEl.innerHTML = '<div class="note-box blue" style="grid-column:1/-1"><b>提示：</b>' + state.trDate + ' 为当前归档首个基准日，无前一日持仓可比对。</div>';
       } else {
