@@ -103,6 +103,18 @@
     return charts[id];
   }
   function snap() { return DATA.snapshots[state.date]; }
+  function getMapOnOrBefore(map, dt) {
+    if (!map) return null;
+    if (dt && map[dt]) return { date: dt, data: map[dt] };
+    var ks = Object.keys(map).sort();
+    var picked = null;
+    for (var i = 0; i < ks.length; i++) {
+      if (!dt || ks[i] <= dt) {
+        if (map[ks[i]]) picked = { date: ks[i], data: map[ks[i]] };
+      } else break;
+    }
+    return picked;
+  }
 
   function bindTabs(containerId, attr, cb) {
     var box = document.getElementById(containerId);
@@ -692,27 +704,49 @@
     var ch = getChart('chartInd');
     if (!ch) return;
     var s = snap();
-    var list = state.indMgr === 'all'
-      ? s.consolidated_industries.slice(0, 15)
-      : ((s.holding_stats[state.indMgr] && s.holding_stats[state.indMgr].industries) || []).slice(0, 15).map(function (x) {
+    if (!s) return;
+    var rawPort = state.indMgr === 'all'
+      ? (s.consolidated_industries || [])
+      : ((s.holding_stats && s.holding_stats[state.indMgr] && s.holding_stats[state.indMgr].industries) || []).map(function (x) {
           return { ind: x.ind, mv_m: +(x.mv / 1e6).toFixed(2), weight: x.weight };
         });
-    list = list.slice().reverse();
 
-    var bmSecMap = (DATA.benchmark && DATA.benchmark.daily_sector_weights && DATA.benchmark.daily_sector_weights[s.date]) || {};
-    var bmVals = list.map(function (x) { var b = bmSecMap[x.ind]; return b ? +(b.w_eod * 100).toFixed(2) : 0; });
+    var bmHit = getMapOnOrBefore(DATA.benchmark && DATA.benchmark.daily_sector_weights, s.date);
+    var bmSecMap = (bmHit && bmHit.data) || {};
+    var bmDateNote = (bmHit && bmHit.date && bmHit.date !== s.date) ? ('（节假日顺延 ' + bmHit.date + '）') : '';
+
+    var portByInd = {};
+    rawPort.forEach(function (x) { if (x && x.ind) portByInd[x.ind] = x; });
+    var allInds = {};
+    Object.keys(portByInd).forEach(function (k) { allInds[k] = 1; });
+    Object.keys(bmSecMap).forEach(function (k) { allInds[k] = 1; });
+
+    var list = Object.keys(allInds).map(function (ind) {
+      var p = portByInd[ind];
+      var b = bmSecMap[ind];
+      return {
+        ind: ind,
+        mv_m: p ? (p.mv_m || 0) : 0,
+        weight: p ? (p.weight || 0) : 0,
+        bm_w: b ? (b.w_eod || 0) : 0
+      };
+    }).sort(function (a, b) {
+      return (b.weight - a.weight) || (b.bm_w - a.bm_w);
+    }).slice(0, 15).reverse();
+
+    var bmVals = list.map(function (x) { return +(x.bm_w * 100).toFixed(2); });
     ch.setOption({
       tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: function (ps) {
         var idx = ps[0].dataIndex, it = list[idx], bw = bmVals[idx] || 0, pw = +(it.weight * 100).toFixed(2);
-        return '<b>' + it.ind + '</b><br>组合权重：<b>' + pw.toFixed(2) + '%</b> (' + fmtWanYi(it.mv_m) + ')<br>基准权重：' + bw.toFixed(2) + '%<br>主动偏离：<b>' + (pw - bw >= 0 ? '+' : '') + (pw - bw).toFixed(2) + ' pp</b>';
+        return '<b>' + it.ind + '</b><br>组合权重：<b>' + pw.toFixed(2) + '%</b> (' + fmtWanYi(it.mv_m) + ')<br>基准权重' + bmDateNote + '：' + bw.toFixed(2) + '%<br>主动偏离：<b>' + (pw - bw >= 0 ? '+' : '') + (pw - bw).toFixed(2) + ' pp</b>';
       }},
       legend: { top: 0, right: 4, textStyle: { color: gridInk(), fontSize: 11 }, data: ['组合权重', 'HKCCMCN1 基准'] },
       grid: { left: 82, right: 48, top: 28, bottom: 24 },
       xAxis: { type: 'value', axisLabel: { color: gridInk(), fontSize: 11, formatter: '{value}%' }, splitLine: { lineStyle: { color: gridLine() } } },
       yAxis: { type: 'category', data: list.map(function (x) { return x.ind; }), axisLabel: { color: gridInk(), fontSize: 11.5 } },
       series: [
-        { name: '组合权重', type: 'bar', barMaxWidth: 11, data: list.map(function (x) { return +(x.weight * 100).toFixed(2); }), itemStyle: { color: '#2b5f8a', borderRadius: [0, 3, 3, 0] } },
-        { name: 'HKCCMCN1 基准', type: 'bar', barMaxWidth: 11, data: bmVals, itemStyle: { color: isDark() ? '#64748b' : '#9aa5b1', borderRadius: [0, 3, 3, 0] } }
+        { name: '组合权重', type: 'bar', barMaxWidth: 12, barGap: '15%', data: list.map(function (x) { return +(x.weight * 100).toFixed(2); }), itemStyle: { color: '#2b5f8a', borderRadius: [0, 3, 3, 0] } },
+        { name: 'HKCCMCN1 基准', type: 'bar', barMaxWidth: 12, data: bmVals, itemStyle: { color: isDark() ? '#64748b' : '#9aa5b1', borderRadius: [0, 3, 3, 0] } }
       ]
     }, true);
   }
@@ -1321,16 +1355,20 @@
         var it = list[ps[0].dataIndex];
         return '<b>' + it.ind + '</b><br>组合权重：' + fmtPct(it.port_w, 2) + '<br>基准权重：' + fmtPct(it.bm_w, 2) + '<br>主动偏离：<b>' + fmtPct(it.active_w, 2, true) + '</b>';
       }},
-      grid: { left: 76, right: 54, top: 12, bottom: 24 },
+      grid: { left: 76, right: 64, top: 12, bottom: 24 },
       xAxis: { type: 'value', axisLabel: { color: gridInk(), fontSize: 11, formatter: '{value}%' }, splitLine: { lineStyle: { color: gridLine() } } },
       yAxis: { type: 'category', data: list.map(function (x) { return x.ind; }), axisLabel: { color: gridInk(), fontSize: 11.5 } },
       series: [{
         type: 'bar', barMaxWidth: 16,
         data: list.map(function (x) {
           var v = +(x.active_w * 100).toFixed(2);
-          return { value: v, itemStyle: { color: v >= 0 ? upHex() : dnHex(), borderRadius: 3 } };
+          return {
+            value: v,
+            itemStyle: { color: v >= 0 ? upHex() : dnHex(), borderRadius: 3 },
+            label: { position: v >= 0 ? 'right' : 'left' }
+          };
         }),
-        label: { show: true, position: 'right', fontSize: 10.5, color: gridInk(), formatter: function (p) { return (p.value > 0 ? '+' : '') + p.value.toFixed(2) + '%'; } }
+        label: { show: true, fontSize: 10.5, color: gridInk(), formatter: function (p) { return (p.value > 0 ? '+' : '') + p.value.toFixed(2) + '%'; } }
       }]
     }, true);
   }
@@ -1406,7 +1444,8 @@
     if (!DATA.benchmark) return [];
     var s = snap();
     var dt = s.date;
-    var cw = (DATA.benchmark.daily_weights_compact && DATA.benchmark.daily_weights_compact[dt]) || {};
+    var cwHit = getMapOnOrBefore(DATA.benchmark.daily_weights_compact, dt);
+    var cw = (cwHit && cwHit.data) || {};
     var portMap = {};
     if (state.indMgr === 'all') {
       (s.consolidated_holdings || []).forEach(function (h) { portMap[h.code] = h.weight || 0; });
@@ -1525,7 +1564,7 @@
     } else if (PAGE === 'risk') {
       renderRisk();
     } else if (PAGE === 'holdings') {
-      renderIndChart(); renderOverlapMatrix(); renderSectorActive(); renderBrinson(); renderActiveStocks(); renderBmFilters(); renderBmWeights(); renderConsFilters(); renderConsTable();
+      renderIndChart(); renderOverlapMatrix(); renderSectorActive(); renderBrinson(); renderActiveStocks(); renderBmFilters(); renderBmWeights(); renderConsFilters(); renderConsTable(); setTimeout(function () { Object.keys(charts).forEach(function (k) { try { if (charts[k]) charts[k].resize(); } catch (e) {} }); }, 80);
     } else if (PAGE === 'trades') {
       renderTrades();
     } else if (PAGE === 'managers') {

@@ -1,1 +1,5 @@
-{"v":"2026-12-25-109-1579b9b8","latest_date":"2026-12-25","date_count":109,"generated_at":"2026-12-29 10:53:45 HKT"}
+{
+  "v": "20261229030612",
+  "latest": "2026-12-25",
+  "note": "Fix holdings.html benchmark holiday carry-forward (2026-12-25 -> 2026-12-24), sector union, and chart resize"
+}
