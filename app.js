@@ -412,6 +412,53 @@
     });
   }
 
+  function ovFetchQuotesScript(qtMap, batches) {
+    var outQ = {}, outFx = { val: null, ret: 0 };
+    return Promise.all(batches.map(function (b) {
+      return new Promise(function (resolve) {
+        var sc = document.createElement('script');
+        sc.charset = 'gbk';
+        sc.src = 'https://qt.gtimg.cn/q=' + b.join(',') + '&_t=' + Date.now();
+        var done = false;
+        function finish() {
+          if (done) return;
+          done = true;
+          try {
+            b.forEach(function (sym) {
+              var raw = window['v_' + sym];
+              if (!raw) return;
+              var p = String(raw).split('~');
+              if (sym === 'whHKDCNY' && p.length > 6) {
+                var fxv = parseFloat(p[3]), fxp = parseFloat(p[4]);
+                if (!isNaN(fxv) && fxv > 0.5 && fxv < 1.5) {
+                  outFx.val = fxv;
+                  outFx.ret = (!isNaN(fxp) && fxp > 0.5 && fxp < 1.5) ? (fxv / fxp - 1) : 0;
+                }
+                return;
+              }
+              var code = qtMap[sym];
+              if (code && p.length > 32) {
+                var last = parseFloat(p[3]), prev = parseFloat(p[4]), ts = p[30] || '';
+                if (last > 0 && prev > 0) {
+                  outQ[code] = { last: last, prev: prev, ret: last / prev - 1, ts: ts };
+                }
+              }
+            });
+          } catch (e) {}
+          if (sc.parentNode) sc.parentNode.removeChild(sc);
+          resolve();
+        }
+        sc.onload = finish;
+        sc.onerror = finish;
+        setTimeout(finish, 8000);
+        document.head.appendChild(sc);
+      });
+    })).then(function () {
+      if (Object.keys(outQ).length === 0) throw new Error('Empty script quotes');
+      return { quotes: outQ, fx: outFx };
+    });
+  }
+
   function ovFetchQuotes(codes) {
     var qtMap = {}, qList = [];
     codes.forEach(function (c) {
@@ -419,21 +466,24 @@
       if (q && !qtMap[q]) { qtMap[q] = c; qList.push(q); }
     });
     var batches = [];
-    for (var i = 0; i < qList.length; i += 80) {
-      var b = qList.slice(i, i + 80);
+    for (var i = 0; i < qList.length; i += 60) {
+      var b = qList.slice(i, i + 60);
       if (i === 0) b.push('whHKDCNY');
       batches.push(b);
     }
-    var outQ = {}, outFx = { val: null, ret: 0 };
-    return Promise.all(batches.map(function (b) {
-      return fetch('https://qt.gtimg.cn/q=' + b.join(','))
-        .then(function (r) { return r.arrayBuffer(); })
-        .then(function (buf) {
-          var txt = '';
-          try { txt = new TextDecoder('gbk').decode(buf); } catch (e) { txt = new TextDecoder('utf-8').decode(buf); }
-          ovParseQtText(txt, qtMap, outQ, outFx);
-        });
-    })).then(function () { return { quotes: outQ, fx: outFx }; });
+    // 优先使用 <script charset="gbk"> 注入（完全绕过企业内网/浏览器 CORS 拦截），失败再回退 fetch
+    return ovFetchQuotesScript(qtMap, batches).catch(function () {
+      var outQ = {}, outFx = { val: null, ret: 0 };
+      return Promise.all(batches.map(function (b) {
+        return fetch('https://qt.gtimg.cn/q=' + b.join(','))
+          .then(function (r) { return r.arrayBuffer(); })
+          .then(function (buf) {
+            var txt = '';
+            try { txt = new TextDecoder('gbk').decode(buf); } catch (e) { txt = new TextDecoder('utf-8').decode(buf); }
+            ovParseQtText(txt, qtMap, outQ, outFx);
+          });
+      })).then(function () { return { quotes: outQ, fx: outFx }; });
+    });
   }
 
   function ovGetFxOnOrBefore(dl, dt) {

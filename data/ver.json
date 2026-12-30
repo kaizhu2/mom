@@ -1,5 +1,5 @@
 {
-  "v": "20261230085552",
+  "v": "20261230091520",
   "latest": "2026-12-29",
-  "note": "Add real-time intraday estimation to index.html manager ranking chart across all period tabs (day/mtd/0720/ytd/itd)"
+  "note": "Use <script charset=gbk> primary quote loader on index.html to bypass corporate CORS/fetch blocks"
 }
