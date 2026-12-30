@@ -1,5 +1,5 @@
 {
-  "v": "20261230040009",
+  "v": "20261230055646",
   "latest": "2026-12-28",
-  "note": "Add 上月/本季度 quick tabs and 1号产品/2号产品 unified chips on holdings.html"
+  "note": "Backfill full 107-day Brinson-Fachler (2026-07-21~2026-12-28) and backward-drifted sector weights for all 12 accounts including p1/p2"
 }

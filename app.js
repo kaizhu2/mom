@@ -1822,12 +1822,23 @@
         totTxt = '区间累计(' + bc.days + '日，基准成分覆盖起始 2026-12-01)：配置 ' + (bc.alloc * 10000).toFixed(1) + 'bp · 选股 ' + (bc.select * 10000).toFixed(1) + 'bp · 交互 ' + (bc.interact * 10000).toFixed(1) + 'bp · 合计 ' + (bc.total * 10000).toFixed(1) + 'bp';
       }
     } else {
-      var rel = getActiveRelObj();
-      if (!rel) return;
-      var bt = rel.brinson_totals || {};
-      list = (rel.sector_active || []).slice().sort(function (a, b) { return (a.total || 0) - (b.total || 0); });
-      var bDtLbl = (rel.brinson_date && rel.brinson_date !== snap().date) ? (snap().date + '（港股休市，沿用 ' + rel.brinson_date + '）当日') : (snap().date + ' 当日');
-      totTxt = bDtLbl + '：配置 ' + ((bt.alloc || 0) * 10000).toFixed(1) + 'bp · 选股 ' + ((bt.select || 0) * 10000).toFixed(1) + 'bp · 交互 ' + ((bt.interact || 0) * 10000).toFixed(1) + 'bp · 合计 ' + ((bt.total || 0) * 10000).toFixed(1) + 'bp';
+      var endDt = holdRange.dates.length ? holdRange.dates[holdRange.eIdx] : snap().date;
+      var bh = (holdRange.brinsonDaily && holdRange.brinsonDaily.by_date) ? getMapOnOrBefore(holdRange.brinsonDaily.by_date, endDt) : null;
+      var bdObj = (bh && bh.data && bh.data[key]) ? bh.data[key] : null;
+      if (bdObj && bdObj.secs && bdObj.secs.length) {
+        list = bdObj.secs.map(function (x) {
+          return { ind: x[0], alloc: x[1] || 0, select: x[2] || 0, interact: x[3] || 0, total: (x[1] || 0) + (x[2] || 0) + (x[3] || 0) };
+        }).sort(function (a, b) { return a.total - b.total; });
+        var bDtLbl = (bh.date && bh.date !== endDt) ? (endDt + '（港股休市，沿用 ' + bh.date + '）当日') : (endDt + ' 当日');
+        totTxt = bDtLbl + '：配置 ' + ((bdObj.a || 0) * 10000).toFixed(1) + 'bp · 选股 ' + ((bdObj.s || 0) * 10000).toFixed(1) + 'bp · 交互 ' + ((bdObj.i || 0) * 10000).toFixed(1) + 'bp · 合计 ' + ((bdObj.t || 0) * 10000).toFixed(1) + 'bp';
+      } else {
+        var rel = getActiveRelObj();
+        if (!rel) return;
+        var bt = rel.brinson_totals || {};
+        list = (rel.sector_active || []).slice().sort(function (a, b) { return (a.total || 0) - (b.total || 0); });
+        var bDtLbl2 = (rel.brinson_date && rel.brinson_date !== snap().date) ? (snap().date + '（港股休市，沿用 ' + rel.brinson_date + '）当日') : (snap().date + ' 当日');
+        totTxt = bDtLbl2 + '：配置 ' + ((bt.alloc || 0) * 10000).toFixed(1) + 'bp · 选股 ' + ((bt.select || 0) * 10000).toFixed(1) + 'bp · 交互 ' + ((bt.interact || 0) * 10000).toFixed(1) + 'bp · 合计 ' + ((bt.total || 0) * 10000).toFixed(1) + 'bp';
+      }
     }
     if (sub) sub.textContent = totTxt;
     ch.setOption({
