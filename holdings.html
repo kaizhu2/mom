@@ -17,6 +17,41 @@
     <div class="sh"><span class="en">03 / Holdings &amp; Overlap</span><h2>全项目持仓穿透 · 基准主动偏离 · Brinson 归因</h2><div class="line"></div></div>
     <p class="sub">剔除活期存款与货币基金后，将 9 家管理人的底层股票持仓穿透合并，并与 <b>HKCCMCN1 Index</b> 每日漂移权重对齐，监控行业/个股主动偏离、Active Share 与 Brinson-Fachler 归因。</p>
 
+    <div class="panel pad" style="margin-bottom:16px" id="holdSliderPanel">
+      <div class="ptitle-row">
+        <p class="ptitle">持仓与归因时间区间控制</p>
+        <span class="psub" style="margin:0">拖动滑块或选择快捷区间：终点日驱动持仓截面与行业配置，起止区间实时重算 Brinson 与风格因子归因</span>
+      </div>
+      <div class="rt-slider-wrap">
+        <div class="rt-slider-labels">
+          <span id="holdSliderMin">—</span>
+          <span class="rt-slider-hint">拖动左右滑块选择起止交易日</span>
+          <span id="holdSliderMax">—</span>
+        </div>
+        <div class="dual-range">
+          <div class="dual-range-track"></div>
+          <div class="dual-range-fill" id="holdRangeFill"></div>
+          <input type="range" id="holdRangeStart" min="0" max="0" value="0" aria-label="归因起始日期">
+          <input type="range" id="holdRangeEnd" min="0" max="0" value="0" aria-label="截面终点日期">
+        </div>
+      </div>
+      <div class="rt-ctrl-bar">
+        <span class="rt-lbl">当前区间</span>
+        <select id="holdStartSel" class="sel" style="font-size:11.5px;padding:4px 8px"></select>
+        <span style="color:var(--ink3)">~</span>
+        <select id="holdEndSel" class="sel" style="font-size:11.5px;padding:4px 8px"></select>
+        <div class="rt" id="holdQuickTabs">
+          <button type="button" data-hq="5d">近5日</button>
+          <button type="button" data-hq="10d">近10日</button>
+          <button type="button" data-hq="20d" class="on">近20日</button>
+          <button type="button" data-hq="mtd">本月</button>
+          <button type="button" data-hq="all">全部</button>
+        </div>
+        <div class="sp"></div>
+        <span id="holdRangeBadge" class="rt-bm-badge">当前截面：—</span>
+      </div>
+    </div>
+
     <div class="grid2">
       <div class="panel pad">
         <div class="ptitle-row">
@@ -53,6 +88,20 @@
         <p class="psub" id="brinsonSub">股票底仓口径：配置效应 + 选股效应 + 交互效应（单位：bps）</p>
         <div id="chartBrinson" class="chart"></div>
       </div>
+    </div>
+
+    <div class="panel pad" style="margin-top:16px" id="styleFactorPanel">
+      <div class="ptitle-row">
+        <p class="ptitle">风格因子归因（与上方管理人选项及时间滑块联动）</p>
+        <span id="sfMethodTag" style="font-size:11px;color:var(--ink3)">Bloomberg 官方 466 只全覆盖（411 基准成分 + 55 重仓股）· 真基本面 + 分析师一致预期 + 量价 10 因子（逐日 Barra WLS 回归）</span>
+      </div>
+      <div class="sf-tabs-wrap">
+        <span class="rt-lbl">账户</span>
+        <div class="rt" id="sfAccountTabs"></div>
+      </div>
+      <p class="psub" id="sfSummarySub" style="margin-top:6px">—</p>
+      <div id="chartStyleFactor" class="chart"></div>
+      <div class="sf-drivers" id="sfDrivers"></div>
     </div>
 
     <div class="grid2" style="margin-top:16px">

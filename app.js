@@ -678,13 +678,145 @@
   }
 
   // ==================== PAGE 3: HOLDINGS ====================
+  var holdRange = { dates: [], sIdx: 0, eIdx: 0, inited: false, brinsonDaily: null, seq: 0 };
+
+  function getHoldSnap() {
+    if (holdRange.dates.length) {
+      var dt = holdRange.dates[holdRange.eIdx];
+      var s = DATA.snapshots && DATA.snapshots[dt];
+      if (s && !s._stub) return s;
+    }
+    return snap();
+  }
+
+  function syncHoldSliderUI() {
+    var rS = document.getElementById('holdRangeStart');
+    var rE = document.getElementById('holdRangeEnd');
+    var fill = document.getElementById('holdRangeFill');
+    var selS = document.getElementById('holdStartSel');
+    var selE = document.getElementById('holdEndSel');
+    var badge = document.getElementById('holdRangeBadge');
+    if (!rS || !rE || !holdRange.dates.length) return;
+    rS.value = holdRange.sIdx;
+    rE.value = holdRange.eIdx;
+    if (selS) selS.value = holdRange.dates[holdRange.sIdx];
+    if (selE) selE.value = holdRange.dates[holdRange.eIdx];
+    var max = Math.max(1, holdRange.dates.length - 1);
+    var p1 = (holdRange.sIdx / max) * 100;
+    var p2 = (holdRange.eIdx / max) * 100;
+    if (fill) { fill.style.left = p1 + '%'; fill.style.width = Math.max(0.5, p2 - p1) + '%'; }
+    if (badge) badge.textContent = '归因区间：' + holdRange.dates[holdRange.sIdx] + ' ~ ' + holdRange.dates[holdRange.eIdx] + ' · 持仓截面：' + holdRange.dates[holdRange.eIdx];
+  }
+
+  function applyHoldRangeChange() {
+    syncHoldSliderUI();
+    if (!holdRange.dates.length) return;
+    var endDt = holdRange.dates[holdRange.eIdx];
+    var mySeq = ++holdRange.seq;
+    var ensure = window.MOM_ENSURE_SNAP || function () { return Promise.resolve(); };
+    ensure(endDt).then(function () {
+      if (mySeq !== holdRange.seq) return;
+      state.date = endDt;
+      var gd = document.getElementById('globalDate');
+      if (gd && gd.value !== endDt) gd.value = endDt;
+      renderHoldingsAll();
+    });
+  }
+
+  function syncMgrSelection(val) {
+    state.indMgr = val || 'all';
+    sfState.account = (state.indMgr === 'all') ? 'combined' : state.indMgr;
+    var indSel = document.getElementById('indMgrSel');
+    if (indSel && indSel.value !== state.indMgr) indSel.value = state.indMgr;
+    var sfTabs = document.getElementById('sfAccountTabs');
+    if (sfTabs) {
+      sfTabs.querySelectorAll('button').forEach(function (b) {
+        b.classList.toggle('on', b.getAttribute('data-acc') === sfState.account);
+      });
+    }
+    renderIndChart(); renderSectorActive(); renderBrinson(); renderStyleFactor(); renderActiveStocks(); renderBmWeights();
+  }
+
+  function renderHoldingsAll() {
+    renderIndChart(); renderOverlapMatrix(); renderSectorActive(); renderBrinson(); renderStyleFactor();
+    renderActiveStocks(); renderBmFilters(); renderBmWeights(); renderConsFilters(); renderConsTable();
+    setTimeout(function () { Object.keys(charts).forEach(function (k) { try { if (charts[k]) charts[k].resize(); } catch (e) {} }); }, 80);
+  }
+
   function initHoldings() {
     var indSel = document.getElementById('indMgrSel');
     indSel.innerHTML = '<option value="all">全部合并</option>' + MGRS.map(function (m) {
       return '<option value="' + m.id + '">' + m.name + ' (' + m.portfolio_name + ')</option>';
     }).join('');
-    indSel.addEventListener('change', function () { state.indMgr = this.value; renderIndChart(); renderSectorActive(); renderBrinson(); renderActiveStocks(); renderBmWeights(); });
+    indSel.addEventListener('change', function () { syncMgrSelection(this.value); });
     bindTabs('brinsonModeTabs', 'bm', function (v) { state.brinsonMode = v; renderBrinson(); });
+
+    // Initialize dual time slider on holdings.html
+    var allDates = Object.keys(DATA.snapshots || {}).sort().filter(function (d) { return d >= '2026-07-20'; });
+    if (allDates.length < 2) allDates = Object.keys(DATA.snapshots || {}).sort();
+    holdRange.dates = allDates;
+    if (allDates.length >= 2) {
+      var maxI = allDates.length - 1;
+      holdRange.eIdx = maxI;
+      holdRange.sIdx = Math.max(0, maxI - 19);
+      var rS = document.getElementById('holdRangeStart');
+      var rE = document.getElementById('holdRangeEnd');
+      var selS = document.getElementById('holdStartSel');
+      var selE = document.getElementById('holdEndSel');
+      if (rS && rE && selS && selE) {
+        rS.max = maxI; rE.max = maxI;
+        document.getElementById('holdSliderMin').textContent = allDates[0];
+        document.getElementById('holdSliderMax').textContent = allDates[maxI];
+        var opts = allDates.map(function (d) { return '<option value="' + d + '">' + d + '</option>'; }).join('');
+        selS.innerHTML = opts; selE.innerHTML = opts;
+        function clrQ() {
+          var qt = document.getElementById('holdQuickTabs');
+          if (qt) qt.querySelectorAll('button').forEach(function (b) { b.classList.remove('on'); });
+        }
+        rS.addEventListener('input', function () {
+          var v = Number(rS.value);
+          if (v >= holdRange.eIdx) v = Math.max(0, holdRange.eIdx - 1);
+          holdRange.sIdx = v; syncHoldSliderUI();
+        });
+        rE.addEventListener('input', function () {
+          var v = Number(rE.value);
+          if (v <= holdRange.sIdx) v = Math.min(maxI, holdRange.sIdx + 1);
+          holdRange.eIdx = v; syncHoldSliderUI();
+        });
+        rS.addEventListener('change', function () { clrQ(); applyHoldRangeChange(); });
+        rE.addEventListener('change', function () { clrQ(); applyHoldRangeChange(); });
+        selS.addEventListener('change', function () {
+          var i = allDates.indexOf(selS.value);
+          if (i >= 0) { holdRange.sIdx = Math.min(i, Math.max(0, holdRange.eIdx - 1)); clrQ(); applyHoldRangeChange(); }
+        });
+        selE.addEventListener('change', function () {
+          var i = allDates.indexOf(selE.value);
+          if (i >= 0) { holdRange.eIdx = Math.max(i, Math.min(maxI, holdRange.sIdx + 1)); clrQ(); applyHoldRangeChange(); }
+        });
+        bindTabs('holdQuickTabs', 'hq', function (q) {
+          var e = maxI, s = 0, last = allDates[e];
+          if (q === 'all') s = 0;
+          else if (q === '5d') s = Math.max(0, e - 5);
+          else if (q === '10d') s = Math.max(0, e - 10);
+          else if (q === '20d') s = Math.max(0, e - 19);
+          else if (q === 'mtd') {
+            var ym = last.slice(0, 7);
+            var fi = allDates.findIndex(function (d) { return d.slice(0, 7) === ym; });
+            s = fi >= 0 ? fi : 0;
+          }
+          holdRange.sIdx = Math.min(s, e); holdRange.eIdx = Math.max(s, e);
+          applyHoldRangeChange();
+        });
+        syncHoldSliderUI();
+      }
+    }
+
+    fetch('./data/brinson_daily.json?t=' + Date.now())
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { if (d && d.by_date) { holdRange.brinsonDaily = d; renderBrinson(); } })
+      .catch(function () {});
+
+    initStyleFactor();
     var bmS = document.getElementById('bmSearch');
     if (bmS) bmS.addEventListener('input', renderBmWeights);
     var bmI = document.getElementById('bmInd');
@@ -1471,10 +1603,37 @@
     var mode = state.brinsonMode || 'cum';
     var sub = document.getElementById('brinsonSub');
     var list = [], totTxt = '';
-    if (mode === 'cum' && DATA.brinson_cum && DATA.brinson_cum[key]) {
-      var bc = DATA.brinson_cum[key];
-      list = (bc.sectors || []).slice().sort(function (a, b) { return a.total - b.total; });
-      totTxt = '区间累计(' + bc.days + '日)：配置 ' + (bc.alloc * 10000).toFixed(1) + 'bp · 选股 ' + (bc.select * 10000).toFixed(1) + 'bp · 交互 ' + (bc.interact * 10000).toFixed(1) + 'bp · 合计 ' + (bc.total * 10000).toFixed(1) + 'bp';
+    if (mode === 'cum') {
+      var d0 = holdRange.dates.length ? holdRange.dates[holdRange.sIdx] : '';
+      var d1 = holdRange.dates.length ? holdRange.dates[holdRange.eIdx] : snap().date;
+      if (holdRange.brinsonDaily && holdRange.brinsonDaily.by_date) {
+        var bd = holdRange.brinsonDaily.by_date;
+        var matchedDates = (holdRange.brinsonDaily.dates || []).filter(function (dt) { return (!d0 || dt >= d0) && (!d1 || dt <= d1); });
+        if (matchedDates.length > 0) {
+          var sMap = {}, aTot = 0, sTot = 0, iTot = 0, usedDays = 0;
+          matchedDates.forEach(function (dt) {
+            var obj = bd[dt] && bd[dt][key];
+            if (!obj) return;
+            usedDays += 1;
+            aTot += obj.a || 0; sTot += obj.s || 0; iTot += obj.i || 0;
+            (obj.secs || []).forEach(function (arr) {
+              var ind = arr[0];
+              if (!sMap[ind]) sMap[ind] = { ind: ind, alloc: 0, select: 0, interact: 0, total: 0 };
+              sMap[ind].alloc += arr[1] || 0;
+              sMap[ind].select += arr[2] || 0;
+              sMap[ind].interact += arr[3] || 0;
+              sMap[ind].total += (arr[1] || 0) + (arr[2] || 0) + (arr[3] || 0);
+            });
+          });
+          list = Object.keys(sMap).map(function (k) { return sMap[k]; }).sort(function (a, b) { return a.total - b.total; });
+          totTxt = '区间累计(' + matchedDates[0] + ' ~ ' + matchedDates[matchedDates.length - 1] + '，共' + usedDays + '个港股交易日)：配置 ' + (aTot * 10000).toFixed(1) + 'bp · 选股 ' + (sTot * 10000).toFixed(1) + 'bp · 交互 ' + (iTot * 10000).toFixed(1) + 'bp · 合计 ' + ((aTot + sTot + iTot) * 10000).toFixed(1) + 'bp';
+        }
+      }
+      if (!list.length && DATA.brinson_cum && DATA.brinson_cum[key]) {
+        var bc = DATA.brinson_cum[key];
+        list = (bc.sectors || []).slice().sort(function (a, b) { return a.total - b.total; });
+        totTxt = '区间累计(' + bc.days + '日，基准成分覆盖起始 2026-12-01)：配置 ' + (bc.alloc * 10000).toFixed(1) + 'bp · 选股 ' + (bc.select * 10000).toFixed(1) + 'bp · 交互 ' + (bc.interact * 10000).toFixed(1) + 'bp · 合计 ' + (bc.total * 10000).toFixed(1) + 'bp';
+      }
     } else {
       var rel = getActiveRelObj();
       if (!rel) return;
@@ -1921,7 +2080,7 @@
     });
   }
 
-  // ==================== NEW FEATURE 2: 风格因子归因 (risk) ====================
+  // ==================== NEW FEATURE 2: 风格因子归因 (holdings, 联动时间滑块 + 管理人) ====================
   var sfState = { data: null, account: 'combined', inited: false };
 
   function initStyleFactor() {
@@ -1936,7 +2095,9 @@
       tabs.innerHTML = list.map(function (it) {
         return '<button type="button" data-acc="' + it.id + '"' + (it.id === sfState.account ? ' class="on"' : '') + '>' + esc(it.name) + '</button>';
       }).join('');
-      bindTabs('sfAccountTabs', 'acc', function (v) { sfState.account = v; renderStyleFactor(); });
+      bindTabs('sfAccountTabs', 'acc', function (v) {
+        syncMgrSelection(v === 'combined' ? 'all' : v);
+      });
     }
 
     fetch('./data/style_factors.json?t=' + Date.now())
@@ -1949,16 +2110,102 @@
     var ch = getChart('chartStyleFactor');
     var sub = document.getElementById('sfSummarySub');
     var drvHost = document.getElementById('sfDrivers');
-    if (!ch || !sfState.data || !sfState.data.accounts) return;
-    var acc = sfState.data.accounts[sfState.account] || sfState.data.accounts.combined;
-    if (!acc) return;
+    var d = sfState.data;
+    if (!ch || !d || !d.z_scores || !d.daily_factor_rets) return;
+
+    var s = getHoldSnap();
+    if (!s) return;
+    var d0 = holdRange.dates.length ? holdRange.dates[holdRange.sIdx] : '2026-12-01';
+    var d1 = holdRange.dates.length ? holdRange.dates[holdRange.eIdx] : s.date;
+
+    // 1. Compound daily WLS factor returns over (d0, d1]
+    var fMeta = d.factors || [];
+    var nF = fMeta.length;
+    var fProd = [];
+    for (var fi = 0; fi < nF; fi++) fProd.push(1.0);
+    var dKeys = Object.keys(d.daily_factor_rets).sort();
+    var usedDays = 0;
+    dKeys.forEach(function (dt) {
+      if (dt > d0 && dt <= d1) {
+        var arr = d.daily_factor_rets[dt];
+        if (arr && arr.length === nF) {
+          usedDays += 1;
+          for (var j = 0; j < nF; j++) fProd[j] *= (1.0 + (arr[j] || 0));
+        }
+      }
+    });
+    var fRets = fProd.map(function (p) { return p - 1.0; });
+
+    // 2. Compute equity-normalized portfolio weights on endDate snapshot for selected manager/combined
+    var pw = {};
+    var eqSum = 0;
+    if (sfState.account === 'combined') {
+      (s.consolidated_holdings || []).forEach(function (h) {
+        if (!h.code) return;
+        var c = String(h.code).toUpperCase();
+        var w = Number(h.weight) || 0;
+        if (w > 0) { pw[c] = (pw[c] || 0) + w; eqSum += w; }
+      });
+    } else {
+      ((s.holdings && s.holdings[sfState.account]) || []).forEach(function (h) {
+        if (h.is_mmf || !h.code) return;
+        var c = String(h.code).toUpperCase();
+        var w = Number(h.weight) || 0;
+        if (w > 0) { pw[c] = (pw[c] || 0) + w; eqSum += w; }
+      });
+    }
+    if (eqSum > 1e-8) {
+      Object.keys(pw).forEach(function (c) { pw[c] = pw[c] / eqSum; });
+    }
+
+    var bmW = d.bm_w || {};
+    var zMap = d.z_scores || {};
+    var names = d.names || {};
+    var uSet = {};
+    Object.keys(pw).forEach(function (c) { if (zMap[c]) uSet[c] = 1; });
+    Object.keys(bmW).forEach(function (c) { if (zMap[c]) uSet[c] = 1; });
+    var uCodes = Object.keys(uSet);
+
+    var factors = [];
+    var totPP = 0;
+    for (var k = 0; k < nF; k++) {
+      var expP = 0, expB = 0;
+      var drivers = [];
+      for (var ui = 0; ui < uCodes.length; ui++) {
+        var code = uCodes[ui];
+        var wp = pw[code] || 0;
+        var wb = bmW[code] || 0;
+        var zc = zMap[code][k] || 0;
+        expP += wp * zc;
+        expB += wb * zc;
+        var imp = (wp - wb) * zc;
+        if (Math.abs(imp) > 0.0001) {
+          drivers.push({ code: code, name: names[code] || code, port_w: wp, bm_w: wb, z: zc, impact: imp });
+        }
+      }
+      drivers.sort(function (a, b) { return Math.abs(b.impact) - Math.abs(a.impact); });
+      var activeExp = expP - expB;
+      var contribPP = activeExp * fRets[k] * 100.0;
+      totPP += contribPP;
+      factors.push({
+        key: fMeta[k].key,
+        name: fMeta[k].name,
+        cov_pct: fMeta[k].cov_pct,
+        exposure: +activeExp.toFixed(3),
+        port_z: +expP.toFixed(3),
+        bm_z: +expB.toFixed(3),
+        factor_ret_pct: +(fRets[k] * 100.0).toFixed(2),
+        contrib_pp: +contribPP.toFixed(3),
+        drivers: drivers.slice(0, 3)
+      });
+    }
+    factors.sort(function (a, b) { return b.contrib_pp - a.contrib_pp; });
 
     var accName = sfState.account === 'combined' ? '全部合并' : ((MGR_MAP[sfState.account] && MGR_MAP[sfState.account].name) || sfState.account);
     if (sub) {
-      sub.innerHTML = '<b>' + esc(accName) + '</b> · 区间 ' + esc(acc.window) + ' · 基准权重覆盖 <b>' + acc.bm_cov_pct.toFixed(1) + '%</b> · 因子超额合计 <b class="' + clsSign(acc.total_contrib_pp) + '">' + (acc.total_contrib_pp > 0 ? '+' : '') + acc.total_contrib_pp.toFixed(2) + 'pp</b>';
+      sub.innerHTML = '<b>' + esc(accName) + '</b> · 区间 ' + d0 + ' ~ ' + d1 + '（' + usedDays + '个港股交易日）· 基准权重覆盖 <b>' + (d.bm_cov_pct || 100).toFixed(1) + '%</b> · 因子超额合计 <b class="' + clsSign(totPP) + '">' + (totPP > 0 ? '+' : '') + totPP.toFixed(2) + 'pp</b>';
     }
 
-    var factors = acc.factors || [];
     ch.setOption({
       tooltip: {
         trigger: 'axis',
@@ -1969,7 +2216,8 @@
           return '<b>' + esc(fx.name) + '</b><br>' +
             '超额贡献：<b>' + (fx.contrib_pp > 0 ? '+' : '') + fx.contrib_pp.toFixed(3) + 'pp</b><br>' +
             '超配程度：<b>' + (fx.exposure > 0 ? '+' : '') + fx.exposure.toFixed(3) + '</b>（组合 ' + fx.port_z.toFixed(2) + ' vs 基准 ' + fx.bm_z.toFixed(2) + '）<br>' +
-            '区间因子收益：<b>' + (fx.factor_ret_pct > 0 ? '+' : '') + fx.factor_ret_pct.toFixed(2) + '%</b>' + (fx.cov_pct != null ? ('<br>BBG 权重覆盖率：<b>' + fx.cov_pct.toFixed(1) + '%</b>') : '');
+            '区间因子收益：<b>' + (fx.factor_ret_pct > 0 ? '+' : '') + fx.factor_ret_pct.toFixed(2) + '%</b>' +
+            (fx.cov_pct != null ? ('<br>BBG 权重覆盖率：<b>' + fx.cov_pct.toFixed(1) + '%</b>') : '');
         }
       },
       legend: { top: 0, textStyle: { color: gridInk(), fontSize: 11 }, data: ['超额贡献 (pp)', '超配/低配 (z)'] },
@@ -2011,9 +2259,9 @@
       function renderBox(title, isPos, arr) {
         if (!arr.length) return '';
         var rows = arr.map(function (f, idx) {
-          var drvs = (f.drivers || []).map(function (d) {
-            var act = d.port_w > 0.0005 ? ('买 ' + (d.port_w * 100).toFixed(1) + '%') : '没买';
-            return '<b>' + esc(d.name) + '</b> ' + act + '（基准 ' + (d.bm_w * 100).toFixed(1) + '%），因子分数' + (d.z >= 0 ? '偏高' : '偏低');
+          var drvs = (f.drivers || []).map(function (dr) {
+            var act = dr.port_w > 0.0005 ? ('买 ' + (dr.port_w * 100).toFixed(1) + '%') : '没买';
+            return '<b>' + esc(dr.name) + '</b> ' + act + '（基准 ' + (dr.bm_w * 100).toFixed(1) + '%），因子分数' + (dr.z >= 0 ? '偏高' : '偏低');
           }).join('；');
           return '<div>' + (idx + 1) + '. <b>' + esc(f.name) + '</b> ' + (f.exposure >= 0 ? '超配' : '低配') + '（暴露 ' + (f.exposure > 0 ? '+' : '') + f.exposure.toFixed(2) + '），' + (isPos ? '带来' : '拖累') + ' <b class="' + clsSign(f.contrib_pp) + '">' + (f.contrib_pp > 0 ? '+' : '') + f.contrib_pp.toFixed(2) + 'pp</b>，而' + esc(f.name) + '因子这段 <b class="' + clsSign(f.factor_ret_pct) + '">' + (f.factor_ret_pct >= 0 ? '涨 ' : '跌 ') + Math.abs(f.factor_ret_pct).toFixed(1) + '%</b>。背后主要是：' + drvs + '。</div>';
         }).join('');
@@ -2029,9 +2277,17 @@
     if (PAGE === 'overview') {
       renderHero(); renderPerfTable(); renderExcessBar(); renderAumPos(); renderRelNav(); renderTimeSeries(); initRangeTrades(); renderRangeTrades();
     } else if (PAGE === 'risk') {
-      renderRisk(); initStyleFactor(); renderStyleFactor();
+      renderRisk();
     } else if (PAGE === 'holdings') {
-      renderIndChart(); renderOverlapMatrix(); renderSectorActive(); renderBrinson(); renderActiveStocks(); renderBmFilters(); renderBmWeights(); renderConsFilters(); renderConsTable(); setTimeout(function () { Object.keys(charts).forEach(function (k) { try { if (charts[k]) charts[k].resize(); } catch (e) {} }); }, 80);
+      if (holdRange.dates.length) {
+        var gi = holdRange.dates.indexOf(state.date);
+        if (gi >= 0 && gi !== holdRange.eIdx) {
+          holdRange.eIdx = gi;
+          if (holdRange.sIdx >= holdRange.eIdx) holdRange.sIdx = Math.max(0, holdRange.eIdx - 1);
+          syncHoldSliderUI();
+        }
+      }
+      renderHoldingsAll();
     } else if (PAGE === 'trades') {
       renderTrades();
     } else if (PAGE === 'managers') {
