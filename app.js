@@ -678,7 +678,7 @@
   }
 
   // ==================== PAGE 3: HOLDINGS ====================
-  var holdRange = { dates: [], sIdx: 0, eIdx: 0, inited: false, brinsonDaily: null, seq: 0 };
+  var holdRange = { dates: [], sIdx: 0, eIdx: 0, inited: false, brinsonDaily: null, sectorDaily: null, seq: 0 };
 
   function getHoldSnap() {
     if (holdRange.dates.length) {
@@ -705,7 +705,11 @@
     var p1 = (holdRange.sIdx / max) * 100;
     var p2 = (holdRange.eIdx / max) * 100;
     if (fill) { fill.style.left = p1 + '%'; fill.style.width = Math.max(0.5, p2 - p1) + '%'; }
-    if (badge) badge.textContent = '归因区间：' + holdRange.dates[holdRange.sIdx] + ' ~ ' + holdRange.dates[holdRange.eIdx] + ' · 持仓截面：' + holdRange.dates[holdRange.eIdx];
+    if (badge) {
+      var mLbl = state.indMgr === 'all' ? '全部合并' : ((MGR_MAP[state.indMgr] && MGR_MAP[state.indMgr].name) || state.indMgr);
+      var nDays = holdRange.eIdx - holdRange.sIdx + 1;
+      badge.textContent = mLbl + ' · 区间 ' + holdRange.dates[holdRange.sIdx] + ' ~ ' + holdRange.dates[holdRange.eIdx] + '（' + nDays + '日）';
+    }
   }
 
   function applyHoldRangeChange() {
@@ -728,12 +732,19 @@
     sfState.account = (state.indMgr === 'all') ? 'combined' : state.indMgr;
     var indSel = document.getElementById('indMgrSel');
     if (indSel && indSel.value !== state.indMgr) indSel.value = state.indMgr;
+    var chips = document.getElementById('holdMgrChips');
+    if (chips) {
+      chips.querySelectorAll('button[data-hm]').forEach(function (b) {
+        b.classList.toggle('on', b.getAttribute('data-hm') === state.indMgr);
+      });
+    }
     var sfTabs = document.getElementById('sfAccountTabs');
     if (sfTabs) {
       sfTabs.querySelectorAll('button').forEach(function (b) {
         b.classList.toggle('on', b.getAttribute('data-acc') === sfState.account);
       });
     }
+    syncHoldSliderUI();
     renderIndChart(); renderSectorActive(); renderBrinson(); renderStyleFactor(); renderActiveStocks(); renderBmWeights();
   }
 
@@ -745,10 +756,23 @@
 
   function initHoldings() {
     var indSel = document.getElementById('indMgrSel');
-    indSel.innerHTML = '<option value="all">全部合并</option>' + MGRS.map(function (m) {
-      return '<option value="' + m.id + '">' + m.name + ' (' + m.portfolio_name + ')</option>';
-    }).join('');
-    indSel.addEventListener('change', function () { syncMgrSelection(this.value); });
+    if (indSel) {
+      indSel.innerHTML = '<option value="all">全部合并</option>' + MGRS.map(function (m) {
+        return '<option value="' + m.id + '">' + m.name + ' (' + m.portfolio_name + ')</option>';
+      }).join('');
+      indSel.addEventListener('change', function () { syncMgrSelection(this.value); });
+    }
+    var hmBox = document.getElementById('holdMgrChips');
+    if (hmBox) {
+      hmBox.innerHTML =
+        '<button type="button" class="chip on" data-hm="all">全部合并</button>' +
+        MGRS.map(function (m) {
+          return '<button type="button" class="chip" data-hm="' + m.id + '"><i style="background:' + m.color + '"></i>' + esc(m.name) + ' <span style="opacity:.72;font-size:10px">' + esc(m.portfolio_name.replace('组合', '')) + '</span></button>';
+        }).join('');
+      hmBox.querySelectorAll('button[data-hm]').forEach(function (btn) {
+        btn.addEventListener('click', function () { syncMgrSelection(btn.getAttribute('data-hm')); });
+      });
+    }
     bindTabs('brinsonModeTabs', 'bm', function (v) { state.brinsonMode = v; renderBrinson(); });
 
     // Initialize dual time slider on holdings.html
@@ -815,6 +839,10 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) { if (d && d.by_date) { holdRange.brinsonDaily = d; renderBrinson(); } })
       .catch(function () {});
+    fetch('./data/sector_daily.json?t=' + Date.now())
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { if (d && d.by_date) { holdRange.sectorDaily = d; renderIndChart(); renderSectorActive(); } })
+      .catch(function () {});
 
     initStyleFactor();
     var bmS = document.getElementById('bmSearch');
@@ -832,45 +860,102 @@
     document.getElementById('expConsCsv').addEventListener('click', exportConsCsv);
   }
 
+  function computeRangeSectorStats() {
+    var sd = holdRange.sectorDaily;
+    if (!sd || !sd.by_date || !holdRange.dates.length) return null;
+    var d0 = holdRange.dates[holdRange.sIdx];
+    var d1 = holdRange.dates[holdRange.eIdx];
+    var key = state.indMgr || 'all';
+    var matched = (sd.dates || []).filter(function (dt) { return dt >= d0 && dt <= d1; });
+    if (!matched.length) return null;
+
+    var acc = {};
+    var used = 0;
+    var firstRec = sd.by_date[matched[0]];
+    var lastRec = sd.by_date[matched[matched.length - 1]];
+    matched.forEach(function (dt) {
+      var rec = sd.by_date[dt];
+      if (!rec) return;
+      var pm = rec[key] || {};
+      var bm = rec.bm || {};
+      used += 1;
+      var inds = {};
+      Object.keys(pm).forEach(function (k) { inds[k] = 1; });
+      Object.keys(bm).forEach(function (k) { inds[k] = 1; });
+      Object.keys(inds).forEach(function (ind) {
+        if (!acc[ind]) acc[ind] = { pSum: 0, bSum: 0 };
+        acc[ind].pSum += pm[ind] || 0;
+        acc[ind].bSum += bm[ind] || 0;
+      });
+    });
+    if (!used) return null;
+
+    var list = Object.keys(acc).map(function (ind) {
+      var pw = acc[ind].pSum / used;
+      var bw = acc[ind].bSum / used;
+      var pBeg = (firstRec && firstRec[key] && firstRec[key][ind]) || 0;
+      var pEnd = (lastRec && lastRec[key] && lastRec[key][ind]) || 0;
+      var bBeg = (firstRec && firstRec.bm && firstRec.bm[ind]) || 0;
+      var bEnd = (lastRec && lastRec.bm && lastRec.bm[ind]) || 0;
+      return {
+        ind: ind,
+        weight: pw,
+        bm_w: bw,
+        active_w: pw - bw,
+        p_beg: pBeg, p_end: pEnd,
+        b_beg: bBeg, b_end: bEnd,
+        act_beg: pBeg - bBeg, act_end: pEnd - bEnd
+      };
+    });
+    return { d0: matched[0], d1: matched[matched.length - 1], days: used, list: list };
+  }
+
   function renderIndChart() {
     var ch = getChart('chartInd');
     if (!ch) return;
-    var s = snap();
-    if (!s) return;
-    var rawPort = state.indMgr === 'all'
-      ? (s.consolidated_industries || [])
-      : ((s.holding_stats && s.holding_stats[state.indMgr] && s.holding_stats[state.indMgr].industries) || []).map(function (x) {
-          return { ind: x.ind, mv_m: +(x.mv / 1e6).toFixed(2), weight: x.weight };
-        });
+    var subEl = document.getElementById('indChartSub');
+    var rangeStats = computeRangeSectorStats();
+    var list = [], isRange = false, subTxt = '';
 
-    var bmHit = getMapOnOrBefore(DATA.benchmark && DATA.benchmark.daily_sector_weights, s.date);
-    var bmSecMap = (bmHit && bmHit.data) || {};
-    var bmDateNote = (bmHit && bmHit.date && bmHit.date !== s.date) ? ('（节假日顺延 ' + bmHit.date + '）') : '';
-
-    var portByInd = {};
-    rawPort.forEach(function (x) { if (x && x.ind) portByInd[x.ind] = x; });
-    var allInds = {};
-    Object.keys(portByInd).forEach(function (k) { allInds[k] = 1; });
-    Object.keys(bmSecMap).forEach(function (k) { allInds[k] = 1; });
-
-    var list = Object.keys(allInds).map(function (ind) {
-      var p = portByInd[ind];
-      var b = bmSecMap[ind];
-      return {
-        ind: ind,
-        mv_m: p ? (p.mv_m || 0) : 0,
-        weight: p ? (p.weight || 0) : 0,
-        bm_w: b ? (b.w_eod || 0) : 0
-      };
-    }).sort(function (a, b) {
-      return (b.weight - a.weight) || (b.bm_w - a.bm_w);
-    }).slice(0, 15).reverse();
+    if (rangeStats && rangeStats.list.length) {
+      isRange = rangeStats.days > 1;
+      list = rangeStats.list.slice().sort(function (a, b) {
+        return (b.weight - a.weight) || (b.bm_w - a.bm_w);
+      }).slice(0, 15).reverse();
+      subTxt = isRange
+        ? ('区间 ' + rangeStats.d0 + ' ~ ' + rangeStats.d1 + '（' + rangeStats.days + '日日均）：各 GICS 一级行业占比（%）、HKCCMCN1 基准权重与日均主动偏离（pp）')
+        : ('截面 ' + rangeStats.d1 + '：各 GICS 一级行业占比（%）、HKCCMCN1 基准权重与主动偏离（pp）');
+    } else {
+      var s = getHoldSnap();
+      if (!s) return;
+      var rawPort = state.indMgr === 'all'
+        ? (s.consolidated_industries || [])
+        : ((s.holding_stats && s.holding_stats[state.indMgr] && s.holding_stats[state.indMgr].industries) || []).map(function (x) {
+            return { ind: x.ind, mv_m: +(x.mv / 1e6).toFixed(2), weight: x.weight };
+          });
+      var bmHit = getMapOnOrBefore(DATA.benchmark && DATA.benchmark.daily_sector_weights, s.date);
+      var bmSecMap = (bmHit && bmHit.data) || {};
+      var portByInd = {};
+      rawPort.forEach(function (x) { if (x && x.ind) portByInd[x.ind] = x; });
+      var allInds = {};
+      Object.keys(portByInd).forEach(function (k) { allInds[k] = 1; });
+      Object.keys(bmSecMap).forEach(function (k) { allInds[k] = 1; });
+      list = Object.keys(allInds).map(function (ind) {
+        var p = portByInd[ind], b = bmSecMap[ind];
+        return { ind: ind, weight: p ? (p.weight || 0) : 0, bm_w: b ? (b.w_eod || 0) : 0, active_w: (p ? (p.weight || 0) : 0) - (b ? (b.w_eod || 0) : 0) };
+      }).sort(function (a, b) { return (b.weight - a.weight) || (b.bm_w - a.bm_w); }).slice(0, 15).reverse();
+      subTxt = '截面 ' + s.date + '：各 GICS 一级行业占比（%）、HKCCMCN1 基准权重与主动偏离（pp）';
+    }
+    if (subEl) subEl.textContent = subTxt;
 
     var bmVals = list.map(function (x) { return +(x.bm_w * 100).toFixed(2); });
     ch.setOption({
       tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: function (ps) {
         var idx = ps[0].dataIndex, it = list[idx], bw = bmVals[idx] || 0, pw = +(it.weight * 100).toFixed(2);
-        return '<b>' + it.ind + '</b><br>组合权重：<b>' + pw.toFixed(2) + '%</b> (' + fmtWanYi(it.mv_m) + ')<br>基准权重' + bmDateNote + '：' + bw.toFixed(2) + '%<br>主动偏离：<b>' + (pw - bw >= 0 ? '+' : '') + (pw - bw).toFixed(2) + ' pp</b>';
+        var extra = (isRange && it.p_beg != null)
+          ? ('<br><span style="color:var(--ink3)">期初→期末：组合 ' + (it.p_beg * 100).toFixed(2) + '% → ' + (it.p_end * 100).toFixed(2) + '%</span>')
+          : '';
+        return '<b>' + it.ind + '</b><br>' + (isRange ? '区间日均组合' : '组合权重') + '：<b>' + pw.toFixed(2) + '%</b><br>' + (isRange ? '区间日均基准' : '基准权重') + '：' + bw.toFixed(2) + '%<br>主动偏离：<b>' + (pw - bw >= 0 ? '+' : '') + (pw - bw).toFixed(2) + ' pp</b>' + extra;
       }},
       legend: { top: 0, right: 4, textStyle: { color: gridInk(), fontSize: 11 }, data: ['组合权重', 'HKCCMCN1 基准'] },
       grid: { left: 82, right: 48, top: 28, bottom: 24 },
@@ -1568,15 +1653,37 @@
     var ch = getChart('chartSectorActive');
     var rel = getActiveRelObj();
     var badge = document.getElementById('asBadge');
+    var subEl = document.getElementById('saChartSub');
     if (badge) {
       badge.textContent = rel ? ('Active Share ' + fmtPct(rel.active_share_aum, 1) + ' (股票 ' + fmtPct(rel.active_share_eq, 1) + ')') : 'Active Share —';
     }
-    if (!ch || !rel) return;
-    var list = (rel.sector_active || []).slice().sort(function (a, b) { return a.active_w - b.active_w; });
+    if (!ch) return;
+
+    var rangeStats = computeRangeSectorStats();
+    var list = [], isRange = false;
+    if (rangeStats && rangeStats.list.length) {
+      isRange = rangeStats.days > 1;
+      list = rangeStats.list.slice().sort(function (a, b) { return a.active_w - b.active_w; }).map(function (x) {
+        return { ind: x.ind, port_w: x.weight, bm_w: x.bm_w, active_w: x.active_w, act_beg: x.act_beg, act_end: x.act_end };
+      });
+      if (subEl) {
+        subEl.textContent = isRange
+          ? ('区间 ' + rangeStats.d0 + ' ~ ' + rangeStats.d1 + '（' + rangeStats.days + '日日均）：正值代表超配基准，负值代表低配基准（AUM 总资产口径）')
+          : ('截面 ' + rangeStats.d1 + '：正值代表超配基准，负值代表低配基准（AUM 总资产口径）');
+      }
+    } else if (rel) {
+      list = (rel.sector_active || []).slice().sort(function (a, b) { return a.active_w - b.active_w; });
+    } else {
+      return;
+    }
+
     ch.setOption({
       tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: function (ps) {
         var it = list[ps[0].dataIndex];
-        return '<b>' + it.ind + '</b><br>组合权重：' + fmtPct(it.port_w, 2) + '<br>基准权重：' + fmtPct(it.bm_w, 2) + '<br>主动偏离：<b>' + fmtPct(it.active_w, 2, true) + '</b>';
+        var chg = (isRange && it.act_beg != null)
+          ? ('<br><span style="color:var(--ink3)">期初→期末偏离：' + fmtPct(it.act_beg, 2, true) + ' → ' + fmtPct(it.act_end, 2, true) + '</span>')
+          : '';
+        return '<b>' + it.ind + '</b><br>' + (isRange ? '日均组合权重' : '组合权重') + '：' + fmtPct(it.port_w, 2) + '<br>' + (isRange ? '日均基准权重' : '基准权重') + '：' + fmtPct(it.bm_w, 2) + '<br>' + (isRange ? '区间日均偏离' : '主动偏离') + '：<b>' + fmtPct(it.active_w, 2, true) + '</b>' + chg;
       }},
       grid: { left: 76, right: 64, top: 12, bottom: 24 },
       xAxis: { type: 'value', axisLabel: { color: gridInk(), fontSize: 11, formatter: '{value}%' }, splitLine: { lineStyle: { color: gridLine() } } },

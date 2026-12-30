@@ -17,15 +17,19 @@
     <div class="sh"><span class="en">03 / Holdings &amp; Overlap</span><h2>全项目持仓穿透 · 基准主动偏离 · Brinson 归因</h2><div class="line"></div></div>
     <p class="sub">剔除活期存款与货币基金后，将 9 家管理人的底层股票持仓穿透合并，并与 <b>HKCCMCN1 Index</b> 每日漂移权重对齐，监控行业/个股主动偏离、Active Share 与 Brinson-Fachler 归因。</p>
 
-    <div class="panel pad" style="margin-bottom:16px" id="holdSliderPanel">
+    <div class="panel pad hold-ctrl-panel" style="margin-bottom:16px" id="holdSliderPanel">
       <div class="ptitle-row">
-        <p class="ptitle">持仓与归因时间区间控制</p>
-        <span class="psub" style="margin:0">拖动滑块或选择快捷区间：终点日驱动持仓截面与行业配置，起止区间实时重算 Brinson 与风格因子归因</span>
+        <p class="ptitle">持仓与归因筛选控制</p>
+        <span id="holdRangeBadge" class="rt-bm-badge">归因区间：—</span>
       </div>
-      <div class="rt-slider-wrap">
+      <div class="hold-mgr-row">
+        <span class="rt-lbl">管理人</span>
+        <div class="hold-mgr-chips" id="holdMgrChips"></div>
+      </div>
+      <div class="rt-slider-wrap" style="margin-top:10px">
         <div class="rt-slider-labels">
           <span id="holdSliderMin">—</span>
-          <span class="rt-slider-hint">拖动左右滑块选择起止交易日</span>
+          <span class="rt-slider-hint">拖动左右滑块选择起止交易日（行业配置、主动偏离、Brinson 与风格因子均随区间实时变化）</span>
           <span id="holdSliderMax">—</span>
         </div>
         <div class="dual-range">
@@ -47,8 +51,6 @@
           <button type="button" data-hq="mtd">本月</button>
           <button type="button" data-hq="all">全部</button>
         </div>
-        <div class="sp"></div>
-        <span id="holdRangeBadge" class="rt-bm-badge">当前截面：—</span>
       </div>
     </div>
 
@@ -56,9 +58,8 @@
       <div class="panel pad">
         <div class="ptitle-row">
           <p class="ptitle">GICS一级行业配置与基准对比</p>
-          <select id="indMgrSel" class="sel" style="font-size:11.5px;padding:4px 8px"></select>
         </div>
-        <p class="psub">展示所选口径下各 GICS 一级行业市值占比（%）、HKCCMCN1 基准权重与主动偏离（pp）</p>
+        <p class="psub" id="indChartSub">展示所选区间日均各 GICS 一级行业占比（%）、HKCCMCN1 基准权重与主动偏离（pp）</p>
         <div id="chartInd" class="chart tall"></div>
       </div>
       <div class="panel pad">
@@ -74,7 +75,7 @@
           <p class="ptitle">GICS 行业主动偏离（组合 − HKCCMCN1）</p>
           <span id="asBadge" class="tag p1" style="font-size:11px">Active Share —</span>
         </div>
-        <p class="psub">正值代表超配基准，负值代表低配基准（AUM 总资产口径，随上方管理人下拉联动）</p>
+        <p class="psub" id="saChartSub">所选区间日均主动偏离：正值代表超配基准，负值代表低配基准（AUM 总资产口径）</p>
         <div id="chartSectorActive" class="chart"></div>
       </div>
       <div class="panel pad">
@@ -94,10 +95,6 @@
       <div class="ptitle-row">
         <p class="ptitle">风格因子归因（与上方管理人选项及时间滑块联动）</p>
         <span id="sfMethodTag" style="font-size:11px;color:var(--ink3)">Bloomberg 官方 466 只全覆盖（411 基准成分 + 55 重仓股）· 真基本面 + 分析师一致预期 + 量价 10 因子（逐日 Barra WLS 回归）</span>
-      </div>
-      <div class="sf-tabs-wrap">
-        <span class="rt-lbl">账户</span>
-        <div class="rt" id="sfAccountTabs"></div>
       </div>
       <p class="psub" id="sfSummarySub" style="margin-top:6px">—</p>
       <div id="chartStyleFactor" class="chart"></div>

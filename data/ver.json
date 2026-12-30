@@ -1,1 +1,5 @@
-{"v":"2026-12-28-110-08ce370d","latest_date":"2026-12-28","date_count":110,"generated_at":"2026-12-30 11:49:22 HKT"}
+{
+  "v": "20261230035543",
+  "latest": "2026-12-28",
+  "note": "Unify holdings manager chips into top slider panel and make GICS sector allocation & active weight respond to slider start/end range"
+}
