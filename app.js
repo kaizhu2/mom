@@ -706,7 +706,7 @@
     var p2 = (holdRange.eIdx / max) * 100;
     if (fill) { fill.style.left = p1 + '%'; fill.style.width = Math.max(0.5, p2 - p1) + '%'; }
     if (badge) {
-      var mLbl = state.indMgr === 'all' ? '全部合并' : ((MGR_MAP[state.indMgr] && MGR_MAP[state.indMgr].name) || state.indMgr);
+      var mLbl = state.indMgr === 'all' ? '全部合并' : (state.indMgr === 'p1' ? '1号产品' : (state.indMgr === 'p2' ? '2号产品' : ((MGR_MAP[state.indMgr] && MGR_MAP[state.indMgr].name) || state.indMgr)));
       var nDays = holdRange.eIdx - holdRange.sIdx + 1;
       badge.textContent = mLbl + ' · 区间 ' + holdRange.dates[holdRange.sIdx] + ' ~ ' + holdRange.dates[holdRange.eIdx] + '（' + nDays + '日）';
     }
@@ -766,6 +766,9 @@
     if (hmBox) {
       hmBox.innerHTML =
         '<button type="button" class="chip on" data-hm="all">全部合并</button>' +
+        '<button type="button" class="chip" data-hm="p1"><i style="background:#2b5f8a"></i>1号产品</button>' +
+        '<button type="button" class="chip" data-hm="p2"><i style="background:#6f42c1"></i>2号产品</button>' +
+        '<span style="width:1px;height:18px;background:var(--line);margin:0 2px"></span>' +
         MGRS.map(function (m) {
           return '<button type="button" class="chip" data-hm="' + m.id + '"><i style="background:' + m.color + '"></i>' + esc(m.name) + ' <span style="opacity:.72;font-size:10px">' + esc(m.portfolio_name.replace('组合', '')) + '</span></button>';
         }).join('');
@@ -827,6 +830,19 @@
             var ym = last.slice(0, 7);
             var fi = allDates.findIndex(function (d) { return d.slice(0, 7) === ym; });
             s = fi >= 0 ? fi : 0;
+          } else if (q === 'prev_m') {
+            var y = Number(last.slice(0, 4)), m = Number(last.slice(5, 7)) - 1;
+            if (m <= 0) { m = 12; y -= 1; }
+            var pym = y + '-' + (m < 10 ? '0' + m : m);
+            var idxs = [];
+            allDates.forEach(function (d, idx) { if (d.slice(0, 7) === pym) idxs.push(idx); });
+            if (idxs.length) { s = idxs[0]; e = idxs[idxs.length - 1]; }
+          } else if (q === 'qtd') {
+            var yq = Number(last.slice(0, 4)), mq = Number(last.slice(5, 7));
+            var qStartM = Math.floor((mq - 1) / 3) * 3 + 1;
+            var qPrefix = yq + '-' + (qStartM < 10 ? '0' + qStartM : qStartM) + '-01';
+            var qi = allDates.findIndex(function (d) { return d >= qPrefix; });
+            s = qi >= 0 ? qi : 0;
           }
           holdRange.sIdx = Math.min(s, e); holdRange.eIdx = Math.max(s, e);
           applyHoldRangeChange();
@@ -1644,9 +1660,73 @@
   }
 
   function getActiveRelObj() {
-    var s = snap();
+    var s = getHoldSnap();
     if (!s || !s.relative) return null;
-    return state.indMgr === 'all' ? s.relative.combined : (s.relative.managers && s.relative.managers[state.indMgr]);
+    if (state.indMgr === 'all') return s.relative.combined;
+    if (state.indMgr === 'p1' || state.indMgr === 'p2') {
+      var mids = MGRS.filter(function (m) { return m.portfolio_key === state.indMgr; }).map(function (m) { return m.id; });
+      var totAum = 0;
+      mids.forEach(function (id) { if (s.managers && s.managers[id]) totAum += Number(s.managers[id].aum_end) || 0; });
+      if (totAum <= 1e-9) return s.relative.combined;
+      // Merge holdings weights across portfolio's managers
+      var pMap = {}, eqSum = 0;
+      mids.forEach(function (id) {
+        var mObj = s.managers && s.managers[id];
+        if (!mObj) return;
+        var sh = (Number(mObj.aum_end) || 0) / totAum;
+        ((s.holdings && s.holdings[id]) || []).forEach(function (h) {
+          if (h.is_mmf || !h.code) return;
+          var c = String(h.code).toUpperCase();
+          var w = sh * (Number(h.weight) || 0);
+          if (!pMap[c]) pMap[c] = { code: c, name: h.name || c, ind: h.ind || '其他', port_w: 0, holders: 0 };
+          pMap[c].port_w += w;
+          pMap[c].holders += 1;
+          eqSum += w;
+        });
+      });
+      var cwHit = getMapOnOrBefore(DATA.benchmark && DATA.benchmark.daily_weights_compact, s.date);
+      var cw = (cwHit && cwHit.data) || {};
+      var bmMetaMap = {};
+      ((DATA.benchmark && DATA.benchmark.members) || []).forEach(function (m) { bmMetaMap[m.code] = m; });
+      var allCodes = {};
+      Object.keys(pMap).forEach(function (c) { allCodes[c] = 1; });
+      Object.keys(cw).forEach(function (c) { allCodes[c] = 1; });
+      var asAum = 0, asEq = 0, rows = [];
+      Object.keys(allCodes).forEach(function (c) {
+        var pm = pMap[c], arr = cw[c], mm = bmMetaMap[c];
+        var pw = pm ? pm.port_w : 0;
+        var pwEq = eqSum > 1e-8 ? (pw / eqSum) : 0;
+        var bw = arr ? Number(arr[0]) : 0;
+        asAum += Math.abs(pw - bw);
+        asEq += Math.abs(pwEq - bw);
+        rows.push({
+          code: c,
+          name: (pm && pm.name) || (mm && mm.name) || c,
+          ind: (pm && pm.ind) || (mm && mm.ind) || '其他',
+          in_bm: !!arr,
+          port_w: pw,
+          bm_w: bw,
+          active_w: pw - bw,
+          holder_count: pm ? pm.holders : 0
+        });
+      });
+      // Also attach day Brinson from brinsonDaily if available
+      var bdObj = null, bDt = s.date;
+      if (holdRange.brinsonDaily && holdRange.brinsonDaily.by_date) {
+        var bh = getMapOnOrBefore(holdRange.brinsonDaily.by_date, s.date);
+        if (bh && bh.data && bh.data[state.indMgr]) { bdObj = bh.data[state.indMgr]; bDt = bh.date; }
+      }
+      return {
+        active_share_aum: asAum * 0.5,
+        active_share_eq: asEq * 0.5,
+        brinson_date: bDt,
+        brinson_totals: bdObj ? { alloc: bdObj.a, select: bdObj.s, interact: bdObj.i, total: bdObj.t } : {},
+        sector_active: bdObj ? bdObj.secs.map(function (x) { return { ind: x[0], alloc: x[1], select: x[2], interact: x[3], total: x[1] + x[2] + x[3] }; }) : [],
+        top_ow: rows.filter(function (r) { return r.active_w > 0; }).sort(function (a, b) { return b.active_w - a.active_w; }).slice(0, 15),
+        top_uw: rows.filter(function (r) { return r.active_w < 0; }).sort(function (a, b) { return a.active_w - b.active_w; }).slice(0, 15)
+      };
+    }
+    return s.relative.managers && s.relative.managers[state.indMgr];
   }
 
   function renderSectorActive() {
@@ -2253,6 +2333,21 @@
         var w = Number(h.weight) || 0;
         if (w > 0) { pw[c] = (pw[c] || 0) + w; eqSum += w; }
       });
+    } else if (sfState.account === 'p1' || sfState.account === 'p2') {
+      var pMids = MGRS.filter(function (m) { return m.portfolio_key === sfState.account; }).map(function (m) { return m.id; });
+      var pTotAum = 0;
+      pMids.forEach(function (id) { if (s.managers && s.managers[id]) pTotAum += Number(s.managers[id].aum_end) || 0; });
+      pMids.forEach(function (id) {
+        var mObj = s.managers && s.managers[id];
+        if (!mObj || pTotAum <= 1e-9) return;
+        var sh = (Number(mObj.aum_end) || 0) / pTotAum;
+        ((s.holdings && s.holdings[id]) || []).forEach(function (h) {
+          if (h.is_mmf || !h.code) return;
+          var c = String(h.code).toUpperCase();
+          var w = sh * (Number(h.weight) || 0);
+          if (w > 0) { pw[c] = (pw[c] || 0) + w; eqSum += w; }
+        });
+      });
     } else {
       ((s.holdings && s.holdings[sfState.account]) || []).forEach(function (h) {
         if (h.is_mmf || !h.code) return;
@@ -2308,7 +2403,7 @@
     }
     factors.sort(function (a, b) { return b.contrib_pp - a.contrib_pp; });
 
-    var accName = sfState.account === 'combined' ? '全部合并' : ((MGR_MAP[sfState.account] && MGR_MAP[sfState.account].name) || sfState.account);
+    var accName = sfState.account === 'combined' ? '全部合并' : (sfState.account === 'p1' ? '1号产品' : (sfState.account === 'p2' ? '2号产品' : ((MGR_MAP[sfState.account] && MGR_MAP[sfState.account].name) || sfState.account)));
     if (sub) {
       sub.innerHTML = '<b>' + esc(accName) + '</b> · 区间 ' + d0 + ' ~ ' + d1 + '（' + usedDays + '个港股交易日）· 基准权重覆盖 <b>' + (d.bm_cov_pct || 100).toFixed(1) + '%</b> · 因子超额合计 <b class="' + clsSign(totPP) + '">' + (totPP > 0 ? '+' : '') + totPP.toFixed(2) + 'pp</b>';
     }

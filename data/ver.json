@@ -1,5 +1,5 @@
 {
-  "v": "20261230035543",
+  "v": "20261230040009",
   "latest": "2026-12-28",
-  "note": "Unify holdings manager chips into top slider panel and make GICS sector allocation & active weight respond to slider start/end range"
+  "note": "Add 上月/本季度 quick tabs and 1号产品/2号产品 unified chips on holdings.html"
 }
