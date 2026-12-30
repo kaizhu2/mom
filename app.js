@@ -103,6 +103,44 @@
     return charts[id];
   }
   function snap() { return DATA.snapshots[state.date]; }
+  // 全站统一快捷区间解析：本月 / 上月 / 本季度 的起始日均锚定为上一月/季度的最后一个交易日（闭区间起点，含当期首个交易日收益与归因）
+  function resolveQuickDateRange(ds, q) {
+    if (!ds || !ds.length) return { s: 0, e: 0 };
+    var e = ds.length - 1;
+    var s = 0;
+    var last = ds[e];
+    if (q === 'all') s = 0;
+    else if (q === '1d') s = Math.max(0, e - 1);
+    else if (q === '5d') s = Math.max(0, e - 5);
+    else if (q === '10d') s = Math.max(0, e - 10);
+    else if (q === '20d') s = Math.max(0, e - 20);
+    else if (q === '60d') s = Math.max(0, e - 60);
+    else if (q === '3m') s = Math.max(0, e - 63);
+    else if (q === 'mtd') {
+      var ym = last.slice(0, 7);
+      var fi = ds.findIndex(function (d) { return d.slice(0, 7) === ym; });
+      s = fi > 0 ? fi - 1 : 0;
+    } else if (q === 'prev_m') {
+      var y = Number(last.slice(0, 4)), m = Number(last.slice(5, 7)) - 1;
+      if (m <= 0) { m = 12; y -= 1; }
+      var pym = y + '-' + (m < 10 ? '0' + m : m);
+      var idxs = [];
+      ds.forEach(function (d, idx) { if (d.slice(0, 7) === pym) idxs.push(idx); });
+      if (idxs.length) {
+        s = idxs[0] > 0 ? idxs[0] - 1 : 0;
+        e = idxs[idxs.length - 1];
+      }
+    } else if (q === 'qtd') {
+      var yq = Number(last.slice(0, 4)), mq = Number(last.slice(5, 7));
+      var qStartM = Math.floor((mq - 1) / 3) * 3 + 1;
+      var qPrefix = yq + '-' + (qStartM < 10 ? '0' + qStartM : qStartM) + '-01';
+      var qi = ds.findIndex(function (d) { return d >= qPrefix; });
+      s = qi > 0 ? qi - 1 : 0;
+    }
+    return { s: Math.min(s, e), e: Math.max(s, e) };
+  }
+
+
   function getMapOnOrBefore(map, dt) {
     if (!map) return null;
     if (dt && map[dt]) return { date: dt, data: map[dt] };
@@ -707,7 +745,7 @@
     if (fill) { fill.style.left = p1 + '%'; fill.style.width = Math.max(0.5, p2 - p1) + '%'; }
     if (badge) {
       var mLbl = state.indMgr === 'all' ? '全部合并' : (state.indMgr === 'p1' ? '1号产品' : (state.indMgr === 'p2' ? '2号产品' : ((MGR_MAP[state.indMgr] && MGR_MAP[state.indMgr].name) || state.indMgr)));
-      var nDays = holdRange.eIdx - holdRange.sIdx + 1;
+      var nDays = Math.max(1, holdRange.eIdx - holdRange.sIdx);
       badge.textContent = mLbl + ' · 区间 ' + holdRange.dates[holdRange.sIdx] + ' ~ ' + holdRange.dates[holdRange.eIdx] + '（' + nDays + '日）';
     }
   }
@@ -785,7 +823,7 @@
     if (allDates.length >= 2) {
       var maxI = allDates.length - 1;
       holdRange.eIdx = maxI;
-      holdRange.sIdx = Math.max(0, maxI - 19);
+      holdRange.sIdx = Math.max(0, maxI - 20);
       var rS = document.getElementById('holdRangeStart');
       var rE = document.getElementById('holdRangeEnd');
       var selS = document.getElementById('holdStartSel');
@@ -821,30 +859,8 @@
           if (i >= 0) { holdRange.eIdx = Math.max(i, Math.min(maxI, holdRange.sIdx + 1)); clrQ(); applyHoldRangeChange(); }
         });
         bindTabs('holdQuickTabs', 'hq', function (q) {
-          var e = maxI, s = 0, last = allDates[e];
-          if (q === 'all') s = 0;
-          else if (q === '5d') s = Math.max(0, e - 5);
-          else if (q === '10d') s = Math.max(0, e - 10);
-          else if (q === '20d') s = Math.max(0, e - 19);
-          else if (q === 'mtd') {
-            var ym = last.slice(0, 7);
-            var fi = allDates.findIndex(function (d) { return d.slice(0, 7) === ym; });
-            s = fi >= 0 ? fi : 0;
-          } else if (q === 'prev_m') {
-            var y = Number(last.slice(0, 4)), m = Number(last.slice(5, 7)) - 1;
-            if (m <= 0) { m = 12; y -= 1; }
-            var pym = y + '-' + (m < 10 ? '0' + m : m);
-            var idxs = [];
-            allDates.forEach(function (d, idx) { if (d.slice(0, 7) === pym) idxs.push(idx); });
-            if (idxs.length) { s = idxs[0]; e = idxs[idxs.length - 1]; }
-          } else if (q === 'qtd') {
-            var yq = Number(last.slice(0, 4)), mq = Number(last.slice(5, 7));
-            var qStartM = Math.floor((mq - 1) / 3) * 3 + 1;
-            var qPrefix = yq + '-' + (qStartM < 10 ? '0' + qStartM : qStartM) + '-01';
-            var qi = allDates.findIndex(function (d) { return d >= qPrefix; });
-            s = qi >= 0 ? qi : 0;
-          }
-          holdRange.sIdx = Math.min(s, e); holdRange.eIdx = Math.max(s, e);
+          var rng = resolveQuickDateRange(allDates, q);
+          holdRange.sIdx = rng.s; holdRange.eIdx = rng.e;
           applyHoldRangeChange();
         });
         syncHoldSliderUI();
@@ -882,12 +898,13 @@
     var d0 = holdRange.dates[holdRange.sIdx];
     var d1 = holdRange.dates[holdRange.eIdx];
     var key = state.indMgr || 'all';
-    var matched = (sd.dates || []).filter(function (dt) { return dt >= d0 && dt <= d1; });
+    var matched = (sd.dates || []).filter(function (dt) { return (d0 < d1) ? (dt > d0 && dt <= d1) : (dt === d1); });
+    if (!matched.length) matched = (sd.dates || []).filter(function (dt) { return dt >= d0 && dt <= d1; });
     if (!matched.length) return null;
 
     var acc = {};
     var used = 0;
-    var firstRec = sd.by_date[matched[0]];
+    var firstRec = sd.by_date[d0] || sd.by_date[matched[0]];
     var lastRec = sd.by_date[matched[matched.length - 1]];
     matched.forEach(function (dt) {
       var rec = sd.by_date[dt];
@@ -923,7 +940,7 @@
         act_beg: pBeg - bBeg, act_end: pEnd - bEnd
       };
     });
-    return { d0: matched[0], d1: matched[matched.length - 1], days: used, list: list };
+    return { d0: d0, d1: d1, days: used, list: list };
   }
 
   function renderIndChart() {
@@ -1795,7 +1812,7 @@
       var d1 = holdRange.dates.length ? holdRange.dates[holdRange.eIdx] : snap().date;
       if (holdRange.brinsonDaily && holdRange.brinsonDaily.by_date) {
         var bd = holdRange.brinsonDaily.by_date;
-        var matchedDates = (holdRange.brinsonDaily.dates || []).filter(function (dt) { return (!d0 || dt >= d0) && (!d1 || dt <= d1); });
+        var matchedDates = (holdRange.brinsonDaily.dates || []).filter(function (dt) { return (d0 && d1 && d0 < d1) ? (dt > d0 && dt <= d1) : ((!d0 || dt >= d0) && (!d1 || dt <= d1)); });
         if (matchedDates.length > 0) {
           var sMap = {}, aTot = 0, sTot = 0, iTot = 0, usedDays = 0;
           matchedDates.forEach(function (dt) {
@@ -2036,30 +2053,9 @@
   function applyRtQuick(q) {
     var ds = rtState.dates;
     if (!ds.length) return;
-    var e = ds.length - 1;
-    var s = 0;
-    var last = ds[e];
-    if (q === 'all') s = 0;
-    else if (q === '1d') s = Math.max(0, e - 1);
-    else if (q === '5d') s = Math.max(0, e - 5);
-    else if (q === '10d') s = Math.max(0, e - 10);
-    else if (q === '20d') s = Math.max(0, e - 20);
-    else if (q === '60d') s = Math.max(0, e - 60);
-    else if (q === '3m') s = Math.max(0, e - 63);
-    else if (q === 'mtd') {
-      var ym = last.slice(0, 7);
-      var i = ds.findIndex(function (d) { return d.slice(0, 7) === ym; });
-      s = i > 0 ? i - 1 : 0;
-    } else if (q === 'prev_m') {
-      var y = Number(last.slice(0, 4)), m = Number(last.slice(5, 7)) - 1;
-      if (m <= 0) { m = 12; y -= 1; }
-      var pym = y + '-' + (m < 10 ? '0' + m : m);
-      var idxs = [];
-      ds.forEach(function (d, idx) { if (d.slice(0, 7) === pym) idxs.push(idx); });
-      if (idxs.length) { s = idxs[0]; e = idxs[idxs.length - 1]; }
-    }
-    rtState.sIdx = Math.min(s, e);
-    rtState.eIdx = Math.max(s, e);
+    var rng = resolveQuickDateRange(ds, q);
+    rtState.sIdx = rng.s;
+    rtState.eIdx = rng.e;
     updateRtSliderUI();
     renderRangeTrades();
   }

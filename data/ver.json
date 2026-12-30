@@ -1,5 +1,5 @@
 {
-  "v": "20261230055646",
+  "v": "20261230060029",
   "latest": "2026-12-28",
-  "note": "Backfill full 107-day Brinson-Fachler (2026-07-21~2026-12-28) and backward-drifted sector weights for all 12 accounts including p1/p2"
+  "note": "Unify 本月/上月/本季度 quick ranges site-wide to start on prior period last trading day with exact (d0, d1] attribution"
 }
