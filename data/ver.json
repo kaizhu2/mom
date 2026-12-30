@@ -1,5 +1,5 @@
 {
-  "v": "20261230060029",
+  "v": "20261230060541",
   "latest": "2026-12-28",
-  "note": "Unify 本月/上月/本季度 quick ranges site-wide to start on prior period last trading day with exact (d0, d1] attribution"
+  "note": "Rename trades.html tabs, default to past 7 calendar days, and add 本月/上个月 options"
 }

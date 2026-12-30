@@ -12,14 +12,14 @@
 
 <div class="wrap">
   <section style="margin-top:20px">
-    <div class="sh"><span class="en">04 / Trade Explorer</span><h2>交易记录查询（近一月时间倒序 / 指定单日）</h2><div class="line"></div></div>
-    <p class="sub">通过比对相邻有效截面「持仓截面」自动还原全部新建仓、加仓、减仓与清仓操作。点击下方管理人标签可<b>多选对比多家管理人</b>的过去一个月倒序交易流水，或切换<b>按指定日期查当日交易与内部对倒预警</b>。</p>
+    <div class="sh"><span class="en">04 / Trade Explorer</span><h2>交易记录查询（按管理人查找 / 按日期查找）</h2><div class="line"></div></div>
+    <p class="sub">通过比对相邻有效截面「持仓截面」自动还原全部新建仓、加仓、减仓与清仓操作。点击下方管理人标签可<b>多选对比多家管理人</b>的倒序交易流水，或切换<b>按日期查找当日交易与内部对倒预警</b>。</p>
 
     <div class="panel pad" style="margin-bottom:14px">
       <div class="toolbar" style="margin-bottom:10px">
         <div class="rt" id="trModeTabs">
-          <button class="on" data-mode="manager">按管理人查近一月（倒序）</button>
-          <button data-mode="date">按指定日期查当日交易</button>
+          <button class="on" data-mode="manager">按管理人查找</button>
+          <button data-mode="date">按日期查找</button>
         </div>
         <div class="sp"></div>
         <button id="expTradeCsv" class="btn-sec">↓ 导出当前交易 CSV</button>
@@ -36,9 +36,11 @@
         <div id="trRangeWrap" style="display:inline-flex;align-items:center;gap:6px">
           <label style="font-size:12px;color:var(--ink3);font-weight:600">时间范围</label>
           <select id="trWindow" class="sel">
-            <option value="30">过去 1 个月 (30天)</option>
-            <option value="7">过去 7 天</option>
-            <option value="9999">全部已归档</option>
+            <option value="7" selected>过去 7 天（自然日）</option>
+            <option value="30">过去 30 天（自然日）</option>
+            <option value="mtd">本月</option>
+            <option value="prev_m">上个月</option>
+            <option value="all">全部已归档</option>
           </select>
         </div>
         <div id="trDateWrap" style="display:none;align-items:center;gap:6px">

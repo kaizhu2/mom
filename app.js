@@ -31,7 +31,7 @@
     relNavMode: 'nav',
     brinsonMode: 'cum',
     trMode: qs.get('mode') === 'date' ? 'date' : 'manager',
-    trWindow: 30,
+    trWindow: '7',
     trDate: DATES[DATES.length - 1],
     trMgrs: qs.get('mgr') && MGR_MAP[qs.get('mgr')] ? [qs.get('mgr')] : [],
     trAction: '',
@@ -1082,7 +1082,11 @@
 
     renderTradeMgrChips();
 
-    document.getElementById('trWindow').addEventListener('change', function () { state.trWindow = Number(this.value); renderTrades(); });
+    var trWinEl = document.getElementById('trWindow');
+    if (trWinEl) {
+      trWinEl.value = String(state.trWindow);
+      trWinEl.addEventListener('change', function () { state.trWindow = String(this.value); renderTrades(); });
+    }
     document.getElementById('trAction').addEventListener('change', function () { state.trAction = this.value; renderTrades(); });
     document.getElementById('trSearch').addEventListener('input', function () { state.trSearch = this.value.trim().toLowerCase(); renderTrades(); });
     document.getElementById('trIncludeMmf').addEventListener('change', function () { state.trIncludeMmf = this.checked; renderTrades(); });
@@ -1197,18 +1201,37 @@
     return { trades: byMgr, summary: { crossings: crossings, consensus: consensus } };
   }
 
+  function inTradeWindow(dtStr) {
+    if (!dtStr) return false;
+    var w = String(state.trWindow || '7');
+    if (w === 'all' || w === '9999') return true;
+    var latestStr = DATA.meta.latest_date || '';
+    if (!latestStr) return true;
+    if (w === 'mtd') {
+      return dtStr.slice(0, 7) === latestStr.slice(0, 7);
+    }
+    if (w === 'prev_m') {
+      var y = Number(latestStr.slice(0, 4)), m = Number(latestStr.slice(5, 7)) - 1;
+      if (m <= 0) { m = 12; y -= 1; }
+      var pym = y + '-' + (m < 10 ? '0' + m : m);
+      return dtStr.slice(0, 7) === pym;
+    }
+    var days = Number(w);
+    if (!isNaN(days) && days > 0) {
+      var latestDt = new Date(latestStr + 'T00:00:00');
+      var cutoff = new Date(latestDt.getTime() - days * 86400000);
+      var td = new Date(dtStr + 'T00:00:00');
+      return td >= cutoff && td <= latestDt;
+    }
+    return true;
+  }
+
   function getFilteredTrades() {
     var baseList = [];
     if (state.trMode === 'manager') {
-      var latestDt = new Date(DATA.meta.latest_date + 'T00:00:00');
-      var cutoff = new Date(latestDt.getTime() - state.trWindow * 86400000);
       baseList = (DATA.all_trades || []).filter(function (t) {
         if (!isAllMgrsSelected() && state.trMgrs.indexOf(t.manager_id) < 0) return false;
-        if (state.trWindow < 9000) {
-          var td = new Date(t.date + 'T00:00:00');
-          if (td < cutoff) return false;
-        }
-        return true;
+        return inTradeWindow(t.date);
       });
     } else {
       var dayB = getDayTradeBundle(state.trDate);
@@ -1272,12 +1295,9 @@
           if (!byDate[r.date]) byDate[r.date] = { b: 0, s: 0 };
           if (r.side === 'buy') byDate[r.date].b += r.abs_amt_m; else byDate[r.date].s += r.abs_amt_m;
         });
-        var latestDtC = new Date(DATA.meta.latest_date + 'T00:00:00');
-        var cutoffC = state.trWindow < 9000 ? new Date(latestDtC.getTime() - state.trWindow * 86400000) : null;
         var ds = DATES.filter(function (d, idx) {
           if (idx === 0) return false;
-          if (cutoffC && new Date(d + 'T00:00:00') < cutoffC) return false;
-          return true;
+          return inTradeWindow(d);
         });
         var useZoom = ds.length > 35;
         ch.setOption({
@@ -1544,7 +1564,8 @@
   function exportTradeCsv() {
     var rows = getFilteredTrades();
     var mTag = isAllMgrsSelected() ? 'all' : state.trMgrs.join('-');
-    var suffix = state.trMode === 'manager' ? ('last' + state.trWindow + 'd_' + mTag) : (state.trDate + '_' + mTag);
+    var wTag = (state.trWindow === '7' || state.trWindow === '30') ? ('last' + state.trWindow + 'd') : String(state.trWindow);
+    var suffix = state.trMode === 'manager' ? (wTag + '_' + mTag) : (state.trDate + '_' + mTag);
     downloadCsv('mom_trades_' + suffix + '.csv',
       ['交易日期', '对比前日', '跨多日缺口', '管理人', '组合', '操作', '代码', '证券名称', '占AUM变动%', 'GICS一级行业', '前日股数', '当日股数', '变动股数', '估算成交价', '估算成交额(万)', '成本变动(万)'],
       rows.map(function (r) {
