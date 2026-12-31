@@ -1,1 +1,5 @@
-{"v":"2026-12-29-111-99018111","latest_date":"2026-12-29","date_count":111,"generated_at":"2026-12-31 00:25:22 HKT"}
+{
+  "v": "20261231035050",
+  "latest": "2026-12-29",
+  "note": "Sync live.html performance bar chart with liveFilter, fix negative bar label placement & exact fmtPct parity with table"
+}

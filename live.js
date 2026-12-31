@@ -1374,7 +1374,17 @@
   function renderPerfChart(res) {
     var ch = getChart('chartLivePerf');
     if (!ch || !res) return;
-    var items = res.summaries.concat(res.managers);
+    var sumRows = res.summaries.filter(function (r) {
+      if (liveState.filter === 'p1') return r.id === 'p1';
+      if (liveState.filter === 'p2') return r.id === 'p2';
+      return true;
+    });
+    var mgrRows = res.managers.filter(function (r) {
+      if (liveState.filter === 'p1') return r.group === 'p1';
+      if (liveState.filter === 'p2') return r.group === 'p2';
+      return true;
+    });
+    var items = sumRows.concat(mgrRows);
     var isRel = (liveState.barMode === 'rel');
     var sorted = items.slice().sort(function (a, b) {
       return (isRel ? a.rel_ret : a.abs_ret) - (isRel ? b.rel_ret : b.abs_ret);
@@ -1408,7 +1418,7 @@
             '预估盈亏: ' + fmtWanYi(it.pnl_m, true);
         }
       },
-      grid: { left: 104, right: 56, top: 20, bottom: 24, containLabel: false },
+      grid: { left: 112, right: 64, top: 22, bottom: 24, containLabel: false },
       xAxis: {
         type: 'value',
         axisLabel: { color: gridInk(), fontSize: 10.5, formatter: '{value}%' },
@@ -1417,29 +1427,34 @@
       yAxis: {
         type: 'category',
         data: sorted.map(function (x) { return x.name; }),
-        axisLabel: { color: gridInk(), fontSize: 11 }
+        axisLabel: { color: gridInk(), fontSize: 11, interval: 0 }
       },
       series: [{
         type: 'bar',
         barMaxWidth: 18,
         markLine: markLine,
         data: sorted.map(function (x) {
-          var v = +((isRel ? x.rel_ret : x.abs_ret) * 100).toFixed(3);
+          var raw = isRel ? x.rel_ret : x.abs_ret;
+          var v = +((raw || 0) * 100).toFixed(4);
           return {
             value: v,
+            rawRet: raw,
             itemStyle: {
               color: v >= 0 ? upHex() : dnHex(),
               opacity: x.isSummary ? 1 : 0.85,
               borderRadius: 3
-            }
+            },
+            label: { position: v >= 0 ? 'right' : 'left' }
           };
         }),
         label: {
           show: true,
-          position: 'right',
           fontSize: 10.5,
           color: gridInk(),
-          formatter: function (p) { return (p.value > 0 ? '+' : '') + Number(p.value).toFixed(2) + '%'; }
+          formatter: function (p) {
+            var raw = p.data && p.data.rawRet != null ? p.data.rawRet : (Number(p.value) / 100);
+            return fmtPct(raw, 2, true);
+          }
         }
       }]
     }, true);
@@ -1591,7 +1606,7 @@
   }
 
   bindTabs('liveBasisTabs', 'basis', function (v) { liveState.basis = v; renderAll(); });
-  bindTabs('liveFilter', 'lf', function (v) { liveState.filter = v; renderTable(liveState.lastResult); });
+  bindTabs('liveFilter', 'lf', function (v) { liveState.filter = v; renderTable(liveState.lastResult); renderPerfChart(liveState.lastResult); });
   bindTabs('liveBarMode', 'bm', function (v) { liveState.barMode = v; renderPerfChart(liveState.lastResult); });
 
   var attrSel = document.getElementById('liveAttrTarget');
