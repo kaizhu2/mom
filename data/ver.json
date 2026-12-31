@@ -1,5 +1,5 @@
 {
-  "v": "20261231035050",
+  "v": "20261231040020",
   "latest": "2026-12-29",
-  "note": "Sync live.html performance bar chart with liveFilter, fix negative bar label placement & exact fmtPct parity with table"
+  "note": "Fix all 4 audit findings: p1/p2 Active Share cash term, 95% policy benchmark across risk/managers/live, and real intraday HKDCNY FX fallback"
 }

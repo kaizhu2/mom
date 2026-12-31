@@ -542,6 +542,15 @@
           ovLive.fetching = false;
           return;
         }
+        // 腾讯 whHKDCNY 昨收常为 0，若 fxRet 为 0 则用 bmDailyLive 前一交易日收盘汇率补算真实日内汇兑涨跌
+        if (Math.abs(fxRet) < 1e-8 && fxLive && fxLive > 0 && dl && dl.fx_by_date) {
+          var prevFxKey = null;
+          Object.keys(dl.fx_by_date).sort().forEach(function (k) { if (k < liveDate && Number(dl.fx_by_date[k]) > 0) prevFxKey = k; });
+          if (prevFxKey) {
+            var pfx = Number(dl.fx_by_date[prevFxKey]);
+            if (pfx > 0.5 && pfx < 1.5) fxRet = fxLive / pfx - 1;
+          }
+        }
 
         // 若 dl.latest_date < liveDate，今日开盘权重应取 dl.latest_date
         if (dl && dl.weights_eod && dl.latest_date && dl.latest_date < liveDate && dl.weights_eod[dl.latest_date]) {
@@ -2047,7 +2056,7 @@
         if (bh && bh.data && bh.data[state.indMgr]) { bdObj = bh.data[state.indMgr]; bDt = bh.date; }
       }
       return {
-        active_share_aum: asAum * 0.5,
+        active_share_aum: 0.5 * (asAum + Math.max(0, 1 - eqSum)),
         active_share_eq: asEq * 0.5,
         brinson_date: bDt,
         brinson_totals: bdObj ? { alloc: bdObj.a, select: bdObj.s, interact: bdObj.i, total: bdObj.t } : {},

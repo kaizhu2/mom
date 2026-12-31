@@ -108,6 +108,24 @@
     return charts[id];
   }
 
+  function getEffectiveFxRet() {
+    if (liveState.fxRet && Math.abs(liveState.fxRet) > 1e-8) return liveState.fxRet;
+    var fxL = liveState.fxLive;
+    var dl = liveState.bmDailyLive;
+    var liveDt = liveState.lastQuoteDate || todayStr();
+    if (fxL && fxL > 0 && dl && dl.fx_by_date) {
+      var prevKey = null;
+      Object.keys(dl.fx_by_date).sort().forEach(function (k) {
+        if (k < liveDt && Number(dl.fx_by_date[k]) > 0) prevKey = k;
+      });
+      if (prevKey) {
+        var pfx = Number(dl.fx_by_date[prevKey]);
+        if (pfx > 0.5 && pfx < 1.5) return fxL / pfx - 1;
+      }
+    }
+    return 0;
+  }
+
   function getSnap() {
     return DATA.snapshots[liveState.date] || DATA.snapshots[DATA.meta.latest_full_date] || DATA.snapshots[DATA.meta.latest_date];
   }
@@ -355,10 +373,13 @@
 
   // ==================== 实时业绩与 Brinson-Fachler 归因计算 ====================
   function computeEntityMetrics(entity, holdingsMap, eqPos, aumEnd, bmInfo, quotes, basis) {
-    var fxRet = liveState.fxRet || 0;
+    var fxRet = getEffectiveFxRet();
     var cashW = Math.max(0, 1 - eqPos);
     var isEq = (basis === 'eq');
     var scale = (isEq && eqPos > 1e-8) ? (1 / eqPos) : 1;
+    var bmScale = isEq ? 1.0 : 0.95;          // AUM 口径采用政策基准 95% HKCCMCN1 + 5% 现金；纯股票口径用 100% HKCCMCN1
+    var bmCashW = isEq ? 0.0 : 0.05;
+    var bmEffRet = bmScale * bmInfo.bmRet;
 
     var portRet = 0;
     var covW = 0;
@@ -385,8 +406,8 @@
     Object.keys(allCodes).forEach(function (c) {
       var pm = holdingsMap[c];
       var wpBeg = pm ? (pm.w_aum * scale) : 0;
-      var wbBeg = bmInfo.weightsBeg[c] || 0;
-      var wbLive = bmInfo.weightsLive[c] || 0;
+      var wbBeg = (bmInfo.weightsBeg[c] || 0) * bmScale;
+      var wbLive = (bmInfo.weightsLive[c] || 0) * bmScale;
 
       var q = quotes[c];
       var rHkd = q ? q.ret : 0;
@@ -409,7 +430,7 @@
       var metaC = bmInfo.memberMap[c] || {};
       var stInd = (pm && pm.ind) || metaC.ind || '其他';
       var stName = (pm && pm.name) || metaC.name || (q && q.name) || c;
-      var totContrib = actW * (r - bmInfo.bmRet);
+      var totContrib = actW * (r - bmEffRet);
       if (wpBeg > 1e-8 || wbBeg > 1e-8) {
         if (!secStocksRaw[stInd]) secStocksRaw[stInd] = [];
         secStocksRaw[stInd].push({
@@ -443,8 +464,8 @@
     });
 
     var cashLiveW = isEq ? 0 : (cashW / portDenom);
-    var activeShare = isEq ? (0.5 * diffLiveSum) : (0.5 * (diffLiveSum + cashLiveW));
-    var relRet = portRet - bmInfo.bmRet;
+    var activeShare = isEq ? (0.5 * diffLiveSum) : (0.5 * (diffLiveSum + Math.abs(cashLiveW - bmCashW)));
+    var relRet = portRet - bmEffRet;
     var pnlM = aumEnd * 100 * (isEq ? (portRet * eqPos) : portRet);
 
     // GICS 一级行业 Brinson-Fachler 精确拆解（展示实时漂移权重，收益归因按期初权重严格零残差）
@@ -459,11 +480,11 @@
       var sp = secPort[ind] || { wBeg: 0, wLive: 0, wRet: 0 };
       var sb = bmInfo.sectors[ind] || { wBeg: 0, wLive: 0, ret: 0 };
       var wpBeg = sp.wBeg;
-      var wbBeg = sb.wBeg;
+      var wbBeg = sb.wBeg * bmScale;
       var rb = sb.ret;
       var rp = wpBeg > 1e-9 ? (sp.wRet / wpBeg) : rb;
 
-      var alloc = (wpBeg - wbBeg) * (rb - bmInfo.bmRet);
+      var alloc = (wpBeg - wbBeg) * (rb - bmEffRet);
       var select = wbBeg * (rp - rb);
       var interact = (wpBeg - wbBeg) * (rp - rb);
       var total = alloc + select + interact;
@@ -489,8 +510,8 @@
       sectorRows.push({
         ind: ind,
         wp: sp.wLive,
-        wb: sb.wLive,
-        activeW: sp.wLive - sb.wLive,
+        wb: sb.wLive * bmScale,
+        activeW: sp.wLive - sb.wLive * bmScale,
         rp: wpBeg > 1e-9 ? rp : null,
         rb: wbBeg > 1e-9 ? rb : null,
         alloc: alloc,
@@ -504,7 +525,7 @@
     sectorRows.sort(function (a, b) { return Math.abs(b.total) - Math.abs(a.total); });
 
     // AUM 口径下现金/货基效应 = -cashW * R_B（严格满足 sum(sector.total) + cashEffect === relRet）
-    var cashEffect = isEq ? 0 : (-cashW * bmInfo.bmRet);
+    var cashEffect = isEq ? 0 : (-(cashW - bmCashW) * bmEffRet);
 
     stockDrivers.sort(function (a, b) { return b.contrib - a.contrib; });
     var topPos = stockDrivers.filter(function (x) { return x.contrib > 0; }).slice(0, 10);
@@ -524,7 +545,7 @@
       cash_live_w: cashLiveW,
       cov_pct: eqPos > 1e-8 ? (covW / eqPos) : 1,
       abs_ret: portRet,
-      bm_ret: bmInfo.bmRet,
+      bm_ret: bmEffRet,
       rel_ret: relRet,
       rel_bps: relRet * 10000,
       pnl_m: pnlM,
@@ -552,7 +573,7 @@
     var weightsBeg = {};
     var bmRetSum = 0;
     var bmCovW = 0;
-    var fxRet = liveState.fxRet || 0;
+    var fxRet = getEffectiveFxRet();
     Object.keys(bm.weights).forEach(function (c) {
       var w = bmWTotal > 1e-9 ? (bm.weights[c] / bmWTotal) : 0;
       weightsBeg[c] = w;
@@ -725,7 +746,7 @@
     var fxEl = document.getElementById('pillFx');
     if (fxEl) {
       if (liveState.fxLive != null) {
-        fxEl.innerHTML = 'HKDCNY ' + liveState.fxLive.toFixed(4) + ' <b class="' + clsSign(liveState.fxRet) + '">' + fmtPct(liveState.fxRet, 2, true) + '</b>';
+        fxEl.innerHTML = 'HKDCNY ' + liveState.fxLive.toFixed(4) + ' <b class="' + clsSign(getEffectiveFxRet()) + '">' + fmtPct(getEffectiveFxRet(), 2, true) + '</b>';
       } else {
         fxEl.innerHTML = 'HKDCNY <b>—</b>';
       }
@@ -873,7 +894,7 @@
             // 叠加 holdDate 之后、且不超过当前行情日期的全部历史交易日基准收益
             if (dt > holdDate && (!liveDate || dt <= liveDate)) {
               // 若 dt === liveDate，用当日实时穿透 bmRet（盘中实时跳动），否则用历史收盘漂移收益
-              var rDay = (liveDate && dt === liveDate) ? (((1 + (bmRet || 0)) / (1 + (liveState.fxRet || 0))) - 1) : Number(dl.daily_ret_hkd[dt]);
+              var rDay = (liveDate && dt === liveDate) ? (((1 + (bmRet || 0)) / (1 + getEffectiveFxRet())) - 1) : Number(dl.daily_ret_hkd[dt]);
               if (!isNaN(rDay)) {
                 prodHkd *= (1 + rDay);
                 histDays += 1;
@@ -881,7 +902,7 @@
             }
           });
           // 若当前为更新的盘中交易日（liveDate > dl.latest_date），叠加当日港币收益（再统一乘以区间汇率比值，避免重复计入当日汇率）
-          var fxRetToday = liveState.fxRet || 0;
+          var fxRetToday = getEffectiveFxRet();
           var bmRetHkdToday = ((1 + (bmRet || 0)) / (1 + fxRetToday)) - 1;
           if (liveDate && dl.latest_date && liveDate > dl.latest_date) {
             prodHkd *= (1 + bmRetHkdToday);
@@ -1168,8 +1189,8 @@
       cashTr = '<tr class="row-cash">' +
         '<td class="l"><b>现金 / 货基（仓位效应）</b></td>' +
         '<td>' + fmtPct(r.cash_live_w, 2) + '</td>' +
-        '<td>0.00%</td>' +
-        '<td class="flat">+' + (r.cash_live_w * 100).toFixed(2) + 'pp</td>' +
+        '<td>5.00%</td>' +
+        '<td class="' + clsSign(r.cash_live_w - 0.05) + '">' + fmtPp(r.cash_live_w - 0.05, 2) + '</td>' +
         '<td class="flat">0.00%</td>' +
         '<td class="' + clsSign(r.bm_ret) + '">' + fmtPct(r.bm_ret, 2, true) + '</td>' +
         '<td class="' + clsSign(r.cash_bps) + '">' + fmtNum(r.cash_bps, 1, true) + '</td>' +
@@ -1394,8 +1415,8 @@
       silent: true,
       symbol: 'none',
       lineStyle: { type: 'dashed', color: '#a9812f', width: 1.5 },
-      label: { formatter: 'HKCCMCN1 ' + fmtPct(res.bmInfo.bmRet, 2, true), color: '#a9812f', fontSize: 10.5 },
-      data: [{ xAxis: +(res.bmInfo.bmRet * 100).toFixed(3) }]
+      label: { formatter: (liveState.basis === 'eq' ? 'HKCCMCN1 ' : '95%基准 ') + fmtPct((liveState.basis === 'eq' ? 1 : 0.95) * res.bmInfo.bmRet, 2, true), color: '#a9812f', fontSize: 10.5 },
+      data: [{ xAxis: +((liveState.basis === 'eq' ? 1 : 0.95) * res.bmInfo.bmRet * 100).toFixed(3) }]
     } : {
       silent: true,
       symbol: 'none',

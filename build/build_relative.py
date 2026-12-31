@@ -52,17 +52,20 @@ def _calc_relative_risk_stats(port_rets, bm_rets, ex_rets):
         return out
 
     ps = [x[0] for x in pairs]
-    bs = [x[1] for x in pairs]
-    exs = [p - b for p, b in pairs]
+    bs = [0.95 * x[1] for x in pairs]  # 政策基准 95% × HKCCMCN1（与 0720 以来相对基准严格对齐）
+    exs = [p - b95 for p, b95 in zip(ps, bs)]
 
     cum_p = 1.0
+    cum_b100 = 1.0
     cum_b = 1.0
     rel_nav = 1.0
     peak_rel = 1.0
     max_rel_dd = 0.0
-    for p, b in pairs:
+    for p, b100 in pairs:
+        b95 = 0.95 * b100
         cum_p *= (1.0 + p)
-        cum_b *= (1.0 + b)
+        cum_b100 *= (1.0 + b100)
+        cum_b *= (1.0 + b95)
         rel_nav = cum_p / cum_b if cum_b > 1e-12 else 1.0
         if rel_nav > peak_rel:
             peak_rel = rel_nav
@@ -72,7 +75,8 @@ def _calc_relative_risk_stats(port_rets, bm_rets, ex_rets):
 
     win_days = sum(1 for e in exs if e > 0)
     out["cum_port"] = r6(cum_p - 1.0)
-    out["cum_bm_bbg"] = r6(cum_b - 1.0)
+    out["cum_bm_bbg"] = r6(cum_b100 - 1.0)
+    out["cum_bm_policy95"] = r6(cum_b - 1.0)
     out["cum_rel_geo"] = r6((cum_p / cum_b) - 1.0 if cum_b > 1e-12 else 0.0)
     out["cum_ex_sum"] = r6(sum(exs))
     out["max_rel_dd"] = r6(max_rel_dd)
@@ -83,7 +87,7 @@ def _calc_relative_risk_stats(port_rets, bm_rets, ex_rets):
         mean_b = sum(bs) / n
         mean_p = sum(ps) / n
         var_b = sum((b - mean_b) ** 2 for b in bs) / (n - 1)
-        cov_pb = sum((p - mean_p) * (b - mean_b) for p, b in pairs) / (n - 1)
+        cov_pb = sum((p - mean_p) * (b95 - mean_b) for p, b95 in zip(ps, bs)) / (n - 1)
         if var_b > 1e-12:
             out["beta"] = r4(cov_pb / var_b)
 
@@ -92,8 +96,8 @@ def _calc_relative_risk_stats(port_rets, bm_rets, ex_rets):
         out["realized_te_bbg"] = r6(te_ann)
         out["realized_ir_bbg"] = r4((mean_e * 252.0) / te_ann) if te_ann > 1e-8 else None
 
-    up_pairs = [(p, b) for p, b in pairs if b > 0]
-    dn_pairs = [(p, b) for p, b in pairs if b < 0]
+    up_pairs = [(p, b95) for p, b95 in zip(ps, bs) if b95 > 0]
+    dn_pairs = [(p, b95) for p, b95 in zip(ps, bs) if b95 < 0]
     if up_pairs:
         sum_b = sum(b for _, b in up_pairs)
         sum_p = sum(p for p, _ in up_pairs)
@@ -135,10 +139,10 @@ def _build_cum_series(dates, port_rets, bm_bbg_rets, excel_ex_rets):
             cp *= (1.0 + p)
             cb *= (1.0 + b)
             cb95 *= (1.0 + b95)
-            rel_nav = cp / cb if cb > 1e-12 else 1.0
+            rel_nav = cp / cb95 if cb95 > 1e-12 else 1.0
             if rel_nav > peak_rel:
                 peak_rel = rel_nav
-            esum += (p - b)
+            esum += (p - b95)
             cum_port.append(r6(cp - 1.0))
             cum_bm_bbg.append(r6(cb - 1.0))
             cum_bm_policy95.append(r6(cb95 - 1.0))
