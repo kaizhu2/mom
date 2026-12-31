@@ -940,6 +940,49 @@ def main():
     bbg_keys = []
     if os.path.exists(bbg_path):
         _bbg_obj = json.load(open(bbg_path, encoding="utf-8")) or {}
+        # 自动将新归档日报中的官方基准日收益（95% HKCCMCN1 CNY）递推写入 bm_bbg_hkccmcn1.json
+        _px_map = _bbg_obj.get("px_by_date") or {}
+        _r100_map = _bbg_obj.get("daily_ret_100") or {}
+        _r95_map = _bbg_obj.get("daily_ret_95") or {}
+        _c100_map = _bbg_obj.get("cum_100") or {}
+        _c95_map = _bbg_obj.get("cum_95_comp") or {}
+        _base_px = float(_bbg_obj.get("base_px") or 1071.551)
+        _bbg_changed = False
+        for _dt in sorted(snapshots.keys()):
+            if _dt <= "2026-07-20" or _dt in _c95_map:
+                continue
+            _sn = snapshots[_dt]
+            _b95_day = (_sn.get("portfolios", {}).get("p1") or {}).get("bench_day")
+            if _b95_day is None:
+                _b95_day = (_sn.get("combined") or {}).get("bench_day")
+            if _b95_day is None:
+                continue
+            _prev_ks = [k for k in sorted(_c95_map.keys()) if k < _dt]
+            if not _prev_ks:
+                continue
+            _pk = _prev_ks[-1]
+            _b95_day = float(_b95_day)
+            _b100_day = _b95_day / 0.95
+            _new_px = round(float(_px_map[_pk]) * (1.0 + _b100_day), 6)
+            _new_c95 = round((1.0 + float(_c95_map[_pk])) * (1.0 + _b95_day) - 1.0, 8)
+            _new_c100 = round(_new_px / _base_px - 1.0, 8)
+            _px_map[_dt] = _new_px
+            _r100_map[_dt] = round(_b100_day, 8)
+            _r95_map[_dt] = round(_b95_day, 8)
+            _c100_map[_dt] = _new_c100
+            _c95_map[_dt] = _new_c95
+            _bbg_obj["last_date"] = _dt
+            _bbg_obj["last_px"] = _new_px
+            _bbg_changed = True
+            print(f"[build_data] Extended bm_bbg_hkccmcn1.json -> {_dt}: r95={_b95_day*100:+.4f}%, cum95={_new_c95*100:+.4f}%")
+        if _bbg_changed:
+            _bbg_obj["px_by_date"] = dict(sorted(_px_map.items()))
+            _bbg_obj["daily_ret_100"] = dict(sorted(_r100_map.items()))
+            _bbg_obj["daily_ret_95"] = dict(sorted(_r95_map.items()))
+            _bbg_obj["cum_100"] = dict(sorted(_c100_map.items()))
+            _bbg_obj["cum_95_comp"] = dict(sorted(_c95_map.items()))
+            with open(bbg_path, "w", encoding="utf-8") as _bf:
+                json.dump(_bbg_obj, _bf, ensure_ascii=False, indent=2, allow_nan=False)
         bbg_cum95 = _bbg_obj.get("cum_95_comp") or {}
         bbg_keys = sorted(bbg_cum95.keys())
     def _bbg_b95(dt_s):

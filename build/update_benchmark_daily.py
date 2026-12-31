@@ -54,18 +54,21 @@ def fetch_stock_kline(code, days=25):
 
 
 def fetch_live_fx():
+    """返回 (fx_live, fx_prev)，解析腾讯 whHKDCNY 的 p[3](现价) 与 p[6](昨收)。"""
     try:
         req = urllib.request.Request("https://qt.gtimg.cn/q=whHKDCNY", headers={"User-Agent": UA})
         txt = urllib.request.urlopen(req, timeout=8).read().decode("gbk", errors="replace")
         if '="' in txt:
             p = txt.split('="', 1)[1].split("~")
-            if len(p) > 3:
-                v = float(p[3])
-                if 0.5 < v < 1.5:
-                    return round(v, 6)
+            fx_live = float(p[3]) if len(p) > 3 else 0.0
+            fx_prev = float(p[6]) if len(p) > 6 else 0.0
+            return (
+                round(fx_live, 6) if 0.5 < fx_live < 1.5 else None,
+                round(fx_prev, 6) if 0.5 < fx_prev < 1.5 else None,
+            )
     except Exception:
         pass
-    return None
+    return None, None
 
 
 def infer_fx_for_excel_dates(px_by_code):
@@ -245,11 +248,23 @@ def update_benchmark_daily():
     tail2 = all_bm_dates[-2:] if len(all_bm_dates) >= 2 else all_bm_dates[-1:]
     weights_eod = {dt: bm["daily_weights"][dt] for dt in tail2 if dt in bm["daily_weights"]}
 
-    # 汇总汇率映射（历史 Excel 反推 + 最新实时汇率）
-    fx_by_date = infer_fx_for_excel_dates(px_by_code)
-    fx_live = fetch_live_fx()
+    # 汇总汇率映射（保留已有历史汇率 + Excel 反推覆盖 + whHKDCNY 昨收/现价补全）
+    fx_by_date = {}
+    if os.path.exists(LIVE_BM_JSON):
+        try:
+            prev_payload = json.load(open(LIVE_BM_JSON, encoding="utf-8")) or {}
+            for k, v in (prev_payload.get("fx_by_date") or {}).items():
+                if v and 0.5 < float(v) < 1.5:
+                    fx_by_date[k] = round(float(v), 6)
+        except Exception:
+            pass
+    fx_by_date.update(infer_fx_for_excel_dates(px_by_code))
+    fx_live, fx_prev = fetch_live_fx()
+    if fx_prev and len(all_bm_dates) >= 2 and all_bm_dates[-2] not in fx_by_date:
+        fx_by_date[all_bm_dates[-2]] = fx_prev
     if fx_live and all_bm_dates:
         fx_by_date[all_bm_dates[-1]] = fx_live
+    fx_by_date = dict(sorted(fx_by_date.items()))
 
     live_payload = {
         "generated_at": now_str,

@@ -93,10 +93,44 @@
     var el = document.getElementById(id);
     if (!el || !window.echarts) return null;
     if (!charts[id]) {
-      charts[id] = window.echarts.getInstanceByDom(el) || window.echarts.init(el);
+      var inst = window.echarts.getInstanceByDom(el) || window.echarts.init(el);
+      var origSetOption = inst.setOption.bind(inst);
+      inst.setOption = function (opt, notMerge, lazyUpdate) {
+        if (opt && typeof opt === 'object') {
+          if (opt.tooltip && typeof opt.tooltip === 'object' && opt.tooltip.confine === undefined) {
+            opt.tooltip.confine = true;
+          }
+          if (opt.legend && typeof opt.legend === 'object' && !Array.isArray(opt.legend)) {
+            var lCnt = Array.isArray(opt.legend.data) ? opt.legend.data.length : (Array.isArray(opt.series) ? opt.series.filter(function (s) { return s && s.name; }).length : 0);
+            if (lCnt >= 5 && !opt.legend.type) opt.legend.type = 'scroll';
+          }
+          ['xAxis', 'yAxis'].forEach(function (ak) {
+            var ax = opt[ak];
+            if (!ax) return;
+            (Array.isArray(ax) ? ax : [ax]).forEach(function (a) {
+              if (a && typeof a === 'object') {
+                a.axisLabel = Object.assign({ hideOverlap: true }, a.axisLabel || {});
+              }
+            });
+          });
+          if (Array.isArray(opt.series)) {
+            opt.series.forEach(function (sr) {
+              if (sr && typeof sr === 'object' && sr.label && sr.label.show && !sr.labelLayout) {
+                sr.labelLayout = { hideOverlap: true };
+              }
+            });
+          }
+        }
+        return origSetOption(opt, notMerge, lazyUpdate);
+      };
+      charts[id] = inst;
       if (window.ResizeObserver) {
         try {
-          new ResizeObserver(function () { if (charts[id]) charts[id].resize(); }).observe(el);
+          var raf = 0;
+          new ResizeObserver(function () {
+            if (raf) cancelAnimationFrame(raf);
+            raf = requestAnimationFrame(function () { if (charts[id]) charts[id].resize(); });
+          }).observe(el);
         } catch (e) {}
       }
     }
@@ -1116,16 +1150,19 @@
 
     ch.setOption({
       tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
-      grid: { left: 76, right: 48, top: 14, bottom: 26 },
+      grid: { left: 82, right: 56, top: 14, bottom: 26 },
       xAxis: { type: 'value', axisLabel: { color: gridInk(), fontSize: 11, formatter: isPct ? '{value}%' : '{value}' }, splitLine: { lineStyle: { color: gridLine() } } },
       yAxis: { type: 'category', data: items.map(function (x) { return x.name; }), axisLabel: { color: gridInk(), fontSize: 12, fontWeight: 600 } },
       series: [{
         type: 'bar', barWidth: 18,
         data: items.map(function (x) {
           var col = isPct ? '#2b5f8a' : (x.val >= 0 ? upHex() : dnHex());
-          return { value: x.val, itemStyle: { color: col, borderRadius: 4 } };
-        }),
-        label: { show: true, position: 'right', fontSize: 11, color: gridInk(), formatter: function (p) { return p.value.toFixed(2) + (isPct ? '%' : ''); } }
+          return {
+            value: x.val,
+            itemStyle: { color: col, borderRadius: x.val >= 0 ? [0, 4, 4, 0] : [4, 0, 0, 4] },
+            label: { show: true, position: x.val >= 0 ? 'right' : 'left', distance: 5, fontSize: 11, color: gridInk(), formatter: x.val.toFixed(2) + (isPct ? '%' : '') }
+          };
+        })
       }]
     }, true);
   }
@@ -2417,13 +2454,19 @@
       var list = (rel.sector_active || []).slice().sort(function (a, b) { return a.active_w - b.active_w; });
       chInd.setOption({
         tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: function (v) { return (v > 0 ? '+' : '') + v.toFixed(2) + '%'; } },
-        grid: { left: 72, right: 48, top: 10, bottom: 24 },
+        grid: { left: 76, right: 56, top: 10, bottom: 24 },
         xAxis: { type: 'value', axisLabel: { color: gridInk(), fontSize: 10.5, formatter: '{value}%' }, splitLine: { lineStyle: { color: gridLine() } } },
         yAxis: { type: 'category', data: list.map(function (x) { return x.ind; }), axisLabel: { color: gridInk(), fontSize: 10.5 } },
         series: [{
           type: 'bar', barMaxWidth: 14,
-          data: list.map(function (x) { var v = +(x.active_w * 100).toFixed(2); return { value: v, itemStyle: { color: v >= 0 ? upHex() : dnHex(), borderRadius: 3 } }; }),
-          label: { show: true, position: 'right', fontSize: 10, color: gridInk(), formatter: function (p) { return (p.value > 0 ? '+' : '') + p.value.toFixed(1) + '%'; } }
+          data: list.map(function (x) {
+            var v = +(x.active_w * 100).toFixed(2);
+            return {
+              value: v,
+              itemStyle: { color: v >= 0 ? upHex() : dnHex(), borderRadius: v >= 0 ? [0, 3, 3, 0] : [3, 0, 0, 3] },
+              label: { show: true, position: v >= 0 ? 'right' : 'left', distance: 5, fontSize: 10, color: gridInk(), formatter: (v > 0 ? '+' : '') + v.toFixed(1) + '%' }
+            };
+          })
         }]
       }, true);
     }
