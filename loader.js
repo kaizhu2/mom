@@ -193,6 +193,10 @@
     var q = '?v=' + encodeURIComponent(ver);
 
     // live 页面并行预拉取基准漂移与 720 锚点，消除串行等待
+    if (page === 'overview') {
+      window.MOM_PREFETCH.bmDailyLive = fetch('./data/bm_daily_live.json' + q)
+        .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+    }
     if (page === 'live') {
       window.MOM_PREFETCH.bmDailyLive = fetch('./data/bm_daily_live.json' + q)
         .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });

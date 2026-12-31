@@ -371,12 +371,17 @@
     document.querySelector('#perfTable tbody').innerHTML = html;
   }
 
-  // ==================== 首页排名图实时预估引擎（腾讯零延迟港股 + whHKDCNY，与 live.js 同口径） ====================
+  // ==================== 首页排名图实时预估引擎（与 live.js 完全同口径：腾讯Fetch/Script + 东财JSONP三源 + whHKDCNY p[6]/p[13]） ====================
   var ovLive = {
     ready: false, fetching: false, liveDate: '', liveTs: '',
-    bmDailyLive: null, bmToday95: 0, gapBm95: 0,
+    gapDates: [], bmDailyLive: null, bmToday95: 0, gapBm95: 0,
     retToday: {}, exToday: {}, gapPort: {}, timer: null
   };
+
+  function ovTodayStr() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
 
   function ovToQtCode(code) {
     var m = String(code || '').toUpperCase().match(/^(\d+)\.HK$/);
@@ -386,76 +391,137 @@
     return 'r_hk' + num;
   }
 
+  function ovDecodeBuf(buf) {
+    try { return new TextDecoder('gb18030').decode(buf); } catch (e) {
+      try { return new TextDecoder('gbk').decode(buf); } catch (e2) {
+        return new TextDecoder('utf-8').decode(buf);
+      }
+    }
+  }
+
   function ovParseQtText(txt, qtMap, outQ, outFx) {
-    txt.split(';').forEach(function (line) {
+    String(txt || '').split(/\r?\n|;/).forEach(function (rawLine) {
+      var line = rawLine.trim();
       var eq = line.indexOf('=');
       if (eq < 0) return;
-      var k = line.slice(0, eq).trim();
+      var k = line.slice(0, eq).replace(/^var\s+/, '').trim();
       var v = line.slice(eq + 1).trim().replace(/^"/, '').replace(/"$/, '');
+      if (!v) return;
       var p = v.split('~');
       if (k === 'v_whHKDCNY' && p.length > 6) {
-        var fxv = parseFloat(p[3]), fxp = parseFloat(p[4]);
+        var fxv = parseFloat(p[3]);
+        var fxp = parseFloat(p[6]);
+        var fxPct = parseFloat(p[13]);
         if (!isNaN(fxv) && fxv > 0.5 && fxv < 1.5) {
           outFx.val = fxv;
-          outFx.ret = (!isNaN(fxp) && fxp > 0.5 && fxp < 1.5) ? (fxv / fxp - 1) : 0;
+          if (!isNaN(fxp) && fxp > 0.5 && fxp < 1.5) {
+            outFx.prev = fxp;
+            outFx.ret = (fxv - fxp) / fxp;
+          } else if (!isNaN(fxPct)) {
+            outFx.ret = fxPct / 100;
+          }
         }
         return;
       }
       var qc = k.indexOf('v_') === 0 ? k.slice(2) : k;
       var code = qtMap[qc];
       if (code && p.length > 32) {
-        var last = parseFloat(p[3]), prev = parseFloat(p[4]), ts = p[30] || '';
-        if (last > 0 && prev > 0) {
-          outQ[code] = { last: last, prev: prev, ret: last / prev - 1, ts: ts };
+        var last = parseFloat(p[3]), prev = parseFloat(p[4]), chgPct = parseFloat(p[32]), ts = p[30] || '';
+        if (!isNaN(last) && last > 0) {
+          var ret = (!isNaN(prev) && prev > 0) ? ((last - prev) / prev) : (!isNaN(chgPct) ? chgPct / 100 : 0);
+          outQ[code] = { last: last, prev: prev, ret: ret, ts: ts };
         }
       }
     });
   }
 
+  function ovFetchQuotesFetch(qtMap, batches) {
+    var outQ = {}, outFx = { val: null, prev: null, ret: 0 };
+    return Promise.all(batches.map(function (b) {
+      return fetch('https://qt.gtimg.cn/q=' + b.join(',') + '&_=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+        .then(function (buf) { ovParseQtText(ovDecodeBuf(buf), qtMap, outQ, outFx); });
+    })).then(function () {
+      if (Object.keys(outQ).length === 0) throw new Error('Empty Tencent fetch');
+      return { quotes: outQ, fx: outFx };
+    });
+  }
+
   function ovFetchQuotesScript(qtMap, batches) {
-    var outQ = {}, outFx = { val: null, ret: 0 };
+    var outQ = {}, outFx = { val: null, prev: null, ret: 0 };
     return Promise.all(batches.map(function (b) {
       return new Promise(function (resolve) {
         var sc = document.createElement('script');
         sc.charset = 'gbk';
-        sc.src = 'https://qt.gtimg.cn/q=' + b.join(',') + '&_t=' + Date.now();
+        sc.src = 'https://qt.gtimg.cn/q=' + b.join(',') + '&_=' + Date.now();
         var done = false;
         function finish() {
           if (done) return;
           done = true;
           try {
+            var lines = [];
             b.forEach(function (sym) {
-              var raw = window['v_' + sym];
-              if (!raw) return;
-              var p = String(raw).split('~');
-              if (sym === 'whHKDCNY' && p.length > 6) {
-                var fxv = parseFloat(p[3]), fxp = parseFloat(p[4]);
-                if (!isNaN(fxv) && fxv > 0.5 && fxv < 1.5) {
-                  outFx.val = fxv;
-                  outFx.ret = (!isNaN(fxp) && fxp > 0.5 && fxp < 1.5) ? (fxv / fxp - 1) : 0;
-                }
-                return;
-              }
-              var code = qtMap[sym];
-              if (code && p.length > 32) {
-                var last = parseFloat(p[3]), prev = parseFloat(p[4]), ts = p[30] || '';
-                if (last > 0 && prev > 0) {
-                  outQ[code] = { last: last, prev: prev, ret: last / prev - 1, ts: ts };
-                }
-              }
+              var k = 'v_' + sym;
+              if (typeof window[k] === 'string') lines.push(k + '="' + window[k] + '";');
             });
+            ovParseQtText(lines.join('\n'), qtMap, outQ, outFx);
           } catch (e) {}
           if (sc.parentNode) sc.parentNode.removeChild(sc);
           resolve();
         }
         sc.onload = finish;
         sc.onerror = finish;
-        setTimeout(finish, 8000);
+        setTimeout(finish, 10000);
         document.head.appendChild(sc);
       });
     })).then(function () {
-      if (Object.keys(outQ).length === 0) throw new Error('Empty script quotes');
+      if (Object.keys(outQ).length === 0) throw new Error('Empty Tencent script');
       return { quotes: outQ, fx: outFx };
+    });
+  }
+
+  function ovFetchEastMoneyJsonp(codes) {
+    var secids = codes.filter(function (c) { return /\.HK$/i.test(c); }).map(function (c) {
+      return '116.' + c.split('.')[0].padStart(5, '0');
+    });
+    var batches = [];
+    for (var i = 0; i < secids.length; i += 80) batches.push(secids.slice(i, i + 80));
+    return Promise.all(batches.map(function (b, idx) {
+      return new Promise(function (resolve, reject) {
+        var cbName = '_ovEmCb_' + Date.now() + '_' + idx + '_' + Math.floor(Math.random() * 1e5);
+        var sc = document.createElement('script');
+        var done = false;
+        var t = setTimeout(function () {
+          if (!done) { done = true; delete window[cbName]; if (sc.parentNode) sc.parentNode.removeChild(sc); reject(new Error('EM timeout')); }
+        }, 12000);
+        window[cbName] = function (resp) {
+          if (done) return;
+          done = true; clearTimeout(t); delete window[cbName]; if (sc.parentNode) sc.parentNode.removeChild(sc);
+          resolve(resp);
+        };
+        sc.onerror = function () {
+          if (done) return;
+          done = true; clearTimeout(t); delete window[cbName]; if (sc.parentNode) sc.parentNode.removeChild(sc);
+          reject(new Error('EM error'));
+        };
+        sc.src = 'https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&invt=2&fields=f12,f14,f2,f3,f18&secids=' + b.join(',') + '&cb=' + cbName;
+        document.head.appendChild(sc);
+      });
+    })).then(function (resps) {
+      var outQ = {};
+      resps.forEach(function (resp) {
+        var diff = resp && resp.data && resp.data.diff;
+        if (!Array.isArray(diff)) return;
+        diff.forEach(function (it) {
+          var code = String(it.f12 || '');
+          var last = Number(it.f2), prev = Number(it.f18), chgPct = Number(it.f3);
+          if (!/^\d{5}$/.test(code) || isNaN(last) || last <= 0) return;
+          var ret = (!isNaN(prev) && prev > 0) ? ((last - prev) / prev) : (!isNaN(chgPct) ? chgPct / 100 : 0);
+          outQ[code + '.HK'] = { last: last, prev: prev, ret: ret, ts: '' };
+        });
+      });
+      if (Object.keys(outQ).length === 0) throw new Error('Empty EastMoney response');
+      return { quotes: outQ, fx: { val: null, prev: null, ret: 0 } };
     });
   }
 
@@ -471,31 +537,31 @@
       if (i === 0) b.push('whHKDCNY');
       batches.push(b);
     }
-    // 优先使用 <script charset="gbk"> 注入（完全绕过企业内网/浏览器 CORS 拦截），失败再回退 fetch
-    return ovFetchQuotesScript(qtMap, batches).catch(function () {
-      var outQ = {}, outFx = { val: null, ret: 0 };
-      return Promise.all(batches.map(function (b) {
-        return fetch('https://qt.gtimg.cn/q=' + b.join(','))
-          .then(function (r) { return r.arrayBuffer(); })
-          .then(function (buf) {
-            var txt = '';
-            try { txt = new TextDecoder('gbk').decode(buf); } catch (e) { txt = new TextDecoder('utf-8').decode(buf); }
-            ovParseQtText(txt, qtMap, outQ, outFx);
-          });
-      })).then(function () { return { quotes: outQ, fx: outFx }; });
-    });
+    return ovFetchQuotesFetch(qtMap, batches)
+      .catch(function () { return ovFetchQuotesScript(qtMap, batches); })
+      .catch(function () { return ovFetchEastMoneyJsonp(codes); });
   }
 
-  function ovGetFxOnOrBefore(dl, dt) {
-    if (!dl || !dl.fx_by_date) return null;
-    if (dt && dl.fx_by_date[dt]) return Number(dl.fx_by_date[dt]);
-    var ks = Object.keys(dl.fx_by_date).sort();
+  function ovGetFxOnOrBefore(dl, dt, extraFxMap) {
+    var merged = {};
+    if (dl && dl.fx_by_date) {
+      Object.keys(dl.fx_by_date).forEach(function (k) {
+        var v = Number(dl.fx_by_date[k]);
+        if (v > 0.5 && v < 1.5) merged[k] = v;
+      });
+    }
+    if (extraFxMap) {
+      Object.keys(extraFxMap).forEach(function (k) {
+        var v = Number(extraFxMap[k]);
+        if (v > 0.5 && v < 1.5) merged[k] = v;
+      });
+    }
+    if (dt && merged[dt]) return merged[dt];
+    var ks = Object.keys(merged).sort();
     var picked = null;
     for (var i = 0; i < ks.length; i++) {
-      if (!dt || ks[i] <= dt) {
-        var v = Number(dl.fx_by_date[ks[i]]);
-        if (v > 0) picked = v;
-      } else break;
+      if (!dt || ks[i] <= dt) picked = merged[ks[i]];
+      else break;
     }
     return picked;
   }
@@ -509,7 +575,9 @@
 
     var dlProm = ovLive.bmDailyLive
       ? Promise.resolve(ovLive.bmDailyLive)
-      : fetch('./data/bm_daily_live.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+      : ((window.MOM_PREFETCH && window.MOM_PREFETCH.bmDailyLive)
+          ? window.MOM_PREFETCH.bmDailyLive
+          : fetch('./data/bm_daily_live.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }));
 
     dlProm.then(function (dl) {
       if (dl) ovLive.bmDailyLive = dl;
@@ -522,27 +590,32 @@
       var bmW = {};
       if (dl && dl.weights_eod) {
         var wKeys = Object.keys(dl.weights_eod).sort();
-        // 取最新权重作为基准日内权重（若 latest_date 为今日盘中，优先取 prev_date 即今日开盘权重）
-        var pickWKey = wKeys.length ? wKeys[wKeys.length - 1] : null;
-        if (dl.prev_date && dl.weights_eod[dl.prev_date]) pickWKey = dl.prev_date;
-        if (pickWKey && dl.weights_eod[pickWKey]) bmW = dl.weights_eod[pickWKey];
+        // 同时收集 prev_date 与 latest_date 成分股，确保盘中/盘后权重 100% 覆盖行情
+        wKeys.slice(-2).forEach(function (wk) {
+          Object.keys(dl.weights_eod[wk] || {}).forEach(function (c) { codeSet[String(c).toUpperCase()] = 1; });
+        });
       }
-      Object.keys(bmW).forEach(function (c) { codeSet[String(c).toUpperCase()] = 1; });
 
       return ovFetchQuotes(Object.keys(codeSet)).then(function (pack) {
         var quotes = pack.quotes || {};
-        var fxLive = pack.fx && pack.fx.val ? pack.fx.val : null;
+        var fxLive = (pack.fx && pack.fx.val) ? pack.fx.val : null;
+        var fxPrevLive = (pack.fx && pack.fx.prev) ? pack.fx.prev : null;
         var fxRet = (pack.fx && pack.fx.ret) || 0;
         var maxTs = '';
-        Object.keys(quotes).forEach(function (c) { if (quotes[c].ts > maxTs) maxTs = quotes[c].ts; });
+        Object.keys(quotes).forEach(function (c) { if (quotes[c].ts && quotes[c].ts > maxTs) maxTs = quotes[c].ts; });
         var mDate = maxTs.match(/(\d{4})[\/-](\d{2})[\/-](\d{2})/);
         var liveDate = mDate ? (mDate[1] + '-' + mDate[2] + '-' + mDate[3]) : '';
+        if (!liveDate) {
+          // 东财 JSONP 无时间戳时，用 bm_daily_live.latest_date 或本地日期回退
+          liveDate = (dl && dl.latest_date && dl.latest_date > latestDt) ? dl.latest_date : ovTodayStr();
+        }
         if (!liveDate || liveDate <= latestDt) {
           ovLive.ready = false;
           ovLive.fetching = false;
           return;
         }
-        // 腾讯 whHKDCNY 昨收常为 0，若 fxRet 为 0 则用 bmDailyLive 前一交易日收盘汇率补算真实日内汇兑涨跌
+
+        // 若实时汇率昨收缺失导致 fxRet 为 0，再用 bmDailyLive 前一交易日收盘汇率补算
         if (Math.abs(fxRet) < 1e-8 && fxLive && fxLive > 0 && dl && dl.fx_by_date) {
           var prevFxKey = null;
           Object.keys(dl.fx_by_date).sort().forEach(function (k) { if (k < liveDate && Number(dl.fx_by_date[k]) > 0) prevFxKey = k; });
@@ -552,43 +625,62 @@
           }
         }
 
-        // 若 dl.latest_date < liveDate，今日开盘权重应取 dl.latest_date
-        if (dl && dl.weights_eod && dl.latest_date && dl.latest_date < liveDate && dl.weights_eod[dl.latest_date]) {
-          bmW = dl.weights_eod[dl.latest_date];
+        // 与 live.js 完全一致的今日开盘基准权重选择：
+        // liveDate <= dl.latest_date 时取 dl.prev_date（昨日收盘即今日开盘权重）；liveDate > dl.latest_date 时取 dl.latest_date
+        if (dl && dl.weights_eod) {
+          var pickDate = (dl.latest_date && liveDate <= dl.latest_date && dl.weights_eod[dl.prev_date])
+            ? dl.prev_date
+            : dl.latest_date;
+          if (pickDate && dl.weights_eod[pickDate]) bmW = dl.weights_eod[pickDate];
         }
-        var bmWSum = 0, bmTodayHkd = 0;
+
+        var bmWTotal = 0;
         Object.keys(bmW).forEach(function (c) {
-          var cu = c.toUpperCase();
           var w = Number(bmW[c]) || 0;
-          if (w > 0 && quotes[cu]) {
-            bmTodayHkd += w * quotes[cu].ret;
-            bmWSum += w;
-          }
+          if (w > 0) bmWTotal += w;
         });
-        if (bmWSum > 0.2) bmTodayHkd = bmTodayHkd / bmWSum;
-        var bmTodayCny = (1 + bmTodayHkd) * (1 + fxRet) - 1;
+        var bmTodayCny = 0;
+        Object.keys(bmW).forEach(function (c) {
+          var w = bmWTotal > 1e-9 ? ((Number(bmW[c]) || 0) / bmWTotal) : 0;
+          var q = quotes[c.toUpperCase()];
+          var rHkd = q ? q.ret : 0;
+          var rCny = (1 + rHkd) * (1 + fxRet) - 1;
+          bmTodayCny += w * rCny;
+        });
         var bmToday95 = 0.95 * bmTodayCny;
 
-        var fxUse = (fxLive && fxLive > 0) ? fxLive : ovGetFxOnOrBefore(dl, liveDate);
-        var fx0 = ovGetFxOnOrBefore(dl, latestDt);
-        var fxRatio = (fx0 && fxUse && fx0 > 0) ? (fxUse / fx0) : (1 + fxRet);
+        // 构造完整汇率映射（补全昨日收盘汇率 fxPrevLive 和今日实时汇率 fxLive）
+        var extraFx = {};
+        if (fxPrevLive && dl && dl.prev_date) extraFx[dl.prev_date] = fxPrevLive;
+        if (fxLive) extraFx[liveDate] = fxLive;
+        var fxUse = (fxLive && fxLive > 0) ? fxLive : ovGetFxOnOrBefore(dl, liveDate, extraFx);
 
-        // 基准在 latestDt -> liveDate 区间精确复利（含中间交易日 + 今日实时 + 区间汇率，95% 人民币口径）
-        var prodHkd = 1.0;
-        var histDays = 0;
+        // 基准在 latestDt -> liveDate 区间逐日复利（与 95% HKCCMCN1 + 5% 现金政策基准完全同口径）
+        var gapDates = [];
         if (dl && dl.daily_ret_hkd) {
           Object.keys(dl.daily_ret_hkd).sort().forEach(function (dt) {
-            if (dt > latestDt && dt <= liveDate) {
-              var rDay = (dt === liveDate) ? bmTodayHkd : Number(dl.daily_ret_hkd[dt]);
-              if (!isNaN(rDay)) { prodHkd *= (1 + rDay); histDays += 1; }
-            }
+            if (dt > latestDt && dt <= liveDate) gapDates.push(dt);
           });
-          if (dl.latest_date && liveDate > dl.latest_date) {
-            prodHkd *= (1 + bmTodayHkd);
-            histDays += 1;
-          }
         }
-        var gapBm95 = histDays > 0 ? (0.95 * (prodHkd * fxRatio - 1.0)) : bmToday95;
+        if (gapDates.indexOf(liveDate) < 0) gapDates.push(liveDate);
+        gapDates.sort();
+
+        var compBm95 = 1.0;
+        var prevFxVal = ovGetFxOnOrBefore(dl, latestDt, extraFx);
+        gapDates.forEach(function (dt) {
+          if (dt === liveDate) {
+            compBm95 *= (1 + bmToday95);
+            if (fxUse) prevFxVal = fxUse;
+          } else {
+            var rHkdDay = (dl && dl.daily_ret_hkd && dl.daily_ret_hkd[dt] != null) ? Number(dl.daily_ret_hkd[dt]) : 0;
+            var fxDay = ovGetFxOnOrBefore(dl, dt, extraFx);
+            var fxRetDay = (prevFxVal && fxDay && prevFxVal > 0) ? (fxDay / prevFxVal - 1) : 0;
+            var rCnyDay = (1 + rHkdDay) * (1 + fxRetDay) - 1;
+            compBm95 *= (1 + 0.95 * rCnyDay);
+            if (fxDay) prevFxVal = fxDay;
+          }
+        });
+        var gapBm95 = compBm95 - 1.0;
 
         var retToday = {}, exToday = {}, gapPort = {};
         MGRS.forEach(function (m) {
@@ -616,6 +708,7 @@
         ovLive.ready = true;
         ovLive.liveDate = liveDate;
         ovLive.liveTs = maxTs;
+        ovLive.gapDates = gapDates;
         ovLive.bmToday95 = bmToday95;
         ovLive.gapBm95 = gapBm95;
         ovLive.retToday = retToday;
@@ -644,10 +737,12 @@
     var retField = 'ret_' + pKey;
     var exField = 'excess_' + pKey;
     var bmField = 'bench_' + pKey;
-    var field = isRet ? retField : exField;
 
     var useLive = !!(ovLive.ready && s && s.date === (DATA.meta && DATA.meta.latest_date) && ovLive.liveDate && ovLive.liveDate > s.date);
     var liveShort = ovLive.liveTs ? ovLive.liveTs.slice(5, 16) : (ovLive.liveDate ? ovLive.liveDate.slice(5) : '');
+    var gapSpan = (ovLive.gapDates && ovLive.gapDates.length > 1)
+      ? (ovLive.gapDates[0].slice(5) + '~' + ovLive.gapDates[ovLive.gapDates.length - 1].slice(5))
+      : (ovLive.liveDate ? ovLive.liveDate.slice(5) : '');
 
     var pNames = { day: '当日', mtd: '本月', '0720': '0720以来', ytd: '今年以来', itd: '成立以来' };
     var pLabel = pNames[pKey] || pKey;
@@ -658,7 +753,12 @@
       tEl.innerHTML = esc(baseTitle) + (useLive ? (' <span class="tag buy" style="font-size:10.5px;margin-left:6px;vertical-align:middle">实时预估 ' + esc(liveShort) + '</span>') : '');
     }
     if (sEl) {
-      var liveNote = useLive ? (' · 含今日(' + ovLive.liveDate.slice(5) + ')实时行情预估') : '';
+      var liveNote = '';
+      if (useLive) {
+        liveNote = (pKey === 'day')
+          ? (' · 今日(' + ovLive.liveDate.slice(5) + ')实时行情预估（与实时业绩页 AUM 口径一致）')
+          : (' · 已叠加 ' + s.date.slice(5) + ' Excel 真实收益 + ' + gapSpan + ' 实时预估');
+      }
       if (isRet) {
         sEl.textContent = pLabel + '组合绝对收益率（%），虚线为同期基准参考线' + liveNote;
       } else if (pKey === '0720') {
@@ -670,10 +770,16 @@
       }
     }
 
+    var crossedMonth = useLive && pKey === 'mtd' && ovLive.liveDate.slice(0, 7) !== s.date.slice(0, 7);
+    var crossedYear = useLive && pKey === 'ytd' && ovLive.liveDate.slice(0, 4) !== s.date.slice(0, 4);
+    var resetBase = crossedMonth || crossedYear;
+
     var bmVal = s.combined && s.combined[bmField];
     if (useLive) {
       if (pKey === 'day') {
         bmVal = ovLive.bmToday95;
+      } else if (resetBase) {
+        bmVal = ovLive.gapBm95;
       } else if (bmVal != null) {
         bmVal = (1 + bmVal) * (1 + ovLive.gapBm95) - 1;
       }
@@ -690,13 +796,18 @@
           exV = ovLive.exToday[m.id];
         } else {
           var gP = ovLive.gapPort[m.id] || 0;
-          var baseBm = (r[bmField] != null) ? r[bmField] : (s.combined && s.combined[bmField]);
-          if (absV != null) absV = (1 + absV) * (1 + gP) - 1;
-          if (absV != null && baseBm != null) {
-            var bmComp = (1 + baseBm) * (1 + ovLive.gapBm95) - 1;
-            exV = absV - bmComp;
-          } else if (exV != null) {
-            exV = exV + (gP - ovLive.gapBm95);
+          if (resetBase) {
+            absV = gP;
+            exV = gP - ovLive.gapBm95;
+          } else {
+            var baseBm = (r[bmField] != null) ? r[bmField] : (s.combined && s.combined[bmField]);
+            if (absV != null) absV = (1 + absV) * (1 + gP) - 1;
+            if (absV != null && baseBm != null) {
+              var bmComp = (1 + baseBm) * (1 + ovLive.gapBm95) - 1;
+              exV = absV - bmComp;
+            } else if (exV != null) {
+              exV = exV + (gP - ovLive.gapBm95);
+            }
           }
         }
       }
@@ -721,22 +832,25 @@
     ch.setOption({
       tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, confine: true, formatter: function (ps) {
         var it = items[ps[0].dataIndex];
-        var tagStr = useLive ? '（含今日实时预估）' : '';
+        var tagStr = useLive ? (pKey === 'day' ? '（今日实时预估）' : '（含 ' + gapSpan + ' 实时叠加）') : '';
         return '<b>' + it.name + '</b> (' + it.p + ')' + tagStr + '<br>' +
           pLabel + '收益：<b>' + fmtPct(it.abs, 2, true) + '</b><br>' +
           pLabel + '超额：<b>' + fmtPct(it.ex, 2, true) + '</b>' +
           (bmVal != null && pKey !== 'itd' ? '<br>同期基准：<b>' + fmtPct(bmVal, 2, true) + '</b>' : '');
       }},
-      grid: { left: 74, right: 56, top: 14, bottom: 26 },
+      grid: { left: 82, right: 64, top: 14, bottom: 26 },
       xAxis: { type: 'value', axisLabel: { color: gridInk(), fontSize: 11, formatter: '{value}%' }, splitLine: { lineStyle: { color: gridLine() } } },
       yAxis: { type: 'category', data: items.map(function (i) { return i.name; }), axisLabel: { color: gridInk(), fontSize: 11.5, fontWeight: 600 } },
       series: [{
         type: 'bar', barWidth: 18,
         markLine: markLine,
         data: items.map(function (i) {
-          return { value: i.val, itemStyle: { color: i.val >= 0 ? upHex() : dnHex(), borderRadius: i.val >= 0 ? [0, 4, 4, 0] : [4, 0, 0, 4] } };
-        }),
-        label: { show: true, position: 'right', fontSize: 11, color: gridInk(), formatter: function (p) { return (p.value > 0 ? '+' : '') + p.value.toFixed(2) + '%'; } }
+          return {
+            value: i.val,
+            itemStyle: { color: i.val >= 0 ? upHex() : dnHex(), borderRadius: i.val >= 0 ? [0, 4, 4, 0] : [4, 0, 0, 4] },
+            label: { show: true, position: i.val >= 0 ? 'right' : 'left', distance: 5, fontSize: 11, color: gridInk(), formatter: (i.val > 0 ? '+' : '') + i.val.toFixed(2) + '%' }
+          };
+        })
       }]
     }, true);
   }
