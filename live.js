@@ -43,8 +43,8 @@
   function isHKColor() {
     try { return (localStorage.getItem('mom_color_mode') || 'cn') === 'hk'; } catch (e) { return false; }
   }
-  function upHex() { return isHKColor() ? '#1f8a5f' : '#c8322b'; }
-  function dnHex() { return isHKColor() ? '#c8322b' : '#1f8a5f'; }
+  function upHex() { return isDark() ? (isHKColor() ? '#3fb97c' : '#f06055') : (isHKColor() ? '#1f8a5f' : '#c8322b'); }
+  function dnHex() { return isDark() ? (isHKColor() ? '#f06055' : '#3fb97c') : (isHKColor() ? '#c8322b' : '#1f8a5f'); }
   function isDark() { return document.documentElement.getAttribute('data-theme') === 'dark'; }
   function gridInk() { return isDark() ? '#8b949e' : '#6b7580'; }
   function gridLine() { return isDark() ? '#21262d' : '#eef1f4'; }

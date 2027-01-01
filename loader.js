@@ -163,8 +163,53 @@
       .catch(function () { return String(Date.now()); });
   }
 
+  // 自动统一 ECharts Tooltip 与深浅色风格（独立于父站点）
+  function patchECharts() {
+    if (!window.echarts || window.echarts.__momUnified) return;
+    window.echarts.__momUnified = true;
+    var FONT = '-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+    var origInit = window.echarts.init;
+    window.echarts.init = function () {
+      var inst = origInit.apply(this, arguments);
+      if (inst && typeof inst.setOption === 'function' && !inst.__momWrapped) {
+        inst.__momWrapped = true;
+        var origSet = inst.setOption.bind(inst);
+        inst.setOption = function (option, notMerge, lazyUpdate) {
+          try {
+            if (option && typeof option === 'object') {
+              var dk = document.documentElement.getAttribute('data-theme') === 'dark';
+              if (!option.textStyle) option.textStyle = { fontFamily: FONT };
+              else if (!option.textStyle.fontFamily) option.textStyle.fontFamily = FONT;
+              if (option.tooltip && typeof option.tooltip === 'object' && !Array.isArray(option.tooltip)) {
+                option.tooltip.backgroundColor = dk ? 'rgba(22, 27, 34, 0.96)' : 'rgba(255, 255, 255, 0.97)';
+                option.tooltip.borderColor = dk ? '#30363d' : '#e3e6ea';
+                option.tooltip.borderWidth = 1;
+                option.tooltip.textStyle = Object.assign({}, option.tooltip.textStyle || {}, {
+                  color: dk ? '#e6edf3' : '#101418',
+                  fontSize: (option.tooltip.textStyle && option.tooltip.textStyle.fontSize) || 12
+                });
+                option.tooltip.extraCssText = dk
+                  ? 'box-shadow:0 8px 24px rgba(0,0,0,.45);border-radius:8px;'
+                  : 'box-shadow:0 6px 20px rgba(16,20,24,.10);border-radius:8px;';
+                if (dk && option.tooltip.axisPointer && option.tooltip.axisPointer.type === 'shadow') {
+                  option.tooltip.axisPointer.shadowStyle = Object.assign(
+                    { color: 'rgba(88, 166, 255, 0.08)' },
+                    option.tooltip.axisPointer.shadowStyle || {}
+                  );
+                }
+              }
+            }
+          } catch (e) {}
+          return origSet(option, notMerge, lazyUpdate);
+        };
+      }
+      return inst;
+    };
+  }
+
   function loadScripts(ver) {
     function inject() {
+      patchECharts();
       var q = '?v=' + encodeURIComponent(ver);
       var list = (page === 'live') ? ['./app.js', './live.js', './upload.js'] : ['./app.js', './upload.js'];
       list.forEach(function (src) {

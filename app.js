@@ -47,8 +47,8 @@
   function isHKColor() {
     try { return (localStorage.getItem('mom_color_mode') || 'cn') === 'hk'; } catch (e) { return false; }
   }
-  function upHex() { return isHKColor() ? '#1f8a5f' : '#c8322b'; }
-  function dnHex() { return isHKColor() ? '#c8322b' : '#1f8a5f'; }
+  function upHex() { return isDark() ? (isHKColor() ? '#3fb97c' : '#f06055') : (isHKColor() ? '#1f8a5f' : '#c8322b'); }
+  function dnHex() { return isDark() ? (isHKColor() ? '#f06055' : '#3fb97c') : (isHKColor() ? '#c8322b' : '#1f8a5f'); }
   function isDark() { return document.documentElement.getAttribute('data-theme') === 'dark'; }
   function gridInk() { return isDark() ? '#8b949e' : '#6b7580'; }
   function gridLine() { return isDark() ? '#21262d' : '#eef1f4'; }
@@ -2096,7 +2096,7 @@
           data: rs.excel_bm_gap.map(function (v) {
             if (v == null) return null;
             var pct = +(v * 100).toFixed(3);
-            return { value: pct, itemStyle: { color: Math.abs(pct) > 0.1 ? '#c8322b' : '#94a3b8', borderRadius: 3 } };
+            return { value: pct, itemStyle: { color: Math.abs(pct) > 0.1 ? (isDark() ? '#f06055' : '#c8322b') : (isDark() ? '#64748b' : '#94a3b8'), borderRadius: 3 } };
           })
         }]
       }, true);
@@ -2724,7 +2724,7 @@
 
       var sumEl = document.getElementById('rtSummaryTxt');
       if (sumEl) {
-        sumEl.innerHTML = '区间 ' + d0 + ' → ' + d1 + ' · 共 <b>' + rows.length + '</b> 条（<span style="color:#1f8a5f">买/增 ' + buyCnt + '</span> / <span style="color:#c8322b">卖/减 ' + sellCnt + '</span>）· 规模 ' + a0.aumTot.toFixed(2) + '亿 → ' + a1.aumTot.toFixed(2) + '亿';
+        sumEl.innerHTML = '区间 ' + d0 + ' → ' + d1 + ' · 共 <b>' + rows.length + '</b> 条（<span class="up">买/增 ' + buyCnt + '</span> / <span class="down">卖/减 ' + sellCnt + '</span>）· 规模 ' + a0.aumTot.toFixed(2) + '亿 → ' + a1.aumTot.toFixed(2) + '亿';
       }
 
       var parts = String(rtState.mode || 'buy_25').split('_');
@@ -2734,7 +2734,7 @@
       var show = filtered.slice(0, limitN);
       tb.innerHTML = show.map(function (r, idx) {
         var mgrHtml = r.mgrs.slice(0, 6).map(function (m) {
-          var cls = m.dq >= 0 ? 'color:#1f8a5f' : 'color:#c8322b';
+          var cls = 'color:' + (m.dq >= 0 ? upHex() : dnHex());
           return '<span style="' + cls + '">' + esc(m.name) + '(' + fmtQtyWan(m.dq) + ', ' + (m.dw > 0 ? '+' : '') + (m.dw * 100).toFixed(2) + '%)</span>';
         }).join(' ');
         if (r.mgrs.length > 6) mgrHtml += ' <span style="color:var(--ink3)">等' + r.mgrs.length + '家</span>';
@@ -2743,9 +2743,9 @@
           '<td><span class="rt-op ' + (r.isBuy ? 'buy' : 'sell') + '">' + r.op + '</span></td>' +
           '<td class="l"><code>' + esc(r.code) + '</code></td>' +
           '<td class="l"><b>' + esc(r.name) + '</b></td>' +
-          '<td style="color:' + (r.dQty >= 0 ? '#1f8a5f' : '#c8322b') + '">' + fmtQtyWan(r.dQty) + '</td>' +
+          '<td class="' + (r.dQty >= 0 ? 'up' : 'down') + '">' + fmtQtyWan(r.dQty) + '</td>' +
           '<td>' + (r.w0 * 100).toFixed(2) + '% → ' + (r.w1 * 100).toFixed(2) + '%</td>' +
-          '<td style="color:' + (r.dW >= 0 ? '#1f8a5f' : '#c8322b') + '"><b>' + (r.dW > 0 ? '+' : '') + (r.dW * 100).toFixed(2) + '%</b></td>' +
+          '<td class="' + (r.dW >= 0 ? 'up' : 'down') + '"><b>' + (r.dW > 0 ? '+' : '') + (r.dW * 100).toFixed(2) + '%</b></td>' +
           '<td class="' + (r.pxRet != null ? clsSign(r.pxRet) : '') + '">' + (r.pxRet != null ? fmtPct(r.pxRet, 2, true) : '—') + '</td>' +
           '<td class="l rt-mgr-cell">' + mgrHtml + '</td>' +
         '</tr>';
@@ -2923,7 +2923,7 @@
           data: factors.map(function (f) {
             return {
               value: f.contrib_pp,
-              itemStyle: { color: f.contrib_pp >= 0 ? '#1f8a5f' : '#c8322b', borderRadius: f.contrib_pp >= 0 ? [3, 3, 0, 0] : [0, 0, 3, 3] },
+              itemStyle: { color: f.contrib_pp >= 0 ? upHex() : dnHex(), borderRadius: f.contrib_pp >= 0 ? [3, 3, 0, 0] : [0, 0, 3, 3] },
               label: { position: f.contrib_pp >= 0 ? 'top' : 'bottom' }
             };
           }),
