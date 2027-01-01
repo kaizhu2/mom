@@ -40,7 +40,7 @@
   function log(msg, isErr) {
     logBox.classList.add('on');
     var div = document.createElement('div');
-    div.style.color = isErr ? '#c8322b' : '';
+    div.style.color = isErr ? (document.documentElement.getAttribute('data-theme') === 'dark' ? '#f06055' : '#c8322b') : '';
     div.innerHTML = '[' + new Date().toLocaleTimeString('zh-CN', { hour12: false }) + '] ' + msg;
     logBox.appendChild(div);
     logBox.scrollTop = logBox.scrollHeight;
@@ -250,7 +250,8 @@
       renderFileList();
       await pollBuildAndPages(startIso);
     } catch (e) {
-      log('上传失败：' + e.message, true);
+      var hint = (e && e.status === 401) ? '（Token 已失效或权限不足，请在 GitHub 重新生成 Fine-grained Token 后点击「保存 Token」）' : '';
+      log('上传失败：' + e.message + hint, true);
     } finally {
       startBtn.disabled = !pendingFiles.length;
     }

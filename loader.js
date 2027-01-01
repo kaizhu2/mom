@@ -163,14 +163,30 @@
       .catch(function () { return String(Date.now()); });
   }
 
-  // 自动统一 ECharts Tooltip 与深浅色风格（独立于父站点）
+  // 自动统一 ECharts Tooltip、防重叠、ResizeObserver 与深浅色风格（独立于父站点）
   function patchECharts() {
     if (!window.echarts || window.echarts.__momUnified) return;
     window.echarts.__momUnified = true;
     var FONT = '-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+    var ro = (typeof ResizeObserver === 'function') ? new ResizeObserver(function (entries) {
+      entries.forEach(function (entry) {
+        var el = entry.target;
+        var inst = window.echarts && window.echarts.getInstanceByDom && window.echarts.getInstanceByDom(el);
+        if (!inst || el.__momRaf) return;
+        el.__momRaf = requestAnimationFrame(function () {
+          el.__momRaf = 0;
+          try { if (el.offsetWidth > 0 && el.offsetHeight > 0) inst.resize(); } catch (e) {}
+        });
+      });
+    }) : null;
+
     var origInit = window.echarts.init;
-    window.echarts.init = function () {
+    window.echarts.init = function (dom) {
       var inst = origInit.apply(this, arguments);
+      if (ro && dom && dom.nodeType === 1 && !dom.__momObserved) {
+        dom.__momObserved = true;
+        try { ro.observe(dom); } catch (e) {}
+      }
       if (inst && typeof inst.setOption === 'function' && !inst.__momWrapped) {
         inst.__momWrapped = true;
         var origSet = inst.setOption.bind(inst);
@@ -180,7 +196,9 @@
               var dk = document.documentElement.getAttribute('data-theme') === 'dark';
               if (!option.textStyle) option.textStyle = { fontFamily: FONT };
               else if (!option.textStyle.fontFamily) option.textStyle.fontFamily = FONT;
+
               if (option.tooltip && typeof option.tooltip === 'object' && !Array.isArray(option.tooltip)) {
+                option.tooltip.confine = true;
                 option.tooltip.backgroundColor = dk ? 'rgba(22, 27, 34, 0.96)' : 'rgba(255, 255, 255, 0.97)';
                 option.tooltip.borderColor = dk ? '#30363d' : '#e3e6ea';
                 option.tooltip.borderWidth = 1;
@@ -197,6 +215,28 @@
                     option.tooltip.axisPointer.shadowStyle || {}
                   );
                 }
+              }
+
+              // 图例项 >= 5 自动启用滚动防重叠
+              if (option.legend && typeof option.legend === 'object' && !Array.isArray(option.legend)) {
+                var nLeg = Array.isArray(option.legend.data) ? option.legend.data.length
+                  : (Array.isArray(option.series) ? option.series.filter(function (s) { return s && s.name; }).length : 0);
+                if (nLeg >= 5 && !option.legend.type) option.legend.type = 'scroll';
+                if (dk) {
+                  option.legend.pageTextStyle = Object.assign({ color: '#8b949e' }, option.legend.pageTextStyle || {});
+                  option.legend.pageIconColor = option.legend.pageIconColor || '#58a6ff';
+                  option.legend.pageIconInactiveColor = option.legend.pageIconInactiveColor || '#484f58';
+                }
+              }
+
+              // X轴标签自动防重叠
+              if (option.xAxis) {
+                var xa = Array.isArray(option.xAxis) ? option.xAxis : [option.xAxis];
+                xa.forEach(function (ax) {
+                  if (ax && ax.axisLabel && ax.axisLabel.hideOverlap == null && ax.axisLabel.interval == null) {
+                    ax.axisLabel.hideOverlap = true;
+                  }
+                });
               }
             }
           } catch (e) {}

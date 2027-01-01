@@ -554,7 +554,7 @@ def ingest_raw_excels(store):
     for d_str in sorted(updated_dates):
         out_path = os.path.join(ARCHIVE_DIR, f"{d_str}.json")
         with open(out_path, "w", encoding="utf-8") as f:
-            json.dump(store[d_str], f, ensure_ascii=False, separators=(",", ":"))
+            json.dump(store[d_str], f, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
     return processed_files
 
@@ -1105,11 +1105,11 @@ def main():
         print(f"Warning: failed to integrate benchmark analytics: {e}")
 
     with open(OUT_JSON, "w", encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
+        json.dump(payload, f, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
     with open(OUT_JS, "w", encoding="utf-8") as f:
         f.write("window.MOM_DATA = ")
-        json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
+        json.dump(payload, f, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
         f.write(";\n")
 
     print(f"Built {OUT_JSON} ({os.path.getsize(OUT_JSON)/1024:.1f} KB), dates={len(dates)} (full={len(full_dates)}), trades={len(all_trades_flat)}")
@@ -1128,7 +1128,7 @@ def main():
             "bm_compact": bm_compact_all.get(dt),
         }
         with open(os.path.join(snaps_dir, f"{dt}.json"), "w", encoding="utf-8") as sf:
-            json.dump(snap_pack, sf, ensure_ascii=False, separators=(",", ":"))
+            json.dump(snap_pack, sf, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
     latest_dt = payload["meta"]["latest_date"]
     light_snaps = {}
@@ -1168,7 +1168,7 @@ def main():
         "generated_at": now_str,
     }
     with open(os.path.join(os.path.dirname(OUT_JSON), "data", "ver.json"), "w", encoding="utf-8") as vf:
-        json.dump(ver_obj, vf, ensure_ascii=False, separators=(",", ":"))
+        json.dump(ver_obj, vf, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
     print(f"Built {out_latest} ({len(raw_latest)/1024:.1f} KB) + {len(dates)} date snaps + data/ver.json (v={ver_obj['v']})")
 
