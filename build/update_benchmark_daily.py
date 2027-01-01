@@ -28,7 +28,7 @@ DATA_DIR = os.path.join(ROOT, "data")
 BM_JSON = os.path.join(DATA_DIR, "hkccmcn1_daily_weights.json")
 BM_CSV = os.path.join(DATA_DIR, "hkccmcn1_daily_weights.csv")
 LIVE_BM_JSON = os.path.join(DATA_DIR, "bm_daily_live.json")
-MAIN_DATA_JSON = os.path.join(ROOT, "data.json")
+ARCHIVE_DIR = os.path.join(ROOT, "archive")
 
 UA = "Mozilla/5.0 (compatible; Google-Agent; +https://developers.google.com/crawling/docs/crawlers-fetchers/google-agent)"
 
@@ -74,11 +74,15 @@ def fetch_live_fx():
 def infer_fx_for_excel_dates(px_by_code):
     """从 archive/*.json 中的 Excel 持仓人民币价格反推对应日期的精确 HKD/CNY 汇率。"""
     fx_map = {}
-    if not os.path.exists(MAIN_DATA_JSON):
+    if not os.path.isdir(ARCHIVE_DIR):
         return fx_map
     try:
-        d = json.load(open(MAIN_DATA_JSON, encoding="utf-8"))
-        for dt, snap in (d.get("snapshots") or {}).items():
+        for fn in sorted(os.listdir(ARCHIVE_DIR)):
+            if not fn.endswith(".json"):
+                continue
+            dt = fn[:-5]
+            with open(os.path.join(ARCHIVE_DIR, fn), encoding="utf-8") as af:
+                snap = json.load(af)
             ratios = []
             for hl in (snap.get("holdings") or {}).values():
                 for h in hl:

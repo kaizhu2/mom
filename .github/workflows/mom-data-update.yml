@@ -30,7 +30,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 1
 
       - uses: actions/setup-python@v5
         with:
@@ -53,7 +53,7 @@ jobs:
           set -euo pipefail
           git config user.name "mom-data-bot"
           git config user.email "mom-data-bot@users.noreply.github.com"
-          git add -A archive raw             data/bm_bbg_hkccmcn1.json             data/hkccmcn1_daily_weights.csv             data/hkccmcn1_daily_weights.json             data/bm_daily_live.json             data/brinson_daily.json             data/sector_daily.json             data/style_factors.json             data/ver.json             data/snaps             data_latest.json data.js data.json
+          git add -A archive raw             data/bm_bbg_hkccmcn1.json             data/hkccmcn1_daily_weights.csv             data/hkccmcn1_daily_weights.json             data/bm_daily_live.json             data/brinson_daily.json             data/sector_daily.json             data/style_factors.json             data/ver.json             data/snaps             data_latest.json
           if git diff --cached --quiet; then
             echo "数据无变化，跳过提交"
             exit 0

@@ -1104,15 +1104,14 @@ def main():
     except Exception as e:
         print(f"Warning: failed to integrate benchmark analytics: {e}")
 
-    with open(OUT_JSON, "w", encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
-
-    with open(OUT_JS, "w", encoding="utf-8") as f:
-        f.write("window.MOM_DATA = ")
-        json.dump(payload, f, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
-        f.write(";\n")
-
-    print(f"Built {OUT_JSON} ({os.path.getsize(OUT_JSON)/1024:.1f} KB), dates={len(dates)} (full={len(full_dates)}), trades={len(all_trades_flat)}")
+    if "--write-legacy-bundle" in sys.argv:
+        with open(OUT_JSON, "w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+        with open(OUT_JS, "w", encoding="utf-8") as f:
+            f.write("window.MOM_DATA = ")
+            json.dump(payload, f, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+            f.write(";\n")
+        print(f"Built legacy {OUT_JSON} ({os.path.getsize(OUT_JSON)/1024:.1f} KB)")
 
     # 生成轻量级首屏包 data_latest.json + 按日期懒加载分片 data/snaps/YYYY-MM-DD.json + data/ver.json
     import hashlib
@@ -1156,7 +1155,7 @@ def main():
         light_payload["benchmark"] = light_bm
 
     out_latest = os.path.join(os.path.dirname(OUT_JSON), "data_latest.json")
-    raw_latest = json.dumps(light_payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    raw_latest = json.dumps(light_payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
     with open(out_latest, "wb") as lf:
         lf.write(raw_latest)
 

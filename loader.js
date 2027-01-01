@@ -290,18 +290,15 @@
     }
 
     fetch('./data_latest.json' + q)
-      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (d) { window.MOM_DATA = d; loadScripts(ver); })
-      .catch(function () {
-        fetch('./data.json' + q)
-          .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-          .then(function (d) { window.MOM_DATA = d; loadScripts(ver); })
-          .catch(function () {
-            var s = document.createElement('script');
-            s.src = './data.js' + q;
-            s.onload = function () { loadScripts(ver); };
-            document.body.appendChild(s);
-          });
+      .catch(function (err) {
+        var wrap = document.querySelector('.wrap') || document.body;
+        var box = document.createElement('div');
+        box.className = 'note-box red';
+        box.style.margin = '24px 0';
+        box.innerHTML = '<b>数据加载失败：</b>无法读取 <code>data_latest.json</code>（' + String(err && err.message || err) + '），请刷新页面重试。';
+        wrap.insertBefore(box, wrap.firstChild);
       });
   });
 })();
